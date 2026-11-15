@@ -4,6 +4,7 @@ package rules
 
 import (
 	"fmt"
+	"path"
 	"slices"
 	"sort"
 	"strconv"
@@ -94,6 +95,19 @@ func Load(data []byte) (*Set, error) {
 			if text["en"] == "" || text["es"] == "" {
 				return nil, fmt.Errorf("rules: %s needs %s in en and es", r.ID, name)
 			}
+		}
+	}
+	for _, r := range s.Rules {
+		if len(r.AppliesTo) == 0 {
+			return nil, fmt.Errorf("rules: %s applies to nothing", r.ID)
+		}
+		for _, src := range r.AppliesTo {
+			if src != string(model.SourceCompose) && src != string(model.SourceRuntime) {
+				return nil, fmt.Errorf("rules: %s applies to unknown source %q", r.ID, src)
+			}
+		}
+		if r.Params.ExcludeRule != "" && !seen[r.Params.ExcludeRule] {
+			return nil, fmt.Errorf("rules: %s excludes unknown rule %s", r.ID, r.Params.ExcludeRule)
 		}
 	}
 	return &s, nil
@@ -217,7 +231,16 @@ func checkPort(s *Set, r Rule, svc model.Service) []model.Finding {
 
 func checkSocket(_ *Set, r Rule, svc model.Service) []model.Finding {
 	for _, m := range svc.Mounts {
-		if slices.Contains(r.Params.Paths, m.Source) {
+		// Any spelling of the socket, a rootless one, or one behind a variable default.
+		if strings.Contains(m.Source, "docker.sock") {
+			return []model.Finding{{}}
+		}
+		if !strings.HasPrefix(m.Source, "/") {
+			continue // a named volume or a relative path
+		}
+		// Mounting a parent directory (/, /run, /var/run) hands over the socket too.
+		parent := strings.TrimSuffix(path.Clean(m.Source), "/") + "/"
+		if slices.ContainsFunc(r.Params.Paths, func(p string) bool { return strings.HasPrefix(p, parent) }) {
 			return []model.Finding{{}}
 		}
 	}
@@ -269,7 +292,7 @@ func hasAnySuffix(s string, suffixes []string) bool {
 }
 
 func checkLatest(_ *Set, r Rule, svc model.Service) []model.Finding {
-	if svc.Image == "" || strings.Contains(svc.Image, "@") { // nothing to judge, or pinned by digest
+	if svc.Image == "" || strings.ContainsAny(svc.Image, "@$") { // nothing to judge, pinned by digest, or set by a variable
 		return nil
 	}
 	name := svc.Image[strings.LastIndex(svc.Image, "/")+1:] // a colon before the last slash is a registry port

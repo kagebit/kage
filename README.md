@@ -2,7 +2,7 @@
 
 > Your Docker port guardian. · [Español](README.es.md)
 
-**Status: v0.1.0 release candidate, built locally. Not published yet.**
+**Status: v0.1.0, built locally. Not published yet.**
 
 Docker publishes ports in its own firewall chain, ahead of the rules UFW manages. A line like
 `"3306:3306"` in a compose file puts your database on every interface even when UFW says "deny incoming".
@@ -71,14 +71,17 @@ Details: [`docs/architecture.md`](docs/architecture.md). Only `internal/dockerx`
 
 ## Security
 - Compose files are read locally. kage has no network calls of its own, no cloud service and no telemetry.
-- kage never reads the environment of a running container, and never prints the value of a variable: only its name.
+- kage never reads the environment of a running container, and never prints the value of a variable: only its name. Parse errors do not quote the file either.
 - A live scan needs access to the Docker socket. Membership of the `docker` group is equivalent to root.
 - v0.1 only reads. It does not change firewall rules, containers or files.
 - Threat model: [`THREAT_MODEL.md`](THREAT_MODEL.md). Reporting a problem: [`SECURITY.md`](SECURITY.md).
 
 ## Limits of v0.1
 - Firewall support is UFW on Debian and Ubuntu. Other setups are reported as unsupported.
-- The live scan has unit tests against a fake Docker only. It has not been run against a real daemon yet.
+- **The live scan (`kage scan` without `--file`) has only been tested against a simulated Docker.** No real daemon was available where kage was built. Treat its results as unverified until you have compared them with `docker ps`.
+- A port set by a variable (`"${PORT}:80"`) is shown as unreadable, not evaluated: kage does not expand variables or read `.env`.
+- An allowlist entry matches by rule and service name. In a live scan, any container using that service name is covered.
+- A port bound to one specific address (not `0.0.0.0`) is not reported by R1 or R4.
 - No guardian, no Telegram alerts, no `fix` or `undo`: those come in v0.2 and v0.3.
 
 ## Cost
