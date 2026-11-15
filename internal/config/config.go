@@ -3,6 +3,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -29,9 +30,13 @@ func Path(getenv func(string) string) string {
 // Load returns defaults when the file does not exist.
 func Load(path string) (Config, error) {
 	var c Config
-	_, err := toml.DecodeFile(path, &c)
+	md, err := toml.DecodeFile(path, &c)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Config{}, nil
+	}
+	if err == nil && len(md.Undecoded()) > 0 {
+		// A typo here would silently hide or show findings.
+		return c, fmt.Errorf("unknown setting %q", md.Undecoded()[0].String())
 	}
 	return c, err
 }

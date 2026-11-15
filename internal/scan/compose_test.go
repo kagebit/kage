@@ -91,7 +91,7 @@ services:
     build: .
     environment:
       SECRET_KEY: abc
-      FROM_ENV: ${X:-default}
+      FROM_ENV: ${X}
       NOTHING:
     deploy:
       resources:

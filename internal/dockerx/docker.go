@@ -3,11 +3,14 @@ package dockerx
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 
 	"github.com/kagebit/kage/internal/model"
@@ -40,8 +43,11 @@ func (c *Client) ListServices(ctx context.Context) ([]model.Service, error) {
 	out := make([]model.Service, 0, len(list.Items))
 	for _, item := range list.Items {
 		res, err := c.api.ContainerInspect(ctx, item.ID, client.ContainerInspectOptions{})
-		if err != nil {
+		if errdefs.IsNotFound(err) {
 			continue // the container stopped between the list and the inspect
+		}
+		if err != nil {
+			return nil, err // never report "all clear" for containers kage could not look at
 		}
 		out = append(out, toService(res.Container))
 	}
@@ -74,23 +80,33 @@ func toService(in container.InspectResponse) model.Service {
 		svc.NetworkMode = string(hc.NetworkMode)
 		svc.MemoryLimit = hc.Memory
 		svc.RestartPolicy = string(hc.RestartPolicy.Name)
-		for port, bindings := range hc.PortBindings {
-			for _, b := range bindings {
-				p := model.Port{ContainerPort: port.Num(), Proto: string(port.Proto()), Exposure: model.ExposureAll}
-				if n, err := strconv.ParseUint(b.HostPort, 10, 16); err == nil {
-					p.HostPort = uint16(n)
+	}
+	// What the daemon actually bound is the truth (`docker run -P` leaves PortBindings empty).
+	// PortBindings is the fallback for containers without network settings.
+	var bound network.PortMap
+	if in.NetworkSettings != nil && len(in.NetworkSettings.Ports) > 0 {
+		bound = in.NetworkSettings.Ports
+	} else if in.HostConfig != nil {
+		bound = in.HostConfig.PortBindings
+	}
+	for port, bindings := range bound {
+		for _, b := range bindings {
+			p := model.Port{ContainerPort: port.Num(), Proto: string(port.Proto()), Exposure: model.ExposureAll}
+			if n, err := strconv.ParseUint(b.HostPort, 10, 16); err == nil {
+				p.HostPort = uint16(n)
+			}
+			if b.HostIP.IsValid() && !b.HostIP.IsUnspecified() {
+				p.HostIP = b.HostIP.String()
+				p.Exposure = model.ExposureSpecific
+				if b.HostIP.IsLoopback() {
+					p.Exposure = model.ExposureLoopback
 				}
-				if b.HostIP.IsValid() && !b.HostIP.IsUnspecified() {
-					p.HostIP = b.HostIP.String()
-					p.Exposure = model.ExposureSpecific
-					if b.HostIP.IsLoopback() {
-						p.Exposure = model.ExposureLoopback
-					}
-				}
+			}
+			if !slices.Contains(svc.Ports, p) { // 0.0.0.0 and :: are one binding
 				svc.Ports = append(svc.Ports, p)
 			}
 		}
-		sort.Slice(svc.Ports, func(i, j int) bool { return svc.Ports[i].ContainerPort < svc.Ports[j].ContainerPort })
 	}
+	sort.Slice(svc.Ports, func(i, j int) bool { return svc.Ports[i].ContainerPort < svc.Ports[j].ContainerPort })
 	return svc
 }

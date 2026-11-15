@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"slices"
 	"time"
 
@@ -109,4 +111,29 @@ func (s Scanner) report(services []model.Service, findings []model.Finding, fw *
 	}
 	score, grade := s.Rules.Score(findings)
 	return model.Report{Host: s.Host, At: s.Now(), Services: services, Findings: findings, Score: score, Grade: grade, Firewall: fw}
+}
+
+// ReadRegular reads a compose file safely: the path may come from a container label,
+// so devices, pipes and oversized files are refused before anything is read into memory.
+func ReadRegular(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", path)
+	}
+	data, err := io.ReadAll(io.LimitReader(f, MaxComposeBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > MaxComposeBytes {
+		return nil, fmt.Errorf("%s: larger than %d bytes", path, MaxComposeBytes)
+	}
+	return data, nil
 }

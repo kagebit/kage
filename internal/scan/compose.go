@@ -18,7 +18,28 @@ import (
 // MaxComposeBytes bounds what the parser accepts (THREAT_MODEL T-T5).
 const MaxComposeBytes = 1 << 20
 
-var referenceRE = regexp.MustCompile(`^(\$\{[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*)$`)
+var (
+	plainRefRE  = regexp.MustCompile(`^\$[A-Za-z_][A-Za-z0-9_]*$`)
+	bracedRefRE = regexp.MustCompile(`^\$\{[A-Za-z_][A-Za-z0-9_]*(:?[-+?])?(.*)\}$`)
+)
+
+// isReference reports whether a value only points at a variable. ${VAR:-secret}
+// carries a real default, so it is a value, not a reference.
+func isReference(s string) bool {
+	if plainRefRE.MatchString(s) {
+		return true
+	}
+	m := bracedRefRE.FindStringSubmatch(s)
+	if m == nil {
+		return false
+	}
+	return !(strings.HasSuffix(m[1], "-") && m[2] != "")
+}
+
+func isTrue(v any) bool {
+	s := strings.ToLower(str(v))
+	return s == "true" || s == "yes" || s == "on"
+}
 
 // ParseCompose reads the subset of a compose file the rules need.
 // It does not interpolate variables and never reads .env files.
@@ -50,7 +71,7 @@ func ParseCompose(path string, data []byte) ([]model.Service, error) {
 			Name: name, Source: model.SourceCompose, ComposeFile: path,
 			Image:         str(def["image"]),
 			Build:         def["build"] != nil,
-			Privileged:    def["privileged"] == true,
+			Privileged:    isTrue(def["privileged"]),
 			NetworkMode:   str(def["network_mode"]),
 			RestartPolicy: str(def["restart"]),
 			MemoryLimit:   parseBytes(def["mem_limit"]),
@@ -60,13 +81,19 @@ func ParseCompose(path string, data []byte) ([]model.Service, error) {
 		if svc.MemoryLimit == 0 {
 			svc.MemoryLimit = parseBytes(dig(def, "deploy", "resources", "limits", "memory"))
 		}
-		if hc, ok := def["healthcheck"].(map[string]any); ok && hc["disable"] != true {
-			svc.HasHealthcheck = true
+		if hc, ok := def["healthcheck"].(map[string]any); ok && !isTrue(hc["disable"]) {
+			test, _ := hc["test"].([]any)
+			svc.HasHealthcheck = len(test) == 0 || str(test[0]) != "NONE"
 		}
 		ports, _ := def["ports"].([]any)
 		for _, p := range ports {
 			parsed, err := ParsePort(p)
 			if err != nil {
+				if strings.Contains(fmt.Sprint(p), "$") {
+					// Set by a variable kage does not expand: report it instead of guessing.
+					svc.Unparsed = append(svc.Unparsed, fmt.Sprint(p))
+					continue
+				}
 				return nil, fmt.Errorf("%s: service %s: %w", path, name, err)
 			}
 			svc.Ports = append(svc.Ports, parsed...)
@@ -82,6 +109,8 @@ func str(v any) string {
 		return t
 	case int:
 		return strconv.Itoa(t)
+	case bool, float64:
+		return fmt.Sprint(t)
 	}
 	return ""
 }
@@ -118,15 +147,18 @@ func parseBytes(v any) int64 {
 		}
 	}
 	n, err := strconv.ParseFloat(s, 64)
-	if err != nil || n <= 0 {
+	if err != nil {
 		return 1
+	}
+	if n <= 0 {
+		return 0 // 0 and -1 mean "no limit"
 	}
 	return int64(n * float64(mult))
 }
 
 func envVar(key string, value any, present bool) model.EnvVar {
 	s := str(value)
-	return model.EnvVar{Key: key, HasValue: present && s != "", Reference: referenceRE.MatchString(s)}
+	return model.EnvVar{Key: key, HasValue: present && s != "", Reference: isReference(s)}
 }
 
 func parseEnv(v any) []model.EnvVar {
@@ -260,6 +292,13 @@ func buildPorts(ip, host, container, proto string) ([]model.Port, error) {
 		var hLast int
 		if hFirst, hLast, err = parseRange(host); err != nil {
 			return nil, err
+		}
+		if cLast == cFirst { // a host range onto one container port
+			out := make([]model.Port, 0, hLast-hFirst+1)
+			for hp := hFirst; hp <= hLast; hp++ {
+				out = append(out, model.Port{HostIP: ip, HostPort: uint16(hp), ContainerPort: uint16(cFirst), Proto: proto, Exposure: exp})
+			}
+			return out, nil
 		}
 		if hLast-hFirst != cLast-cFirst {
 			return nil, fmt.Errorf("port ranges %s and %s differ in length", host, container)

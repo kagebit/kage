@@ -41,7 +41,7 @@ type deps struct {
 
 func main() {
 	d := deps{
-		out: os.Stdout, version: version, getenv: os.Getenv, readFile: os.ReadFile,
+		out: os.Stdout, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
 		docker: func() (scan.Docker, func(), error) {
 			c, err := dockerx.New()
 			if err != nil {
@@ -78,12 +78,13 @@ func newRoot(d deps) *cobra.Command {
 	// lang resolves flag > config file > $LANG > English.
 	lang := func(cfg config.Config) string {
 		for _, v := range []string{langFlag, cfg.Lang, d.getenv("LANG")} {
+			if v == "" {
+				continue
+			}
 			if strings.HasPrefix(strings.ToLower(v), "es") {
 				return "es"
 			}
-			if v != "" && v != d.getenv("LANG") {
-				return "en"
-			}
+			return "en"
 		}
 		return "en"
 	}
