@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -72,7 +73,7 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 	bold := lipgloss.NewStyle().Bold(true)
 	dim := lipgloss.NewStyle().Foreground(muted)
 
-	fmt.Fprintf(out, "%s %s\n", bold.Foreground(kage).Render("kage"), dim.Render(fmt.Sprintf("· %s · %d %s", r.Host, len(r.Services), t["services"])))
+	fmt.Fprintf(out, "%s %s\n", bold.Foreground(kage).Render("kage"), dim.Render(fmt.Sprintf("· %s · %d %s", clean(r.Host), len(r.Services), t["services"])))
 	fmt.Fprintf(out, "%s %s  %s\n\n", t["grade"], bold.Foreground(gradeColor(r.Grade)).Render(r.Grade), dim.Render(strconv.Itoa(r.Score)+"/100"))
 
 	// One block per rule: the title once, then every service it found.
@@ -103,6 +104,7 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 	for _, id := range order {
 		fs := groups[id]
 		first := fs[0]
+		first.Vars = cleanVars(first.Vars)
 		badge := bold.Foreground(severityColor(first.Severity)).Render(badges[first.Severity])
 		fmt.Fprintf(out, " %s  %-3s %s\n", badge, id, bold.Render(set.Text(id, "title", o.Lang, first.Vars)))
 		targets := make([]string, len(fs))
@@ -119,7 +121,7 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 	if fw := r.Firewall; fw != nil {
 		fmt.Fprintf(out, "%s\n", firewallLine(fw, t))
 		if fw.Unsupported != "" {
-			fmt.Fprintf(out, "%s\n", dim.Render(fw.Unsupported))
+			fmt.Fprintf(out, "%s\n", dim.Render(clean(fw.Unsupported)))
 		}
 	}
 	return nil
@@ -129,11 +131,19 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 // other people wrote, and must not be able to drive the terminal.
 func clean(s string) string {
 	return strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) { // C0, C1 and bidi/format characters
 			return -1
 		}
 		return r
 	}, s)
+}
+
+func cleanVars(vars map[string]string) map[string]string {
+	out := make(map[string]string, len(vars))
+	for k, v := range vars {
+		out[k] = clean(v)
+	}
+	return out
 }
 
 func shownPort(p model.Port) int {

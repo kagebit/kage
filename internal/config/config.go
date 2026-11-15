@@ -21,8 +21,14 @@ type Config struct {
 // Path follows the XDG base directory convention.
 func Path(getenv func(string) string) string {
 	base := getenv("XDG_CONFIG_HOME")
-	if base == "" {
-		base = filepath.Join(getenv("HOME"), ".config")
+	if !filepath.IsAbs(base) { // XDG says to ignore a relative value
+		home := getenv("HOME")
+		if !filepath.IsAbs(home) {
+			// No home: never fall back to the working directory, where anyone
+			// could leave an allowlist that hides findings.
+			return ""
+		}
+		base = filepath.Join(home, ".config")
 	}
 	return filepath.Join(base, "kage", "config.toml")
 }
@@ -30,6 +36,9 @@ func Path(getenv func(string) string) string {
 // Load returns defaults when the file does not exist.
 func Load(path string) (Config, error) {
 	var c Config
+	if path == "" {
+		return c, nil
+	}
 	md, err := toml.DecodeFile(path, &c)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Config{}, nil

@@ -70,3 +70,15 @@ func TestLooseFlagsFilesOthersCanRead(t *testing.T) {
 		t.Fatal("a missing file is not loose")
 	}
 }
+
+// Security audit: without a home directory, never read a config from the working directory.
+func TestPathIsEmptyWithoutAnAbsoluteHome(t *testing.T) {
+	for _, env := range []map[string]string{{}, {"HOME": "relative"}, {"XDG_CONFIG_HOME": "relative"}} {
+		if got := Path(func(k string) string { return env[k] }); got != "" {
+			t.Errorf("%v: got %q, want no path", env, got)
+		}
+	}
+	if c, err := Load(""); err != nil || c.Lang != "" || len(c.Allow) != 0 {
+		t.Errorf("an empty path means defaults: %+v %v", c, err)
+	}
+}
