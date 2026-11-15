@@ -1,0 +1,96 @@
+// Package dockerx is the only package that imports the Docker SDK.
+package dockerx
+
+import (
+	"context"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
+
+	"github.com/kagebit/kage/internal/model"
+)
+
+type Client struct{ api *client.Client }
+
+// New connects using the standard DOCKER_HOST environment, like the docker CLI.
+func New() (*Client, error) {
+	api, err := client.New(client.FromEnv)
+	if err != nil {
+		return nil, err
+	}
+	return &Client{api: api}, nil
+}
+
+func (c *Client) Close() { _ = c.api.Close() }
+
+func (c *Client) Ping(ctx context.Context) error {
+	_, err := c.api.Ping(ctx, client.PingOptions{})
+	return err
+}
+
+// ListServices inspects every running container.
+func (c *Client) ListServices(ctx context.Context) ([]model.Service, error) {
+	list, err := c.api.ContainerList(ctx, client.ContainerListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]model.Service, 0, len(list.Items))
+	for _, item := range list.Items {
+		res, err := c.api.ContainerInspect(ctx, item.ID, client.ContainerInspectOptions{})
+		if err != nil {
+			continue // the container stopped between the list and the inspect
+		}
+		out = append(out, toService(res.Container))
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+// toService maps an inspect result to the model. It deliberately ignores Config.Env:
+// kage never reads the environment of a running container (THREAT_MODEL T-I3).
+func toService(in container.InspectResponse) model.Service {
+	svc := model.Service{
+		Name:        strings.TrimPrefix(in.Name, "/"),
+		Source:      model.SourceRuntime,
+		ContainerID: in.ID,
+	}
+	for _, m := range in.Mounts {
+		svc.Mounts = append(svc.Mounts, model.Mount{Source: m.Source, Target: m.Destination, ReadOnly: !m.RW})
+	}
+	if cfg := in.Config; cfg != nil {
+		svc.Image = cfg.Image
+		if name := cfg.Labels["com.docker.compose.service"]; name != "" {
+			svc.Name = name
+		}
+		svc.ComposeFile, _, _ = strings.Cut(cfg.Labels["com.docker.compose.project.config_files"], ",")
+		hc := cfg.Healthcheck
+		svc.HasHealthcheck = hc != nil && len(hc.Test) > 0 && hc.Test[0] != "NONE"
+	}
+	if hc := in.HostConfig; hc != nil {
+		svc.Privileged = hc.Privileged
+		svc.NetworkMode = string(hc.NetworkMode)
+		svc.MemoryLimit = hc.Memory
+		svc.RestartPolicy = string(hc.RestartPolicy.Name)
+		for port, bindings := range hc.PortBindings {
+			for _, b := range bindings {
+				p := model.Port{ContainerPort: port.Num(), Proto: string(port.Proto()), Exposure: model.ExposureAll}
+				if n, err := strconv.ParseUint(b.HostPort, 10, 16); err == nil {
+					p.HostPort = uint16(n)
+				}
+				if b.HostIP.IsValid() && !b.HostIP.IsUnspecified() {
+					p.HostIP = b.HostIP.String()
+					p.Exposure = model.ExposureSpecific
+					if b.HostIP.IsLoopback() {
+						p.Exposure = model.ExposureLoopback
+					}
+				}
+				svc.Ports = append(svc.Ports, p)
+			}
+		}
+		sort.Slice(svc.Ports, func(i, j int) bool { return svc.Ports[i].ContainerPort < svc.Ports[j].ContainerPort })
+	}
+	return svc
+}

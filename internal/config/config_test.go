@@ -1,0 +1,72 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestMissingFileGivesDefaults(t *testing.T) {
+	c, err := Load(filepath.Join(t.TempDir(), "nope.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Lang != "" || len(c.Allow) != 0 {
+		t.Fatalf("defaults wrong: %+v", c)
+	}
+}
+
+func TestLoadReadsLanguageAndAllowlist(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	data := "lang = \"es\"\n\n[[allow]]\nrule = \"R4\"\nservice = \"proxy\"\nport = 8080\nnote = \"public on purpose\"\n"
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Lang != "es" || len(c.Allow) != 1 || c.Allow[0].RuleID != "R4" || c.Allow[0].Service != "proxy" || c.Allow[0].Port != 8080 {
+		t.Fatalf("config wrong: %+v", c)
+	}
+}
+
+func TestBrokenFileIsAnError(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(path, []byte("lang = = ="), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected an error")
+	}
+}
+
+func TestPathFollowsXDG(t *testing.T) {
+	env := map[string]string{"XDG_CONFIG_HOME": "/x", "HOME": "/home/u"}
+	if got := Path(func(k string) string { return env[k] }); got != "/x/kage/config.toml" {
+		t.Fatalf("got %s", got)
+	}
+	delete(env, "XDG_CONFIG_HOME")
+	if got := Path(func(k string) string { return env[k] }); got != "/home/u/.config/kage/config.toml" {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestLooseFlagsFilesOthersCanRead(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if Loose(path) {
+		t.Fatal("0600 is fine")
+	}
+	if err := os.Chmod(path, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !Loose(path) {
+		t.Fatal("0644 should be flagged")
+	}
+	if Loose(filepath.Join(t.TempDir(), "missing")) {
+		t.Fatal("a missing file is not loose")
+	}
+}
