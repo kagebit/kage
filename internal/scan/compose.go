@@ -1,0 +1,277 @@
+// Package scan turns compose files and running containers into a report.
+package scan
+
+import (
+	"errors"
+	"fmt"
+	"net/netip"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/kagebit/kage/internal/model"
+)
+
+// MaxComposeBytes bounds what the parser accepts (THREAT_MODEL T-T5).
+const MaxComposeBytes = 1 << 20
+
+var referenceRE = regexp.MustCompile(`^(\$\{[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*)$`)
+
+// ParseCompose reads the subset of a compose file the rules need.
+// It does not interpolate variables and never reads .env files.
+func ParseCompose(path string, data []byte) ([]model.Service, error) {
+	if len(data) > MaxComposeBytes {
+		return nil, fmt.Errorf("%s: larger than %d bytes", path, MaxComposeBytes)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	raw, ok := doc["services"].(map[string]any)
+	if !ok || len(raw) == 0 {
+		return nil, fmt.Errorf("%s: no services found", path)
+	}
+	names := make([]string, 0, len(raw))
+	for name := range raw {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	out := make([]model.Service, 0, len(names))
+	for _, name := range names {
+		def, ok := raw[name].(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("%s: service %s is not a mapping", path, name)
+		}
+		svc := model.Service{
+			Name: name, Source: model.SourceCompose, ComposeFile: path,
+			Image:         str(def["image"]),
+			Build:         def["build"] != nil,
+			Privileged:    def["privileged"] == true,
+			NetworkMode:   str(def["network_mode"]),
+			RestartPolicy: str(def["restart"]),
+			MemoryLimit:   parseBytes(def["mem_limit"]),
+			Env:           parseEnv(def["environment"]),
+			Mounts:        parseMounts(def["volumes"]),
+		}
+		if svc.MemoryLimit == 0 {
+			svc.MemoryLimit = parseBytes(dig(def, "deploy", "resources", "limits", "memory"))
+		}
+		if hc, ok := def["healthcheck"].(map[string]any); ok && hc["disable"] != true {
+			svc.HasHealthcheck = true
+		}
+		ports, _ := def["ports"].([]any)
+		for _, p := range ports {
+			parsed, err := ParsePort(p)
+			if err != nil {
+				return nil, fmt.Errorf("%s: service %s: %w", path, name, err)
+			}
+			svc.Ports = append(svc.Ports, parsed...)
+		}
+		out = append(out, svc)
+	}
+	return out, nil
+}
+
+func str(v any) string {
+	switch t := v.(type) {
+	case string:
+		return t
+	case int:
+		return strconv.Itoa(t)
+	}
+	return ""
+}
+
+func dig(m map[string]any, keys ...string) any {
+	var cur any = m
+	for _, k := range keys {
+		next, ok := cur.(map[string]any)
+		if !ok {
+			return nil
+		}
+		cur = next[k]
+	}
+	return cur
+}
+
+// parseBytes reads "256m", "1G" or a plain number of bytes. A value it cannot
+// read still counts as a limit (1), because the rule only asks whether one is set.
+func parseBytes(v any) int64 {
+	s := strings.ToLower(strings.TrimSpace(str(v)))
+	if s == "" {
+		return 0
+	}
+	s = strings.TrimSuffix(s, "b")
+	mult := int64(1)
+	if n := len(s); n > 0 {
+		switch s[n-1] {
+		case 'k':
+			mult, s = 1<<10, s[:n-1]
+		case 'm':
+			mult, s = 1<<20, s[:n-1]
+		case 'g':
+			mult, s = 1<<30, s[:n-1]
+		}
+	}
+	n, err := strconv.ParseFloat(s, 64)
+	if err != nil || n <= 0 {
+		return 1
+	}
+	return int64(n * float64(mult))
+}
+
+func envVar(key string, value any, present bool) model.EnvVar {
+	s := str(value)
+	return model.EnvVar{Key: key, HasValue: present && s != "", Reference: referenceRE.MatchString(s)}
+}
+
+func parseEnv(v any) []model.EnvVar {
+	var out []model.EnvVar
+	switch env := v.(type) {
+	case []any:
+		for _, item := range env {
+			key, value, hasValue := strings.Cut(str(item), "=")
+			out = append(out, envVar(key, value, hasValue))
+		}
+	case map[string]any:
+		keys := make([]string, 0, len(env))
+		for k := range env {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			out = append(out, envVar(k, env[k], env[k] != nil))
+		}
+	}
+	return out
+}
+
+func parseMounts(v any) []model.Mount {
+	list, _ := v.([]any)
+	var out []model.Mount
+	for _, item := range list {
+		switch m := item.(type) {
+		case string:
+			parts := strings.Split(m, ":")
+			if len(parts) < 2 {
+				continue // anonymous volume: no source to judge
+			}
+			out = append(out, model.Mount{Source: parts[0], Target: parts[1], ReadOnly: len(parts) > 2 && strings.Contains(parts[2], "ro")})
+		case map[string]any:
+			out = append(out, model.Mount{Source: str(m["source"]), Target: str(m["target"]), ReadOnly: m["read_only"] == true})
+		}
+	}
+	return out
+}
+
+// ParsePort reads one entry of `ports:` in short or long syntax. Ranges expand to one Port each.
+func ParsePort(v any) ([]model.Port, error) {
+	switch p := v.(type) {
+	case int:
+		return buildPorts("", "", strconv.Itoa(p), "tcp")
+	case string:
+		return parseShortPort(p)
+	case map[string]any:
+		if p["target"] == nil {
+			return nil, errors.New("port needs a target")
+		}
+		proto := str(p["protocol"])
+		if proto == "" {
+			proto = "tcp"
+		}
+		return buildPorts(str(p["host_ip"]), str(p["published"]), str(p["target"]), proto)
+	}
+	return nil, fmt.Errorf("port %v: unsupported form", v)
+}
+
+func parseShortPort(s string) ([]model.Port, error) {
+	spec, proto, hasProto := strings.Cut(s, "/")
+	if !hasProto {
+		proto = "tcp"
+	}
+	ip := ""
+	if strings.HasPrefix(spec, "[") { // [::1]:80:80
+		end := strings.Index(spec, "]")
+		if end < 0 || !strings.HasPrefix(spec[end+1:], ":") {
+			return nil, fmt.Errorf("port %q: bad IPv6 address", s)
+		}
+		ip, spec = spec[1:end], spec[end+2:]
+	}
+	parts := strings.Split(spec, ":")
+	switch {
+	case len(parts) == 1:
+		return buildPorts(ip, "", parts[0], proto)
+	case len(parts) == 2:
+		return buildPorts(ip, parts[0], parts[1], proto)
+	case len(parts) == 3 && ip == "":
+		return buildPorts(parts[0], parts[1], parts[2], proto)
+	}
+	return nil, fmt.Errorf("port %q: too many parts", s)
+}
+
+func parseRange(s string) (first, last int, err error) {
+	a, b, isRange := strings.Cut(s, "-")
+	if first, err = strconv.Atoi(a); err != nil {
+		return 0, 0, fmt.Errorf("port %q is not a number", s)
+	}
+	last = first
+	if isRange {
+		if last, err = strconv.Atoi(b); err != nil {
+			return 0, 0, fmt.Errorf("port %q is not a number", s)
+		}
+	}
+	if first < 1 || last > 65535 || last < first {
+		return 0, 0, fmt.Errorf("port %q is out of range", s)
+	}
+	return first, last, nil
+}
+
+func exposure(ip string) (model.Exposure, error) {
+	if ip == "" {
+		return model.ExposureAll, nil
+	}
+	addr, err := netip.ParseAddr(ip)
+	switch {
+	case err != nil:
+		return "", fmt.Errorf("host address %q is not an IP", ip)
+	case addr.IsUnspecified():
+		return model.ExposureAll, nil
+	case addr.IsLoopback():
+		return model.ExposureLoopback, nil
+	}
+	return model.ExposureSpecific, nil
+}
+
+func buildPorts(ip, host, container, proto string) ([]model.Port, error) {
+	exp, err := exposure(ip)
+	if err != nil {
+		return nil, err
+	}
+	cFirst, cLast, err := parseRange(container)
+	if err != nil {
+		return nil, err
+	}
+	hFirst := 0
+	if host != "" {
+		var hLast int
+		if hFirst, hLast, err = parseRange(host); err != nil {
+			return nil, err
+		}
+		if hLast-hFirst != cLast-cFirst {
+			return nil, fmt.Errorf("port ranges %s and %s differ in length", host, container)
+		}
+	}
+	out := make([]model.Port, 0, cLast-cFirst+1)
+	for i := 0; i <= cLast-cFirst; i++ {
+		hp := 0
+		if host != "" {
+			hp = hFirst + i
+		}
+		out = append(out, model.Port{HostIP: ip, HostPort: uint16(hp), ContainerPort: uint16(cFirst + i), Proto: proto, Exposure: exp})
+	}
+	return out, nil
+}

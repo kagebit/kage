@@ -1,0 +1,200 @@
+// kage: your Docker port guardian.
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/kagebit/kage/internal/config"
+	"github.com/kagebit/kage/internal/dockerx"
+	"github.com/kagebit/kage/internal/firewall"
+	"github.com/kagebit/kage/internal/rules"
+	"github.com/kagebit/kage/internal/scan"
+	"github.com/kagebit/kage/internal/ui"
+)
+
+// version is set at build time with -ldflags "-X main.version=...".
+var version = "dev"
+
+const ascii = `       .
+     ,' \
+   ,'    \
+  /  0  0 \
+ (        )==~~
+  ` + "`" + `-.__.-'
+`
+
+// deps is everything kage touches outside its own process, so tests can replace it.
+type deps struct {
+	out      io.Writer
+	version  string
+	getenv   func(string) string
+	readFile func(string) ([]byte, error)
+	docker   func() (scan.Docker, func(), error)
+}
+
+func main() {
+	d := deps{
+		out: os.Stdout, version: version, getenv: os.Getenv, readFile: os.ReadFile,
+		docker: func() (scan.Docker, func(), error) {
+			c, err := dockerx.New()
+			if err != nil {
+				return nil, nil, err
+			}
+			return c, c.Close, nil
+		},
+	}
+	if err := newRoot(d).Execute(); err != nil {
+		fmt.Fprintln(os.Stderr, "kage:", err)
+		os.Exit(1)
+	}
+}
+
+func newRoot(d deps) *cobra.Command {
+	var noColor bool
+	var langFlag string
+
+	root := &cobra.Command{
+		Use:           "kage",
+		Short:         "Your Docker port guardian",
+		Long:          "kage finds the Docker ports your firewall thinks it is blocking.",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			fmt.Fprint(d.out, ascii)
+			cmd.SetOut(d.out)
+			return cmd.Help()
+		},
+	}
+	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "plain output without colours")
+	root.PersistentFlags().StringVar(&langFlag, "lang", "", "language: en or es (default: config, then $LANG)")
+
+	// lang resolves flag > config file > $LANG > English.
+	lang := func(cfg config.Config) string {
+		for _, v := range []string{langFlag, cfg.Lang, d.getenv("LANG")} {
+			if strings.HasPrefix(strings.ToLower(v), "es") {
+				return "es"
+			}
+			if v != "" && v != d.getenv("LANG") {
+				return "en"
+			}
+		}
+		return "en"
+	}
+
+	var files []string
+	var asJSON bool
+	scanCmd := &cobra.Command{
+		Use:   "scan",
+		Short: "Check running containers, or compose files with --file",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			set, err := rules.Default()
+			if err != nil {
+				return err
+			}
+			cfg, err := config.Load(config.Path(d.getenv))
+			if err != nil {
+				return fmt.Errorf("config: %w", err)
+			}
+			host, _ := os.Hostname()
+			s := scan.Scanner{Rules: set, ReadFile: d.readFile, Now: time.Now, Host: host, Allow: cfg.Allow}
+			opts := ui.Options{JSON: asJSON, NoColor: noColor, Lang: lang(cfg)}
+
+			if len(files) > 0 {
+				report, err := s.Files(files...)
+				if err != nil {
+					return err
+				}
+				return ui.Render(d.out, report, set, opts)
+			}
+
+			docker, closeDocker, err := d.docker()
+			if err == nil {
+				defer closeDocker()
+				s.Docker = docker
+				s.Firewall = firewall.UFW{ReadFile: d.readFile}
+			}
+			report, liveErr := s.Live(cmd.Context())
+			if errors.Is(liveErr, scan.ErrNoDocker) {
+				if opts.Lang == "es" {
+					return errors.New("no llego a Docker. Para revisar un compose sin Docker: kage scan --file docker-compose.yml")
+				}
+				return errors.New("cannot reach Docker. To check a compose file without it: kage scan --file docker-compose.yml")
+			}
+			if liveErr != nil {
+				return liveErr
+			}
+			return ui.Render(d.out, report, set, opts)
+		},
+	}
+	scanCmd.Flags().StringArrayVarP(&files, "file", "f", nil, "compose file to check without Docker (repeatable)")
+	scanCmd.Flags().BoolVar(&asJSON, "json", false, "machine-readable output")
+
+	doctorCmd := &cobra.Command{
+		Use:   "doctor",
+		Short: "Check what kage needs on this machine",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			out := ui.Writer(d.out, noColor)
+			line := func(status, name, detail string) { fmt.Fprintf(out, "%-4s %-9s %s\n", status, name, detail) }
+
+			if set, err := rules.Default(); err != nil {
+				line("FAIL", "rules", err.Error())
+			} else {
+				line("OK", "rules", fmt.Sprintf("%d rules loaded", len(set.Rules)))
+			}
+
+			if docker, closeDocker, err := d.docker(); err != nil {
+				line("FAIL", "docker", err.Error()+" (scan --file still works)")
+			} else {
+				defer closeDocker()
+				if err := docker.Ping(cmd.Context()); err != nil {
+					line("FAIL", "docker", err.Error()+" (scan --file still works)")
+				} else {
+					line("OK", "docker", "daemon reachable")
+				}
+			}
+
+			switch fw, err := (firewall.UFW{ReadFile: d.readFile}).Status(cmd.Context(), nil); {
+			case err != nil:
+				line("WARN", "firewall", err.Error())
+			case fw.Unsupported != "":
+				line("WARN", "firewall", fw.Unsupported)
+			case fw.Backend == "none":
+				line("WARN", "firewall", "no UFW found")
+			case !fw.UFWActive:
+				line("WARN", "firewall", "UFW is installed but not enabled")
+			default:
+				line("OK", "firewall", "UFW is enabled")
+			}
+
+			path := config.Path(d.getenv)
+			switch _, err := config.Load(path); {
+			case err != nil:
+				line("FAIL", "config", path+": "+err.Error())
+			case config.Loose(path):
+				line("WARN", "config", path+" is readable by other users; run: chmod 600 "+path)
+			default:
+				line("OK", "config", path)
+			}
+			return nil
+		},
+	}
+
+	versionCmd := &cobra.Command{
+		Use:   "version",
+		Short: "Print the version",
+		Args:  cobra.NoArgs,
+		Run:   func(*cobra.Command, []string) { fmt.Fprintln(d.out, "kage", d.version) },
+	}
+
+	root.AddCommand(scanCmd, doctorCmd, versionCmd)
+	return root
+}
