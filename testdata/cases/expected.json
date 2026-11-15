@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "note": "Shared by kage (go test) and compose-city (Vitest). by_rule counts findings; penalty is the raw sum before the floor at 0.",
+  "cases": [
+    {
+      "file": "compose/homelab.yml",
+      "name": "Homelab con problemas",
+      "by_rule": {"R1": 2, "R2": 1, "R3": 1, "R4": 2, "R6": 2, "R7": 5, "R8": 5, "R9": 5, "R10": 5},
+      "penalty": 228, "score": 0, "grade": "F"
+    },
+    {
+      "file": "compose/ai-stack.yml",
+      "name": "Stack de IA con n8n",
+      "by_rule": {"R1": 1, "R4": 2, "R5": 1, "R7": 3, "R8": 5, "R9": 5, "R10": 3},
+      "penalty": 125, "score": 0, "grade": "F"
+    },
+    {
+      "file": "compose/hardened.yml",
+      "name": "Bien configurado",
+      "by_rule": {},
+      "penalty": 0, "score": 100, "grade": "A"
+    }
+  ]
+}

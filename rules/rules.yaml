@@ -1,0 +1,208 @@
+# kage rules — single source of truth for kage (Go) and compose-city (JS).
+# Copy to kage/rules/rules.yaml when the repo is created; compose-city syncs from there.
+#
+# A rule = a `check` implemented in code (closed set, same name in Go and JS)
+#        + the data in this file (severity, parameters, texts).
+# Adding a rule with a NEW check needs code in both projects. Changing texts,
+# severities or parameters does not.
+#
+# Scoring, grades and the three reference examples are FIXED by this file
+# (decision by kagebit, 2026-11-15). The idea of R1-R10, the penalties and the
+# grade thresholds come from the proof-of-concept HTML, used as a conceptual
+# reference only. Expected results: testdata/cases/expected.json.
+schema_version: 1
+
+severities:            # penalty subtracted per finding
+  critical: 25
+  high: 12
+  medium: 6
+  low: 2
+
+scoring:
+  start: 100           # score = max(0, start - sum of penalties); allowed findings do not count
+  grades:              # minimum score for each grade; below E is F
+    A: 90
+    B: 80
+    C: 70
+    D: 55
+    E: 40
+
+# Exposure of a published port, derived from its host IP:
+#   loopback = 127.0.0.0/8 or ::1          (only this machine)
+#   specific = any other single address    (one interface; say which)
+#   all      = empty, 0.0.0.0 or ::        (every interface, Internet included)
+rules:
+  - id: R1
+    check: db_port_published
+    severity: critical
+    applies_to: [compose, runtime]
+    params:
+      exposure: [all]
+      # Default ports of common data stores. Matches the container port OR the host port.
+      ports: [1433, 3306, 5432, 5984, 6379, 6333, 8086, 9042, 9200, 11211, 27017]
+    title:
+      en: "Database port open to every interface"
+      es: "Puerto de base de datos abierto en todas las interfaces"
+    why:
+      en: "Docker publishes this port past UFW. Anyone who can reach the host can talk to your database."
+      es: "Docker publica este puerto saltándose UFW. Cualquiera que llegue al host puede hablar con tu base de datos."
+    fix:
+      en: "Bind it to localhost: \"127.0.0.1:{host_port}:{container_port}\", or remove the port and use an internal network."
+      es: "Átalo a localhost: \"127.0.0.1:{host_port}:{container_port}\", o quita el puerto y usa una red interna."
+    autofix: bind_loopback
+
+  - id: R2
+    check: docker_socket_mounted
+    severity: critical
+    applies_to: [compose, runtime]
+    params:
+      paths: ["/var/run/docker.sock", "/run/docker.sock"]
+    title:
+      en: "Docker socket mounted inside the container"
+      es: "Socket de Docker montado dentro del contenedor"
+    why:
+      en: "Whoever controls this container controls Docker, and Docker is root on the host. Read-only does not help."
+      es: "Quien controle este contenedor controla Docker, y Docker es root en el host. Montarlo en solo lectura no ayuda."
+    fix:
+      en: "Remove the mount. If the service really needs the Docker API, put a filtering socket proxy in front of it."
+      es: "Quita el montaje. Si el servicio necesita de verdad la API de Docker, pon delante un proxy de socket que filtre."
+    autofix: none
+
+  - id: R3
+    check: privileged
+    severity: critical
+    applies_to: [compose, runtime]
+    params: {}
+    title:
+      en: "Container runs privileged"
+      es: "El contenedor corre en modo privilegiado"
+    why:
+      en: "A privileged container has almost every host capability. Escaping it is trivial."
+      es: "Un contenedor privilegiado tiene casi todas las capacidades del host. Escapar de él es trivial."
+    fix:
+      en: "Remove `privileged: true` and add only the capabilities you need with `cap_add`."
+      es: "Quita `privileged: true` y añade solo las capacidades que necesites con `cap_add`."
+    autofix: none
+
+  - id: R4
+    check: port_published
+    severity: high
+    applies_to: [compose, runtime]
+    params:
+      exposure: [all]
+      exclude_rule: R1           # a port already reported by R1 is not reported again
+      web_ports: [80, 443]       # host ports expected to be public: not reported
+    title:
+      en: "Port open to every interface"
+      es: "Puerto abierto en todas las interfaces"
+    why:
+      en: "Docker publishes it past UFW. Fine for a public web server, a surprise for an admin panel."
+      es: "Docker lo publica saltándose UFW. Bien para una web pública, una sorpresa para un panel de administración."
+    fix:
+      en: "If only this machine or your VPN needs it, bind it to 127.0.0.1 or to that interface. If it is meant to be public, mark it as intended."
+      es: "Si solo lo necesita esta máquina o tu VPN, átalo a 127.0.0.1 o a esa interfaz. Si debe ser público, márcalo como intencionado."
+    autofix: bind_loopback
+
+  - id: R5
+    check: host_network
+    severity: high
+    applies_to: [compose, runtime]
+    params: {}
+    title:
+      en: "Container uses the host network"
+      es: "El contenedor usa la red del host"
+    why:
+      en: "Every port the process opens is open on the host, and no `ports:` line shows it."
+      es: "Cada puerto que abra el proceso queda abierto en el host, y ninguna línea de `ports:` lo enseña."
+    fix:
+      en: "Use the default bridge network and publish only the ports you need."
+      es: "Usa la red bridge por defecto y publica solo los puertos que necesites."
+    autofix: none
+
+  - id: R6
+    check: plaintext_secret
+    severity: high
+    applies_to: [compose]        # runtime env is never read: see THREAT_MODEL (T-I3)
+    params:
+      # Case-insensitive match on the variable NAME. The value is never printed.
+      key_patterns: ["PASSWORD", "PASSWD", "SECRET", "TOKEN", "API_KEY", "APIKEY", "PRIVATE_KEY"]
+      # A value is "plaintext" when it is non-empty and is not a ${VAR} reference.
+      ignore_suffixes: ["_FILE"]
+    title:
+      en: "Secret written in plain text"
+      es: "Secreto escrito en texto plano"
+    why:
+      en: "The compose file ends up in git, backups and screenshots. The secret travels with it."
+      es: "El compose acaba en git, en copias de seguridad y en capturas. El secreto viaja con él."
+    fix:
+      en: "Move it to an `.env` file kept out of git and reference it as ${{key}}, or use Docker secrets."
+      es: "Muévelo a un `.env` fuera de git y referéncialo como ${{key}}, o usa Docker secrets."
+    autofix: none
+
+  - id: R7
+    check: image_tag_latest
+    severity: medium
+    applies_to: [compose, runtime]
+    params:
+      tags: ["latest"]
+      missing_tag_counts: true   # `image: nginx` means latest
+      skip_build_only: true      # a service with `build:` and no `image:` is not reported
+    title:
+      en: "Image uses :latest"
+      es: "La imagen usa :latest"
+    why:
+      en: "You do not know what you will run after the next pull, and you cannot roll back to it."
+      es: "No sabes qué vas a ejecutar tras el próximo pull, ni puedes volver atrás."
+    fix:
+      en: "Pin a version tag, for example `{image}:<version>`."
+      es: "Fija una etiqueta de versión, por ejemplo `{image}:<versión>`."
+    autofix: none
+
+  - id: R8
+    check: no_memory_limit
+    severity: medium
+    applies_to: [compose, runtime]
+    params: {}                   # compose: mem_limit or deploy.resources.limits.memory
+    title:
+      en: "No memory limit"
+      es: "Sin límite de memoria"
+    why:
+      en: "One leaking container can take the whole machine down."
+      es: "Un contenedor con una fuga puede tumbar toda la máquina."
+    fix:
+      en: "Set `mem_limit` to a value that fits your hardware."
+      es: "Pon un `mem_limit` acorde a tu hardware."
+    autofix: none
+
+  - id: R9
+    check: no_healthcheck
+    severity: low
+    applies_to: [compose, runtime]
+    params: {}                   # a healthcheck defined in the image counts only at runtime
+    title:
+      en: "No healthcheck"
+      es: "Sin healthcheck"
+    why:
+      en: "Docker says \"running\" even when the service inside has stopped answering."
+      es: "Docker dice \"running\" aunque el servicio de dentro haya dejado de responder."
+    fix:
+      en: "Add a `healthcheck` that calls the service."
+      es: "Añade un `healthcheck` que llame al servicio."
+    autofix: none
+
+  - id: R10
+    check: no_restart_policy
+    severity: low
+    applies_to: [compose, runtime]
+    params:
+      accepted: ["always", "unless-stopped", "on-failure"]
+    title:
+      en: "No restart policy"
+      es: "Sin política de reinicio"
+    why:
+      en: "After a crash or a reboot the service stays down until someone notices."
+      es: "Tras un fallo o un reinicio, el servicio se queda caído hasta que alguien se dé cuenta."
+    fix:
+      en: "Add `restart: unless-stopped`."
+      es: "Añade `restart: unless-stopped`."
+    autofix: none

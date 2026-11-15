@@ -1,0 +1,36 @@
+services:
+  proxy:
+    image: nginx:latest
+    ports: ["80:80", "443:443"]
+    networks: [frontend]
+    depends_on: [nextcloud]
+  nextcloud:
+    image: nextcloud
+    ports: ["8080:80"]
+    environment:
+      - MYSQL_PASSWORD=supersecreta123
+    volumes: ["nextcloud_data:/var/www/html"]
+    networks: [frontend, backend]
+    depends_on: [db, cache]
+  db:
+    image: mariadb:latest
+    ports: ["3306:3306"]
+    environment:
+      - MARIADB_ROOT_PASSWORD=root
+    volumes: ["db_data:/var/lib/mysql"]
+    networks: [backend]
+  cache:
+    image: redis
+    ports: ["6379:6379"]
+    networks: [backend]
+  portainer:
+    image: portainer/portainer-ce
+    ports: ["9000:9000"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    privileged: true
+volumes:
+  nextcloud_data:
+  db_data:
+networks:
+  frontend:
+  backend:

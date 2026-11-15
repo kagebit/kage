@@ -1,0 +1,9 @@
+/kage
+/dist/
+*.test
+*.out
+.env
+.env.*
+!.env.example
+*:Zone.Identifier
+.DS_Store

@@ -1,0 +1,94 @@
+// Package model holds the types shared by every other package. It has no dependencies.
+package model
+
+import "time"
+
+type Source string
+
+const (
+	SourceCompose Source = "compose"
+	SourceRuntime Source = "runtime"
+)
+
+type Exposure string
+
+const (
+	ExposureLoopback Exposure = "loopback" // 127.0.0.0/8 or ::1
+	ExposureSpecific Exposure = "specific" // one other address
+	ExposureAll      Exposure = "all"      // empty, 0.0.0.0 or ::
+)
+
+// Port is a published port, already normalised (short and long syntax, ranges expanded).
+type Port struct {
+	HostIP        string   `json:"host_ip"`
+	HostPort      uint16   `json:"host_port"` // 0 = chosen by Docker
+	ContainerPort uint16   `json:"container_port"`
+	Proto         string   `json:"proto"`
+	Exposure      Exposure `json:"exposure"`
+}
+
+type Mount struct {
+	Source   string
+	Target   string
+	ReadOnly bool
+}
+
+// EnvVar never carries the value: only what the rules need to know about it.
+type EnvVar struct {
+	Key       string
+	HasValue  bool
+	Reference bool // the value is a ${VAR} reference
+}
+
+// Service is the single view the rules run on, whether it comes from a compose file or a container.
+type Service struct {
+	Name           string
+	Source         Source
+	Image          string
+	Build          bool // has a build: section
+	Ports          []Port
+	Mounts         []Mount
+	Env            []EnvVar // empty at runtime: container environments are never read
+	Privileged     bool
+	NetworkMode    string
+	MemoryLimit    int64 // bytes; 0 = no limit
+	HasHealthcheck bool
+	RestartPolicy  string
+	ComposeFile    string
+	ContainerID    string
+}
+
+type Finding struct {
+	RuleID   string            `json:"rule"`
+	Severity string            `json:"severity"`
+	Service  string            `json:"service"`
+	Source   Source            `json:"source"`
+	Port     *Port             `json:"port,omitempty"`
+	Vars     map[string]string `json:"-"` // fills {host_port}, {image}, {key}; never secret values
+	Autofix  string            `json:"autofix"`
+	Allowed  bool              `json:"allowed"`
+}
+
+type FirewallStatus struct {
+	Backend     string `json:"backend"` // "ufw" | "none" | "unknown"
+	UFWActive   bool   `json:"ufw_active"`
+	Bypassed    []Port `json:"bypassed"` // published by Docker past a firewall that looks closed
+	Unsupported string `json:"unsupported,omitempty"`
+}
+
+type AllowEntry struct {
+	RuleID  string `toml:"rule"`
+	Service string `toml:"service"`
+	Port    uint16 `toml:"port"` // 0 = any port
+	Note    string `toml:"note"`
+}
+
+type Report struct {
+	Host     string
+	At       time.Time
+	Services []Service
+	Findings []Finding
+	Score    int
+	Grade    string
+	Firewall *FirewallStatus // nil for static scans
+}

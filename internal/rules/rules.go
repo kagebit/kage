@@ -1,0 +1,281 @@
+// Package rules loads rules.yaml and runs its checks over services.
+// A rule is a check implemented here plus the data in the YAML file.
+package rules
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/kagebit/kage/internal/model"
+	rulesyaml "github.com/kagebit/kage/rules"
+)
+
+type Params struct {
+	Exposure         []string `yaml:"exposure"`
+	Ports            []int    `yaml:"ports"`
+	Paths            []string `yaml:"paths"`
+	ExcludeRule      string   `yaml:"exclude_rule"`
+	WebPorts         []int    `yaml:"web_ports"`
+	KeyPatterns      []string `yaml:"key_patterns"`
+	IgnoreSuffixes   []string `yaml:"ignore_suffixes"`
+	Tags             []string `yaml:"tags"`
+	MissingTagCounts bool     `yaml:"missing_tag_counts"`
+	SkipBuildOnly    bool     `yaml:"skip_build_only"`
+	Accepted         []string `yaml:"accepted"`
+}
+
+type Rule struct {
+	ID        string            `yaml:"id"`
+	Check     string            `yaml:"check"`
+	Severity  string            `yaml:"severity"`
+	AppliesTo []string          `yaml:"applies_to"`
+	Params    Params            `yaml:"params"`
+	Title     map[string]string `yaml:"title"`
+	Why       map[string]string `yaml:"why"`
+	Fix       map[string]string `yaml:"fix"`
+	Autofix   string            `yaml:"autofix"`
+}
+
+type Set struct {
+	SchemaVersion int            `yaml:"schema_version"`
+	Severities    map[string]int `yaml:"severities"`
+	Scoring       struct {
+		Start  int            `yaml:"start"`
+		Grades map[string]int `yaml:"grades"`
+	} `yaml:"scoring"`
+	Rules []Rule `yaml:"rules"`
+}
+
+type check func(s *Set, r Rule, svc model.Service) []model.Finding
+
+var checks = map[string]check{
+	"db_port_published":     checkDBPort,
+	"docker_socket_mounted": checkSocket,
+	"privileged":            checkPrivileged,
+	"port_published":        checkPort,
+	"host_network":          checkHostNetwork,
+	"plaintext_secret":      checkSecret,
+	"image_tag_latest":      checkLatest,
+	"no_memory_limit":       checkMemory,
+	"no_healthcheck":        checkHealth,
+	"no_restart_policy":     checkRestart,
+}
+
+// Default loads the rule set embedded in the binary.
+func Default() (*Set, error) { return Load(rulesyaml.YAML) }
+
+// Load parses and validates a rule file. A file that loads is safe to evaluate.
+func Load(data []byte) (*Set, error) {
+	var s Set
+	if err := yaml.Unmarshal(data, &s); err != nil {
+		return nil, fmt.Errorf("rules: %w", err)
+	}
+	if s.SchemaVersion != 1 {
+		return nil, fmt.Errorf("rules: schema_version %d is not supported", s.SchemaVersion)
+	}
+	seen := map[string]bool{}
+	for _, r := range s.Rules {
+		if seen[r.ID] {
+			return nil, fmt.Errorf("rules: duplicate id %s", r.ID)
+		}
+		seen[r.ID] = true
+		if _, ok := checks[r.Check]; !ok {
+			return nil, fmt.Errorf("rules: %s uses unknown check %q", r.ID, r.Check)
+		}
+		if _, ok := s.Severities[r.Severity]; !ok {
+			return nil, fmt.Errorf("rules: %s uses unknown severity %q", r.ID, r.Severity)
+		}
+		for name, text := range map[string]map[string]string{"title": r.Title, "why": r.Why, "fix": r.Fix} {
+			if text["en"] == "" || text["es"] == "" {
+				return nil, fmt.Errorf("rules: %s needs %s in en and es", r.ID, name)
+			}
+		}
+	}
+	return &s, nil
+}
+
+func (s *Set) rule(id string) (Rule, bool) {
+	for _, r := range s.Rules {
+		if r.ID == id {
+			return r, true
+		}
+	}
+	return Rule{}, false
+}
+
+// Evaluate runs every applicable rule and returns findings sorted by severity, service and rule.
+func (s *Set) Evaluate(services []model.Service) []model.Finding {
+	var out []model.Finding
+	for _, svc := range services {
+		for _, r := range s.Rules {
+			if !slices.Contains(r.AppliesTo, string(svc.Source)) {
+				continue
+			}
+			for _, f := range checks[r.Check](s, r, svc) {
+				f.RuleID, f.Severity, f.Autofix = r.ID, r.Severity, r.Autofix
+				f.Service, f.Source = svc.Name, svc.Source
+				out = append(out, f)
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if pa, pb := s.Severities[a.Severity], s.Severities[b.Severity]; pa != pb {
+			return pa > pb
+		}
+		if a.Service != b.Service {
+			return a.Service < b.Service
+		}
+		return ruleNumber(a.RuleID) < ruleNumber(b.RuleID)
+	})
+	return out
+}
+
+func ruleNumber(id string) int {
+	n, _ := strconv.Atoi(strings.TrimLeft(id, "R"))
+	return n
+}
+
+// Score subtracts each finding's penalty from the start, floors at zero and maps to a grade.
+// Allowed findings do not count.
+func (s *Set) Score(findings []model.Finding) (int, string) {
+	score := s.Scoring.Start
+	for _, f := range findings {
+		if !f.Allowed {
+			score -= s.Severities[f.Severity]
+		}
+	}
+	score = max(score, 0)
+	grade, best := "F", -1
+	for g, minimum := range s.Scoring.Grades {
+		if score >= minimum && minimum > best {
+			grade, best = g, minimum
+		}
+	}
+	return score, grade
+}
+
+// Text returns a rule's title, why or fix in the given language (English if missing),
+// with {placeholders} filled from vars.
+func (s *Set) Text(ruleID, field, lang string, vars map[string]string) string {
+	r, ok := s.rule(ruleID)
+	if !ok {
+		return ""
+	}
+	texts := map[string]map[string]string{"title": r.Title, "why": r.Why, "fix": r.Fix}[field]
+	text := texts[lang]
+	if text == "" {
+		text = texts["en"]
+	}
+	for k, v := range vars {
+		text = strings.ReplaceAll(text, "{"+k+"}", v)
+	}
+	return text
+}
+
+func portVars(p model.Port) map[string]string {
+	host := p.HostPort
+	if host == 0 {
+		host = p.ContainerPort
+	}
+	return map[string]string{"host_port": strconv.Itoa(int(host)), "container_port": strconv.Itoa(int(p.ContainerPort))}
+}
+
+func isDBPort(r Rule, p model.Port) bool {
+	return slices.Contains(r.Params.Exposure, string(p.Exposure)) &&
+		(slices.Contains(r.Params.Ports, int(p.ContainerPort)) || slices.Contains(r.Params.Ports, int(p.HostPort)))
+}
+
+func checkDBPort(_ *Set, r Rule, svc model.Service) []model.Finding {
+	var out []model.Finding
+	for _, p := range svc.Ports {
+		if isDBPort(r, p) {
+			out = append(out, model.Finding{Port: &p, Vars: portVars(p)})
+		}
+	}
+	return out
+}
+
+func checkPort(s *Set, r Rule, svc model.Service) []model.Finding {
+	excluded, hasExcluded := s.rule(r.Params.ExcludeRule)
+	var out []model.Finding
+	for _, p := range svc.Ports {
+		if !slices.Contains(r.Params.Exposure, string(p.Exposure)) ||
+			(hasExcluded && isDBPort(excluded, p)) ||
+			(p.HostPort != 0 && slices.Contains(r.Params.WebPorts, int(p.HostPort))) {
+			continue
+		}
+		out = append(out, model.Finding{Port: &p, Vars: portVars(p)})
+	}
+	return out
+}
+
+func checkSocket(_ *Set, r Rule, svc model.Service) []model.Finding {
+	for _, m := range svc.Mounts {
+		if slices.Contains(r.Params.Paths, m.Source) {
+			return []model.Finding{{}}
+		}
+	}
+	return nil
+}
+
+func when(cond bool) []model.Finding {
+	if cond {
+		return []model.Finding{{}}
+	}
+	return nil
+}
+
+func checkPrivileged(_ *Set, _ Rule, svc model.Service) []model.Finding { return when(svc.Privileged) }
+
+func checkHostNetwork(_ *Set, _ Rule, svc model.Service) []model.Finding {
+	return when(svc.NetworkMode == "host")
+}
+
+func checkMemory(_ *Set, _ Rule, svc model.Service) []model.Finding {
+	return when(svc.MemoryLimit == 0)
+}
+
+func checkHealth(_ *Set, _ Rule, svc model.Service) []model.Finding { return when(!svc.HasHealthcheck) }
+
+func checkRestart(_ *Set, r Rule, svc model.Service) []model.Finding {
+	policy, _, _ := strings.Cut(svc.RestartPolicy, ":") // on-failure:3
+	return when(!slices.Contains(r.Params.Accepted, policy))
+}
+
+func checkSecret(_ *Set, r Rule, svc model.Service) []model.Finding {
+	var out []model.Finding
+	for _, e := range svc.Env {
+		key := strings.ToUpper(e.Key)
+		if !e.HasValue || e.Reference || !containsAny(key, r.Params.KeyPatterns) || hasAnySuffix(key, r.Params.IgnoreSuffixes) {
+			continue
+		}
+		out = append(out, model.Finding{Vars: map[string]string{"key": e.Key}})
+	}
+	return out
+}
+
+func containsAny(s string, subs []string) bool {
+	return slices.ContainsFunc(subs, func(sub string) bool { return strings.Contains(s, sub) })
+}
+
+func hasAnySuffix(s string, suffixes []string) bool {
+	return slices.ContainsFunc(suffixes, func(suf string) bool { return strings.HasSuffix(s, suf) })
+}
+
+func checkLatest(_ *Set, r Rule, svc model.Service) []model.Finding {
+	if svc.Image == "" || strings.Contains(svc.Image, "@") { // nothing to judge, or pinned by digest
+		return nil
+	}
+	name := svc.Image[strings.LastIndex(svc.Image, "/")+1:] // a colon before the last slash is a registry port
+	_, tag, hasTag := strings.Cut(name, ":")
+	if (!hasTag && r.Params.MissingTagCounts) || (hasTag && slices.Contains(r.Params.Tags, tag)) {
+		return []model.Finding{{Vars: map[string]string{"image": strings.TrimSuffix(svc.Image, ":"+tag)}}}
+	}
+	return nil
+}

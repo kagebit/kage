@@ -1,0 +1,30 @@
+services:
+  n8n:
+    image: n8nio/n8n:1.80.0
+    ports: ["5678:5678"]
+    environment:
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD}
+    networks: [ai_net]
+    depends_on: [postgres, qdrant]
+    restart: unless-stopped
+  postgres:
+    image: postgres:16
+    ports: ["5432:5432"]
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    networks: [ai_net]
+    restart: unless-stopped
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["127.0.0.1:6333:6333"]
+    networks: [ai_net]
+  localai:
+    image: localai/localai:latest
+    ports: ["8080:8080"]
+    networks: [ai_net]
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    network_mode: host
+volumes:
+  pg_data:
+networks:
+  ai_net:

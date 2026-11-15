@@ -1,0 +1,33 @@
+services:
+  proxy:
+    image: caddy:2.8
+    ports: ["80:80", "443:443"]
+    networks: [public, internal]
+    restart: unless-stopped
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80"]
+  app:
+    image: ghcr.io/ejemplo/app:2.3.1
+    environment:
+      - DB_PASSWORD=${DB_PASSWORD}
+    networks: [internal]
+    depends_on: [db]
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+  db:
+    image: postgres:16.4
+    volumes: ["db_data:/var/lib/postgresql/data"]
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+volumes:
+  db_data:
+networks:
+  public:
+  internal:
+    internal: true
