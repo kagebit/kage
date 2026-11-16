@@ -113,3 +113,52 @@ func TestSetChatIDKeepsTheRest(t *testing.T) {
 		t.Fatalf("%+v %v", c, err)
 	}
 }
+
+func TestSetChatIDTouchesOnlyTheTelegramTable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	// a chat_id in a comment and in another table must stay as they are
+	data := "# [telegram] was here\nlang = \"en\"\n\n[telegram]\n# chat_id = 5\n"
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetChatID(path, 42); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetChatID(path, 43); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(path)
+	if strings.Count(string(got), "chat_id = 43") != 1 || strings.Contains(string(got), "chat_id = 42") || !strings.Contains(string(got), "# chat_id = 5") || !strings.Contains(string(got), "# [telegram] was here") {
+		t.Fatalf("file:\n%s", got)
+	}
+	if c, err := Load(path); err != nil || c.Telegram.ChatID != 43 {
+		t.Fatalf("%+v %v", c, err)
+	}
+}
+
+func TestEditsGoThroughASymlinkAndKeepTheMode(t *testing.T) {
+	dir := t.TempDir()
+	real := filepath.Join(dir, "dotfiles", "kage.toml")
+	if err := os.MkdirAll(filepath.Dir(real), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(real, []byte("lang = \"en\"\n"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "config.toml")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := AppendAllow(link, model.AllowEntry{RuleID: "R1", Compose: "/a/compose.yml", Service: "db"}); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Lstat(link); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Fatal("the symlink was replaced by a file")
+	}
+	if fi, _ := os.Stat(real); fi.Mode().Perm() != 0o640 {
+		t.Fatalf("mode changed to %o", fi.Mode().Perm())
+	}
+	if c, err := Load(link); err != nil || len(c.Allow) != 1 {
+		t.Fatalf("%+v %v", c, err)
+	}
+}

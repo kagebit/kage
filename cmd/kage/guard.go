@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -93,6 +94,10 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			say(fmt.Sprintf("Bot @%s found. In Telegram, open a private chat with it and send:\n\n    /start %s\n\nWaiting up to %s…", name, code, g.pairTimeout),
 				fmt.Sprintf("Bot @%s encontrado. En Telegram, abre un chat privado con él y envía:\n\n    /start %s\n\nEspero hasta %s…", name, code, g.pairTimeout))
 			chat, err := guard.WaitForPair(cmd.Context(), bot, code, g.pairTimeout)
+			if err != nil && strings.Contains(err.Error(), "Conflict") {
+				// Telegram allows one reader per bot; the guard is it.
+				return errors.New("the guard is reading this bot right now; run sudo kage guard off, pair, then sudo kage guard on")
+			}
 			if err != nil {
 				return err
 			}
@@ -268,6 +273,10 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 		return nil, err
 	}
 	host, _ := os.Hostname()
+	lastAllow := &struct {
+		sync.Mutex
+		v []model.AllowEntry
+	}{v: cfg.Allow}
 	logf := func(format string, args ...any) { fmt.Fprintf(d.guard.errOut, "kage guard: "+format+"\n", args...) }
 	return &guard.Guard{
 		Docker: gd,
@@ -275,10 +284,13 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 		Rules:  set,
 		Allow: func() []model.AllowEntry {
 			c, err := config.Load(cfgPath)
+			lastAllow.Lock()
+			defer lastAllow.Unlock()
 			if err != nil {
 				logf("config: %v", err)
-				return cfg.Allow // keep the last good allowlist rather than alerting on everything
+				return lastAllow.v // the last good allowlist, rather than alerting on everything
 			}
+			lastAllow.v = c.Allow
 			return c.Allow
 		},
 		Tokens: &actions.Tokens{Key: key, Now: time.Now, Store: pending},

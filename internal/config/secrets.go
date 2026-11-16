@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -92,36 +91,83 @@ func AppendAllow(path string, a model.AllowEntry) error {
 	if a.Note != "" {
 		fmt.Fprintf(&b, "note = %s\n", strconv.Quote(a.Note))
 	}
-	old, err := os.ReadFile(path)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	return writePrivate(path, append(old, b.String()...))
+	return editConfig(path, func(old []byte) []byte { return append(old, b.String()...) })
 }
 
-var chatLine = regexp.MustCompile(`(?m)^chat_id\s*=.*$`)
-
-// SetChatID records the paired chat in the [telegram] table of config.toml.
+// SetChatID records the paired chat in the [telegram] table of config.toml, touching
+// only that table.
 func SetChatID(path string, chat int64) error {
-	old, err := os.ReadFile(path)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
 	line := "chat_id = " + strconv.FormatInt(chat, 10)
-	var out string
-	switch {
-	case chatLine.Match(old):
-		out = chatLine.ReplaceAllString(string(old), line)
-	case strings.Contains(string(old), "[telegram]"):
-		out = strings.Replace(string(old), "[telegram]", "[telegram]\n"+line, 1)
-	default:
-		out = string(old) + "\n[telegram]\n" + line + "\n"
-	}
-	return writePrivate(path, []byte(out))
+	return editConfig(path, func(old []byte) []byte {
+		lines := strings.Split(string(old), "\n")
+		in, done := false, false
+		for i, l := range lines {
+			t := strings.TrimSpace(l)
+			if strings.HasPrefix(t, "[") {
+				if in && !done { // the table had no chat_id: add it at its end
+					lines = append(lines[:i], append([]string{line}, lines[i:]...)...)
+					done = true
+					break
+				}
+				in = t == "[telegram]"
+				continue
+			}
+			if in && !done && (strings.HasPrefix(t, "chat_id ") || strings.HasPrefix(t, "chat_id=")) {
+				lines[i], done = line, true
+			}
+		}
+		if in && !done {
+			lines = append(lines, line)
+			done = true
+		}
+		out := strings.Join(lines, "\n")
+		if !done {
+			out = strings.TrimRight(out, "\n") + "\n\n[telegram]\n" + line + "\n"
+		}
+		return []byte(out)
+	})
 }
+
+// editConfig rewrites config.toml atomically. It writes through a symlink to its target
+// (dotfile setups), keeps the file's mode, and starts again if the file changed while it
+// was being edited, so a save from the user's editor is not silently lost.
+func editConfig(path string, change func(old []byte) []byte) error {
+	target := path
+	if t, err := filepath.EvalSymlinks(path); err == nil {
+		target = t
+	}
+	for try := 0; try < 3; try++ {
+		before, statErr := os.Stat(target)
+		old, err := os.ReadFile(target)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		mode := fs.FileMode(0o600)
+		if statErr == nil {
+			mode = before.Mode().Perm()
+		}
+		if err := writeMode(target, change(old), mode, func() bool {
+			now, err := os.Stat(target)
+			if statErr != nil {
+				return err == nil // created meanwhile
+			}
+			return err != nil || !now.ModTime().Equal(before.ModTime()) || now.Size() != before.Size()
+		}); err != errChanged {
+			return err
+		}
+	}
+	return fmt.Errorf("%s keeps changing; try again", path)
+}
+
+var errChanged = errors.New("changed while editing")
 
 // writePrivate replaces a file atomically, readable only by its owner.
 func writePrivate(path string, data []byte) error {
+	return writeMode(path, data, 0o600, func() bool { return false })
+}
+
+// writeMode replaces path atomically with mode; changed is asked just before the rename.
+func writeMode(path string, data []byte, mode fs.FileMode, changed func() bool) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
@@ -130,7 +176,7 @@ func writePrivate(path string, data []byte) error {
 		return err
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
-	if err := tmp.Chmod(0o600); err != nil {
+	if err := tmp.Chmod(mode); err != nil {
 		_ = tmp.Close()
 		return err
 	}
@@ -140,6 +186,9 @@ func writePrivate(path string, data []byte) error {
 	}
 	if err := tmp.Close(); err != nil {
 		return err
+	}
+	if changed() {
+		return errChanged
 	}
 	return os.Rename(tmp.Name(), path)
 }

@@ -170,6 +170,12 @@ func OpenSnooze(path string) (*SnoozeStore, error) {
 func (s *SnoozeStore) Add(key string, until time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := until.Add(-SnoozeFor)
+	for k, v := range s.m {
+		if v.Before(now) {
+			delete(s.m, k) // expired
+		}
+	}
 	s.m[key] = until
 	data, err := json.Marshal(s.m)
 	if err != nil {

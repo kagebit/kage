@@ -32,6 +32,7 @@ func (k Kind) valid() bool { return k == KindStop || k == KindAllow || k == Kind
 const TTL = 10 * time.Minute
 
 var (
+	ErrStore    = errors.New("could not record the button press")
 	ErrBadToken = errors.New("button not recognised")
 	ErrExpired  = errors.New("button expired")
 	ErrUsed     = errors.New("button already used")
@@ -41,6 +42,7 @@ var (
 // a nonce and a MAC, so nothing in a forwarded message can change the action.
 type Pending struct {
 	Kind        Kind      `json:"kind"`
+	Group       string    `json:"group,omitempty"` // the buttons of one alert: using one uses all
 	ContainerID string    `json:"container_id"`
 	ComposeFile string    `json:"compose_file,omitempty"`
 	Service     string    `json:"service"`
@@ -162,9 +164,30 @@ func (s *PendingStore) use(nonce string, check func(Pending) error) (Pending, er
 	if err := check(p); err != nil {
 		return Pending{}, err
 	}
-	p.Used = true
-	s.m[nonce] = p
-	return p, s.save()
+	before := map[string]Pending{}
+	for k, v := range s.m {
+		if k == nonce || (p.Group != "" && v.Group == p.Group) {
+			before[k] = v
+			v.Used = true
+			s.m[k] = v
+		}
+	}
+	if err := s.save(); err != nil {
+		for k, v := range before { // nothing ran: leave every button as it was
+			s.m[k] = v
+		}
+		return Pending{}, fmt.Errorf("%w: %v", ErrStore, err)
+	}
+	return p, nil
+}
+
+// NewGroup returns an ID shared by the buttons of one alert.
+func NewGroup() (string, error) {
+	raw := make([]byte, 6)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
 func (s *PendingStore) save() error {

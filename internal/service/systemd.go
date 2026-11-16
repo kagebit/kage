@@ -112,7 +112,11 @@ func (s Systemd) On(user, home, exe string) error {
 	if err != nil {
 		return err
 	}
-	for _, d := range []string{filepath.Join(home, ".config", "kage"), filepath.Join(home, ".local", "state", "kage")} {
+	// Every level is created and handed to the user, so no root-owned ~/.local is left behind.
+	for _, d := range []string{
+		filepath.Join(home, ".config"), filepath.Join(home, ".config", "kage"),
+		filepath.Join(home, ".local"), filepath.Join(home, ".local", "state"), filepath.Join(home, ".local", "state", "kage"),
+	} {
 		if err := s.MkdirAll(d); err != nil {
 			return err
 		}

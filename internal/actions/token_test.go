@@ -2,6 +2,7 @@ package actions
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -144,4 +145,39 @@ func flip(s string) string {
 		b[0] = 'A'
 	}
 	return string(b)
+}
+
+func TestButtonsOfAGroupAreUsedTogether(t *testing.T) {
+	tk, _ := newTokens(t)
+	a, b := stop, stop
+	a.Group, b.Group = "g1", "g1"
+	b.Kind = KindSnooze
+	da, _ := tk.Issue(42, a)
+	db, _ := tk.Issue(42, b)
+	if _, err := tk.Verify(42, da); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tk.Verify(42, db); !errors.Is(err, ErrUsed) {
+		t.Fatalf("sibling: got %v, want ErrUsed", err)
+	}
+}
+
+func TestAPressThatCannotBeSavedLeavesTheButtonUsable(t *testing.T) {
+	tk, _ := newTokens(t)
+	data, _ := tk.Issue(42, stop)
+	dir := filepath.Dir(tk.Store.path)
+	if err := os.Chmod(dir, 0o500); err != nil { // read-only: save fails
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores directory permissions")
+	}
+	if _, err := tk.Verify(42, data); !errors.Is(err, ErrStore) {
+		t.Fatalf("got %v, want ErrStore", err)
+	}
+	_ = os.Chmod(dir, 0o700)
+	if _, err := tk.Verify(42, data); err != nil {
+		t.Fatalf("the button should still work after a failed save: %v", err)
+	}
 }

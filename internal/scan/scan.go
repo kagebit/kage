@@ -48,6 +48,9 @@ func (s Scanner) Files(paths ...string) (model.Report, error) {
 		// The absolute path is what an allowlist entry names, whatever the user typed.
 		if abs, err := filepath.Abs(path); err == nil {
 			path = abs
+			if real, err := filepath.EvalSymlinks(abs); err == nil {
+				path = real
+			}
 		}
 		parsed, err := ParseCompose(path, data)
 		if err != nil {

@@ -78,7 +78,8 @@ func TestOnInstallsEnablesAndStarts(t *testing.T) {
 	if !strings.Contains(r.written[UnitPath], "User=alice") {
 		t.Fatal("unit not written")
 	}
-	want := []string{"chown alice: /home/alice/.config/kage", "chown alice: /home/alice/.local/state/kage", "systemctl daemon-reload", "systemctl enable --now " + Name}
+	want := []string{"chown alice: /home/alice/.config", "chown alice: /home/alice/.config/kage", "chown alice: /home/alice/.local",
+		"chown alice: /home/alice/.local/state", "chown alice: /home/alice/.local/state/kage", "systemctl daemon-reload", "systemctl enable --now " + Name}
 	if strings.Join(r.runs, "|") != strings.Join(want, "|") {
 		t.Fatalf("runs %v", r.runs)
 	}

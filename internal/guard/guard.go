@@ -46,6 +46,9 @@ type Guard struct {
 	Logf   func(format string, args ...any) // never given message text from other chats
 	Sleep  func(ctx context.Context, d time.Duration)
 	Settle time.Duration // wait after a start event before inspecting, so ports are bound
+	// Recheck is how often every running container is checked again, so an alert that
+	// failed (Telegram down) or was rate limited is retried. Zero means 5 minutes.
+	Recheck time.Duration
 
 	mu     sync.Mutex
 	sent   map[string]bool // container|rule|port already alerted in this run
@@ -53,8 +56,8 @@ type Guard struct {
 	inWin  int
 }
 
-// MaxAlertsPerMinute caps a burst of starts; what is skipped is retried on the next
-// start of that container or the next reconnection.
+// MaxAlertsPerMinute caps a burst of starts; what is skipped is retried by the periodic
+// check (Recheck).
 const MaxAlertsPerMinute = 20
 
 // alerting is the set of rules that mean "a door is open to everyone".
@@ -83,30 +86,55 @@ func (g *Guard) watch(ctx context.Context) {
 	for attempt := 0; ctx.Err() == nil; attempt++ {
 		ids, errs := g.Docker.Starts(ctx)
 		// A full check on every (re)connection, so a start missed while disconnected is not lost.
-		if list, err := g.Docker.ListServices(ctx); err == nil {
+		if g.checkAll(ctx) {
 			attempt = 0
-			for _, svc := range list {
+		}
+		every := g.Recheck
+		if every <= 0 {
+			every = 5 * time.Minute
+		}
+		tick := time.NewTicker(every)
+	stream:
+		for {
+			select {
+			case <-tick.C:
+				g.checkAll(ctx)
+			case id, ok := <-ids:
+				if !ok {
+					break stream
+				}
+				g.Sleep(ctx, g.Settle)
+				svc, err := g.Docker.Inspect(ctx, id)
+				if err != nil {
+					if ctx.Err() == nil {
+						g.Logf("docker inspect %s: %v", short(id), err)
+					}
+					continue
+				}
 				g.check(ctx, svc)
 			}
-		} else if ctx.Err() == nil {
-			g.Logf("docker: %v", err)
 		}
-		for id := range ids {
-			g.Sleep(ctx, g.Settle)
-			svc, err := g.Docker.Inspect(ctx, id)
-			if err != nil {
-				if ctx.Err() == nil {
-					g.Logf("docker inspect %s: %v", short(id), err)
-				}
-				continue
-			}
-			g.check(ctx, svc)
-		}
+		tick.Stop()
 		if err := <-errs; err != nil && ctx.Err() == nil {
 			g.Logf("docker events: %v", err)
 		}
 		g.Sleep(ctx, backoff(attempt))
 	}
+}
+
+// checkAll checks every running container; false when Docker could not be listed.
+func (g *Guard) checkAll(ctx context.Context) bool {
+	list, err := g.Docker.ListServices(ctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			g.Logf("docker: %v", err)
+		}
+		return false
+	}
+	for _, svc := range list {
+		g.check(ctx, svc)
+	}
+	return true
 }
 
 // check sends one alert per open door of svc that is not allowed, snoozed or already sent.
@@ -125,6 +153,9 @@ func (g *Guard) check(ctx context.Context, svc model.Service) {
 		if now := g.Now(); now.Sub(g.window) >= time.Minute {
 			g.window, g.inWin = now, 0
 		}
+		if len(g.sent) > 10000 {
+			g.sent = map[string]bool{} // removed containers pile up; worst case one repeat alert
+		}
 		limited := !dup && g.inWin >= MaxAlertsPerMinute
 		if !dup && !limited {
 			g.sent[key] = true
@@ -135,12 +166,12 @@ func (g *Guard) check(ctx context.Context, svc model.Service) {
 			continue
 		}
 		if limited {
-			g.Logf("rate limit: alert for %s skipped", svc.Name)
+			g.Logf("rate limit: alert for %s skipped, retried on the next check", svc.Name)
 			continue
 		}
 		if err := g.alert(ctx, svc, f); err != nil {
 			g.mu.Lock()
-			delete(g.sent, key) // try again on the next start or reconnection
+			delete(g.sent, key) // retried on the next start, reconnection or periodic check
 			g.mu.Unlock()
 			g.Logf("alert %s: %v", svc.Name, err)
 		}
@@ -169,7 +200,11 @@ func covered(allow []model.AllowEntry, f model.Finding) bool {
 
 func (g *Guard) alert(ctx context.Context, svc model.Service, f model.Finding) error {
 	t := texts[g.lang()]
-	base := actions.Pending{ContainerID: svc.ContainerID, ComposeFile: svc.ComposeFile, Service: svc.Name, RuleID: f.RuleID, Port: f.Port.HostPort}
+	group, err := actions.NewGroup()
+	if err != nil {
+		return err
+	}
+	base := actions.Pending{Group: group, ContainerID: svc.ContainerID, ComposeFile: svc.ComposeFile, Service: svc.Name, RuleID: f.RuleID, Port: f.Port.HostPort}
 	kinds := []actions.Kind{actions.KindStop, actions.KindAllow, actions.KindSnooze}
 	if svc.ComposeFile == "" {
 		kinds = []actions.Kind{actions.KindStop, actions.KindSnooze} // nothing stable to allowlist
@@ -184,7 +219,7 @@ func (g *Guard) alert(ctx context.Context, svc model.Service, f model.Finding) e
 		}
 		row = append(row, telegram.Button{Text: t.button[k], Data: data})
 	}
-	_, err := g.Bot.SendMessage(ctx, g.ChatID, g.message(svc, f), [][]telegram.Button{row})
+	_, err = g.Bot.SendMessage(ctx, g.ChatID, g.message(svc, f), [][]telegram.Button{row})
 	return err
 }
 
@@ -246,13 +281,19 @@ func (g *Guard) press(ctx context.Context, cb *telegram.CallbackQuery) {
 			msg = t.expired
 		case errors.Is(err, actions.ErrUsed):
 			msg = t.used
+		case !errors.Is(err, actions.ErrBadToken):
+			msg = t.retry // could not record the press: nothing ran, the button still works
+			g.Logf("button: %v", err)
 		}
 		_ = g.Bot.AnswerCallback(ctx, cb.ID, msg)
-		if !errors.Is(err, actions.ErrBadToken) {
-			_ = g.Bot.EditMessage(ctx, g.ChatID, cb.Message.MessageID, msg)
+		if errors.Is(err, actions.ErrExpired) {
+			_ = g.Bot.EditMessage(ctx, g.ChatID, cb.Message.MessageID, msg) // drop the dead buttons
 		}
+		// ErrUsed: the message already shows what was done; leave it as it is.
 		return
 	}
+	// Telegram wants an answer within seconds; docker stop can take longer.
+	_ = g.Bot.AnswerCallback(ctx, cb.ID, t.ok)
 	result, err := g.Exec.Do(ctx, p)
 	if err == nil && p.Kind == actions.KindStop {
 		g.rearm(p.ContainerID) // if it comes back with the door open, say so again
@@ -263,7 +304,6 @@ func (g *Guard) press(ctx context.Context, cb *telegram.CallbackQuery) {
 	} else {
 		line += "✔ " + t.done[p.Kind]
 	}
-	_ = g.Bot.AnswerCallback(ctx, cb.ID, t.ok)
 	if err := g.Bot.EditMessage(ctx, g.ChatID, cb.Message.MessageID, line); err != nil {
 		g.Logf("%v", err)
 	}
@@ -277,9 +317,9 @@ func short(id string) string {
 }
 
 type strs struct {
-	button                                             map[actions.Kind]string
-	done                                               map[actions.Kind]string
-	dockerRun, expires, bad, expired, used, failed, ok string
+	button                                                    map[actions.Kind]string
+	done                                                      map[actions.Kind]string
+	dockerRun, expires, bad, expired, used, retry, failed, ok string
 }
 
 var texts = map[string]strs{
@@ -291,8 +331,9 @@ var texts = map[string]strs{
 		bad:       "Button not recognised.",
 		expired:   "This button expired. Run kage scan for the current state.",
 		used:      "This button was already used.",
+		retry:     "Could not record the press. Nothing was done; try again.",
 		failed:    "Failed",
-		ok:        "Done",
+		ok:        "Working on it",
 	},
 	"es": {
 		button:    map[actions.Kind]string{actions.KindStop: "🛑 Apagar", actions.KindAllow: "✅ Es intencionado", actions.KindSnooze: "⏰ Mañana"},
@@ -302,7 +343,8 @@ var texts = map[string]strs{
 		bad:       "Botón no reconocido.",
 		expired:   "Este botón ha caducado. Ejecuta kage scan para ver el estado actual.",
 		used:      "Este botón ya se usó.",
+		retry:     "No pude registrar la pulsación. No se hizo nada; prueba otra vez.",
 		failed:    "Falló",
-		ok:        "Hecho",
+		ok:        "En marcha",
 	},
 }

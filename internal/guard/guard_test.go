@@ -231,7 +231,7 @@ func TestPressingStopStopsTheContainerAndEditsTheMessage(t *testing.T) {
 	r.press(s[0].buttons[0][0].Data, chat)
 	waitFor(t, "the edit", func() bool { _, e, _ := r.bot.snapshot(); return len(e) == 1 })
 	_, edits, answers := r.bot.snapshot()
-	if !strings.Contains(edits[0], "Stopped") || answers[0] != "Done" {
+	if !strings.Contains(edits[0], "Stopped") || answers[0] != "Working on it" {
 		t.Fatalf("edit %q answers %v", edits[0], answers)
 	}
 	r.docker.mu.Lock()
@@ -254,9 +254,12 @@ func TestAReplayedButtonDoesNothing(t *testing.T) {
 	waitFor(t, "first press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 1 })
 	r.press(data, chat)
 	waitFor(t, "second press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 2 })
-	_, _, answers := r.bot.snapshot()
+	_, edits, answers := r.bot.snapshot()
 	if !strings.Contains(answers[1], "already used") {
 		t.Fatalf("answers %v", answers)
+	}
+	if len(edits) != 1 || !strings.Contains(edits[0], "Stopped") {
+		t.Fatalf("a second press must not overwrite the result: %v", edits)
 	}
 	r.docker.mu.Lock()
 	defer r.docker.mu.Unlock()
@@ -359,4 +362,52 @@ func TestABurstOfStartsIsRateLimited(t *testing.T) {
 	if s, _, _ := r.bot.snapshot(); len(s) != MaxAlertsPerMinute {
 		t.Fatalf("sent %d alerts in one minute", len(s))
 	}
+}
+
+func TestTheButtonsOfOneAlertAreUsedTogether(t *testing.T) {
+	r := start(t)
+	r.docker.starts <- exposedDB.ContainerID
+	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
+	s, _, _ := r.bot.snapshot()
+	r.press(s[0].buttons[0][2].Data, chat) // Tomorrow
+	waitFor(t, "first press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 1 })
+	r.press(s[0].buttons[0][0].Data, chat) // then Stop on the same alert, before the edit landed
+	waitFor(t, "second press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 2 })
+	_, _, answers := r.bot.snapshot()
+	if !strings.Contains(answers[1], "already used") {
+		t.Fatalf("a sibling button still worked: %v", answers)
+	}
+	r.docker.mu.Lock()
+	defer r.docker.mu.Unlock()
+	if len(r.docker.stopped) != 0 {
+		t.Fatal("stop ran after snooze on the same alert")
+	}
+}
+
+// failingBot fails the first sends, like Telegram being down for a while.
+type failingBot struct {
+	*fakeBot
+	mu    sync.Mutex
+	fails int
+}
+
+func (b *failingBot) SendMessage(ctx context.Context, chat int64, text string, buttons [][]telegram.Button) (int64, error) {
+	b.mu.Lock()
+	if b.fails > 0 {
+		b.fails--
+		b.mu.Unlock()
+		return 0, errors.New("telegram sendMessage: connection refused")
+	}
+	b.mu.Unlock()
+	return b.fakeBot.SendMessage(ctx, chat, text, buttons)
+}
+
+func TestAFailedAlertIsRetriedByThePeriodicCheck(t *testing.T) {
+	var bot *failingBot
+	r := startWith(t, func(g *Guard) {
+		bot = &failingBot{fakeBot: g.Bot.(*fakeBot), fails: 1}
+		g.Bot = bot
+		g.Recheck = 20 * time.Millisecond
+	}, exposedDB)
+	waitFor(t, "the retried alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 }
