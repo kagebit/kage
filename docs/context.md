@@ -3,8 +3,8 @@
 ## Qué es
 CLI en Go: lee compose y contenedores en marcha, aplica R1–R10 y da una nota A–F. Módulo `github.com/kagebit/kage`.
 
-## Estado (2026-11-15)
-`v0.1.0`. Hecho: `scan --file`, `scan` en vivo, `--json`, `--no-color`, `--lang`, `doctor`, `version`, allowlist. Sin guardián, Telegram, `fix` ni `undo`.
+## Estado (2026-11-16)
+`v0.2.0`. Hecho: v0.1 + `guard run|on|off|status`, `pair telegram`, `log`, botones firmados (stop, allow, snooze), allowlist atada al compose. Sin `fix`, `undo` ni cierre por firewall (v0.3). Guardián probado solo con Docker y Telegram falsos; prueba real en `docs/manual-test-telegram.md`.
 
 ## Arquitectura (ver `docs/architecture.md`)
 ```
@@ -14,7 +14,11 @@ internal/rules    carga rules.yaml (embebido desde /rules), 10 checks, puntuaci�
 internal/scan     parser de compose + Scanner (Files estático, Live con Docker)
 internal/dockerx  único importador del SDK de Moby; toService() mapea un inspect al modelo
 internal/firewall lee /etc/ufw/ufw.conf y /etc/os-release; no ejecuta nada
-internal/config   ~/.config/kage/config.toml (lang + allowlist)
+internal/config   ~/.config/kage/config.toml (lang, allowlist, [telegram] chat_id) + secrets 0600 + StateDir
+internal/actions  tokens HMAC (pending.json), ejecutor stop/allow/snooze, actions.log, snooze.json
+internal/notify/telegram  cliente Bot API propio (5 llamadas); el token nunca sale en errores
+internal/guard    bucle eventos → aviso → botón → acción; emparejado
+internal/service  unidad systemd endurecida, guard on/off
 internal/ui       salida bonita (Lip Gloss v2) y JSON
 ```
 
@@ -31,7 +35,7 @@ internal/ui       salida bonita (Lip Gloss v2) y JSON
 
 ## Deuda técnica y límites conocidos (v0.1.0)
 - **Sin probar contra un Docker real** (no hay demonio en WSL). Falta un test con build tag `integration`.
-- **Allowlist por nombre de servicio:** en vivo, otro contenedor con la misma etiqueta de servicio hereda el permiso (auditoría, hallazgo medio, sin arreglar). Arreglo previsto: identificar por proyecto + servicio y no permitir `allow` sin puerto en reglas críticas.
+- ~~Allowlist por nombre de servicio~~: resuelto en v0.2 (entrada atada a la ruta absoluta del compose; ADR 0002).
 - `DOCKER_HOST` remoto: kage no avisa de que los contenedores son remotos y los compose locales.
 - `.claude/settings.json`, `lefthook.yml` y `.gitignore` se pueden endurecer (auditoría, hallazgo bajo): sin CI, gitleaks solo en pre-commit.
 - Puertos atados a una dirección concreta no generan aviso (decisión, ver `_hq/DECISIONS.md`).

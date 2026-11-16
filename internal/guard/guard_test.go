@@ -3,6 +3,7 @@ package guard
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -234,10 +235,13 @@ func TestPressingStopStopsTheContainerAndEditsTheMessage(t *testing.T) {
 		t.Fatalf("edit %q answers %v", edits[0], answers)
 	}
 	r.docker.mu.Lock()
-	defer r.docker.mu.Unlock()
 	if len(r.docker.stopped) != 1 || r.docker.stopped[0] != exposedDB.ContainerID {
 		t.Fatalf("stopped %v", r.docker.stopped)
 	}
+	r.docker.mu.Unlock()
+	// started again after a stop: the door is open again, so it is alerted again
+	r.docker.starts <- exposedDB.ContainerID
+	waitFor(t, "a new alert after the restart", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 2 })
 }
 
 func TestAReplayedButtonDoesNothing(t *testing.T) {
@@ -267,10 +271,11 @@ func TestAButtonFromAnotherChatIsRefused(t *testing.T) {
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
 	r.press(s[0].buttons[0][0].Data, 999) // the message was forwarded to someone else
-	waitFor(t, "the refusal", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 1 })
-	_, _, answers := r.bot.snapshot()
-	if !strings.Contains(answers[0], "not for this chat") {
-		t.Fatalf("answers %v", answers)
+	// then the real chat presses it: proof the first press was processed and burned nothing
+	r.press(s[0].buttons[0][2].Data, chat)
+	waitFor(t, "the real press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 1 })
+	if _, edits, _ := r.bot.snapshot(); len(edits) != 1 || !strings.Contains(edits[0], "Snoozed") {
+		t.Fatalf("the stranger got an answer or the real press failed: %v", edits)
 	}
 	r.docker.mu.Lock()
 	defer r.docker.mu.Unlock()
@@ -338,5 +343,20 @@ func TestSpanishAlert(t *testing.T) {
 	s, _, _ := r.bot.snapshot()
 	if s[0].buttons[0][0].Text != "🛑 Apagar" || !strings.Contains(s[0].text, "10 minutos") {
 		t.Fatalf("%+v", s[0])
+	}
+}
+
+func TestABurstOfStartsIsRateLimited(t *testing.T) {
+	var many []model.Service
+	for i := 0; i < MaxAlertsPerMinute+5; i++ {
+		s := exposedDB
+		s.ContainerID = fmt.Sprintf("c-%02d", i)
+		many = append(many, s)
+	}
+	r := start(t, many...)
+	waitFor(t, "the alerts", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == MaxAlertsPerMinute })
+	time.Sleep(50 * time.Millisecond)
+	if s, _, _ := r.bot.snapshot(); len(s) != MaxAlertsPerMinute {
+		t.Fatalf("sent %d alerts in one minute", len(s))
 	}
 }

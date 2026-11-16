@@ -50,7 +50,7 @@ func TestStopStopsOnlyThatContainerAndIsLogged(t *testing.T) {
 		t.Fatalf("stopped %v", stopper.stopped)
 	}
 	entries, err := ex.Log.Read()
-	if err != nil || len(entries) != 1 || entries[0].Kind != "stop" || entries[0].Result != "ok" || entries[0].Service != "db" {
+	if err != nil || len(entries) != 1 || entries[0].Kind != "stop" || entries[0].Result != "ok" || entries[0].Service != "db" || entries[0].Actor != "telegram:0" {
 		t.Fatalf("log: %+v %v", entries, err)
 	}
 	if mode := fileMode(t, ex.Log.Path); mode != 0o600 {

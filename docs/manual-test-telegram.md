@@ -1,0 +1,114 @@
+# Prueba manual del guardián con un bot real de Telegram (v0.2.0)
+
+Esta guía es para kagebit. Los tests automáticos usan un Telegram falso (`httptest`); esta es la única prueba contra la API real. Tarda unos 20 minutos.
+
+**Reglas que no cambian:** el token del bot **solo** se teclea en el prompt oculto de `kage pair telegram` (o se exporta en tu terminal como `KAGE_TELEGRAM_TOKEN`). Nunca en un archivo del repo, en un issue, en un chat ni en `HANDOFF.md`. Si en algún momento ves el token impreso en pantalla o en un log, para y avísame: es un fallo.
+
+## 0. Antes de empezar
+- Un bot de pruebas creado con @BotFather y su token a mano (en tu gestor de contraseñas).
+- El binario: `cd ~/src/kage && go build -o ~/.local/bin/kage ./cmd/kage && kage version`.
+- La parte B necesita Docker en WSL. Sin Docker puedes hacer la parte A completa.
+- Copia de seguridad de tu configuración si ya tenías una: `cp -a ~/.config/kage ~/.config/kage.bak 2>/dev/null`.
+
+## A. Emparejado y servicio (sin Docker)
+
+### A1. Emparejar
+```bash
+kage pair telegram
+```
+1. Pega el token cuando lo pida. **No debe verse al escribir.**
+2. Debe decir `Bot @<tu_bot> found` y mostrar `/start` seguido de 6 cifras.
+3. En Telegram, abre un **chat privado** con tu bot y envía exactamente ese texto.
+4. El bot debe responder «Kage is paired with this chat…» y la terminal «Paired…».
+
+Comprueba:
+```bash
+ls -l ~/.config/kage/secrets          # -rw------- (600)
+grep -c chat_id ~/.config/kage/config.toml   # 1
+grep -rl "$(read -rsp 'token: ' t; echo "$t")" ~/.config ~/.local/state 2>/dev/null
+```
+El último comando te pide el token sin mostrarlo y lista los archivos que lo contienen: **solo** debe salir `~/.config/kage/secrets`.
+
+Pruebas negativas:
+- Desde otra cuenta o un grupo, envía `/start` con el código: no debe emparejar ese chat.
+- Ejecuta otra vez `kage pair telegram` con un token inventado (`123:abc`): debe fallar con `Unauthorized` **sin repetir el token**.
+- Si no envías el código, a los 5 minutos debe rendirse con un mensaje claro.
+
+### A2. Estado
+```bash
+kage guard status
+```
+Debe decir `telegram   paired`, sin enseñar el token ni el chat_id.
+
+### A3. Servicio systemd (necesita sudo; es solo `systemctl`, no instala paquetes)
+```bash
+sudo kage guard on
+systemctl status kage-guard --no-pager
+systemd-analyze security kage-guard
+kage guard status
+sudo kage guard off
+```
+- `guard on` debe decir que corre como tu usuario, no como root.
+- `systemctl status` debe mostrar `User=` tu usuario. Sin Docker verás en el journal reintentos de conexión a Docker: es lo esperado.
+- Anota la puntuación de `systemd-analyze security` para el THREAT_MODEL (T-E4).
+- Después de `guard off`, `config`, `secrets` y el log siguen ahí.
+
+## B. Avisos y botones (con Docker)
+
+### B1. Guardián en primer plano
+En una terminal:
+```bash
+kage guard run
+```
+Debe imprimir `kage guard: watching Docker`.
+
+### B2. Contenedor suelto (docker run)
+En otra terminal:
+```bash
+docker run -d --rm --name kage-test-web -p 8080:80 nginx:1.27-alpine
+```
+En unos segundos debe llegar **un** aviso: `HIGH R4 … kage-test-web :8080 · started with docker run`, con **dos** botones (🛑 Stop, ⏰ Tomorrow). Sin «Es intencionado»: un contenedor sin compose no se puede poner en la allowlist.
+
+- Pulsa **⏰ Tomorrow**: el mensaje cambia a «Snoozed until tomorrow.» y desaparecen los botones.
+- `docker restart kage-test-web`: no debe llegar un aviso nuevo.
+
+### B3. Servicio de compose
+```bash
+mkdir -p /tmp/kage-test && cd /tmp/kage-test
+printf 'services:\n  db:\n    image: mariadb:11.4\n    environment:\n      MARIADB_RANDOM_ROOT_PASSWORD: "1"\n    ports:\n      - "3306:3306"\n' > compose.yml
+docker compose up -d
+```
+Debe llegar un aviso `CRIT R1 … db :3306 · /tmp/kage-test/compose.yml` con **tres** botones.
+
+1. **Repetición:** pulsa **🛑 Stop**. El contenedor se para y el mensaje dice «Stopped.». Si Telegram te deja pulsar otra vez el mismo botón (por ejemplo desde una copia del mensaje), debe responder «This button was already used.» y no hacer nada.
+2. `docker compose up -d` otra vez → nuevo aviso. Pulsa **✅ It's intended**: debe añadir un bloque `[[allow]]` con `compose = "/tmp/kage-test/compose.yml"` al final de `~/.config/kage/config.toml`, sin tocar lo demás.
+3. `docker compose restart` → no debe llegar aviso. `kage scan` debe marcar R1 de `db` como permitido.
+4. **Suplantación (deuda de la v0.1):** crea otro proyecto con un servicio llamado igual:
+   ```bash
+   mkdir -p /tmp/kage-test2 && cp /tmp/kage-test/compose.yml /tmp/kage-test2/ && sed -i 's/3306:3306/3307:3306/' /tmp/kage-test2/compose.yml
+   (cd /tmp/kage-test2 && docker compose up -d)
+   ```
+   **Debe** llegar un aviso para `db :3307`: el permiso de `/tmp/kage-test` no se hereda.
+
+### B4. Botón reenviado
+Reenvía uno de los avisos con botones vigentes a otro chat (otra cuenta o un grupo donde no esté emparejado el bot) y pulsa un botón allí. No debe pasar nada: ni acción, ni respuesta. Después púlsalo en tu chat: debe funcionar (el intento ajeno no lo gastó).
+
+### B5. Caducidad
+Deja un aviso sin tocar 11 minutos y pulsa un botón: debe responder «This button expired…» y quitar los botones.
+
+### B6. Log
+```bash
+kage log
+```
+Una línea por cada acción, con hora, tipo, regla, servicio y resultado. `~/.local/state/kage/actions.log` debe ser 600.
+
+## C. Limpieza
+```bash
+docker rm -f kage-test-web 2>/dev/null
+(cd /tmp/kage-test && docker compose down); (cd /tmp/kage-test2 && docker compose down)
+rm -rf /tmp/kage-test /tmp/kage-test2
+```
+Quita el bloque `[[allow]]` de prueba de `config.toml`. Si quieres invalidar el bot de pruebas: @BotFather → `/revoke`. Volver a ejecutar `kage pair telegram` genera una clave de botones nueva e invalida todos los botones pendientes.
+
+## Qué anotar y mandarme
+Para cada paso: OK o qué viste. Sin capturas que enseñen el token. La puntuación de `systemd-analyze security`. Cualquier aviso que esperabas y no llegó, o que llegó dos veces.

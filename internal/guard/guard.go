@@ -47,9 +47,15 @@ type Guard struct {
 	Sleep  func(ctx context.Context, d time.Duration)
 	Settle time.Duration // wait after a start event before inspecting, so ports are bound
 
-	mu   sync.Mutex
-	sent map[string]bool // container|rule|port already alerted in this run
+	mu     sync.Mutex
+	sent   map[string]bool // container|rule|port already alerted in this run
+	window time.Time       // start of the current minute for the rate limit
+	inWin  int
 }
+
+// MaxAlertsPerMinute caps a burst of starts; what is skipped is retried on the next
+// start of that container or the next reconnection.
+const MaxAlertsPerMinute = 20
 
 // alerting is the set of rules that mean "a door is open to everyone".
 var alerting = map[string]bool{"R1": true, "R4": true}
@@ -116,9 +122,20 @@ func (g *Guard) check(ctx context.Context, svc model.Service) {
 		key := svc.ContainerID + "|" + f.RuleID + "|" + strconv.Itoa(int(f.Port.HostPort))
 		g.mu.Lock()
 		dup := g.sent[key]
-		g.sent[key] = true
+		if now := g.Now(); now.Sub(g.window) >= time.Minute {
+			g.window, g.inWin = now, 0
+		}
+		limited := !dup && g.inWin >= MaxAlertsPerMinute
+		if !dup && !limited {
+			g.sent[key] = true
+			g.inWin++
+		}
 		g.mu.Unlock()
 		if dup {
+			continue
+		}
+		if limited {
+			g.Logf("rate limit: alert for %s skipped", svc.Name)
 			continue
 		}
 		if err := g.alert(ctx, svc, f); err != nil {
@@ -126,6 +143,17 @@ func (g *Guard) check(ctx context.Context, svc model.Service) {
 			delete(g.sent, key) // try again on the next start or reconnection
 			g.mu.Unlock()
 			g.Logf("alert %s: %v", svc.Name, err)
+		}
+	}
+}
+
+// rearm forgets what was sent for a container, so its next start is checked afresh.
+func (g *Guard) rearm(containerID string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for k := range g.sent {
+		if strings.HasPrefix(k, containerID+"|") {
+			delete(g.sent, k)
 		}
 	}
 }
@@ -208,8 +236,7 @@ func (g *Guard) press(ctx context.Context, cb *telegram.CallbackQuery) {
 	t := texts[g.lang()]
 	if cb.Message == nil || cb.Message.Chat.ID != g.ChatID {
 		g.Logf("ignored a button pressed outside the paired chat")
-		_ = g.Bot.AnswerCallback(ctx, cb.ID, t.notYours)
-		return
+		return // no answer: nothing tells a stranger that this bot does anything
 	}
 	p, err := g.Tokens.Verify(g.ChatID, cb.Data)
 	if err != nil {
@@ -227,6 +254,9 @@ func (g *Guard) press(ctx context.Context, cb *telegram.CallbackQuery) {
 		return
 	}
 	result, err := g.Exec.Do(ctx, p)
+	if err == nil && p.Kind == actions.KindStop {
+		g.rearm(p.ContainerID) // if it comes back with the door open, say so again
+	}
 	line := fmt.Sprintf("🥷 Kage · %s :%d\n", p.Service, p.Port)
 	if err != nil {
 		line += "✖ " + t.failed + ": " + result
@@ -247,9 +277,9 @@ func short(id string) string {
 }
 
 type strs struct {
-	button                                                       map[actions.Kind]string
-	done                                                         map[actions.Kind]string
-	dockerRun, expires, notYours, bad, expired, used, failed, ok string
+	button                                             map[actions.Kind]string
+	done                                               map[actions.Kind]string
+	dockerRun, expires, bad, expired, used, failed, ok string
 }
 
 var texts = map[string]strs{
@@ -258,7 +288,6 @@ var texts = map[string]strs{
 		done:      map[actions.Kind]string{actions.KindStop: "Stopped.", actions.KindAllow: "Added to the allowlist. kage will not warn about it again.", actions.KindSnooze: "Snoozed until tomorrow."},
 		dockerRun: "started with docker run",
 		expires:   "Buttons work for 10 minutes.",
-		notYours:  "This button is not for this chat.",
 		bad:       "Button not recognised.",
 		expired:   "This button expired. Run kage scan for the current state.",
 		used:      "This button was already used.",
@@ -270,7 +299,6 @@ var texts = map[string]strs{
 		done:      map[actions.Kind]string{actions.KindStop: "Apagado.", actions.KindAllow: "Añadido a la allowlist. kage no volverá a avisar de esto.", actions.KindSnooze: "Pospuesto hasta mañana."},
 		dockerRun: "arrancado con docker run",
 		expires:   "Los botones funcionan durante 10 minutos.",
-		notYours:  "Este botón no es para este chat.",
 		bad:       "Botón no reconocido.",
 		expired:   "Este botón ha caducado. Ejecuta kage scan para ver el estado actual.",
 		used:      "Este botón ya se usó.",

@@ -2,6 +2,20 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
+## [0.2.0] - 2026-11-16
+### Added
+- `kage guard run|on|off|status`: watches Docker start events (no polling) and alerts the paired Telegram chat when a container opens a port to every interface (R1, R4). `guard on` installs a hardened systemd system service that runs as the invoking user.
+- `kage pair telegram`: hidden token prompt or `KAGE_TELEGRAM_TOKEN`, checked with `getMe`, paired with a six-digit code shown in the terminal, private chats only.
+- Buttons Stop, It's intended and Tomorrow: HMAC-signed, single use, 10 minutes, only from the paired chat; closed menu, nothing typed is ever run.
+- `kage log`: actions taken from Telegram (`~/.local/state/kage/actions.log`, JSON lines, 0600).
+- Own minimal Telegram client (long polling, outgoing only); errors never carry the token.
+- `docs/manual-test-telegram.md` for the test with a real bot.
+### Changed
+- **Breaking:** allowlist entries need `compose`, the absolute path of the compose file. v0.1 entries are refused with a message that says how to fix them.
+### Security
+- Fixed the v0.1 audit finding: an allowlist entry no longer covers a service of the same name in another project or a plain `docker run` container.
+- THREAT_MODEL: vectors for the bot token, forwarded buttons and replay, with the tests that cover them.
+
 ## [0.1.0] - 2026-11-16
 ### Fixed (code review)
 - Live scan: ports assigned by the daemon (`docker run -P`) were not read; a failed inspect silently dropped the container.

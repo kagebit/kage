@@ -54,7 +54,7 @@ func (e *Executor) Do(ctx context.Context, p Pending) (string, error) {
 	if err != nil {
 		result = err.Error()
 	}
-	if logErr := e.Log.Append(Entry{At: e.Now(), Kind: p.Kind.Name(), Service: p.Service, Container: short(p.ContainerID),
+	if logErr := e.Log.Append(Entry{At: e.Now(), Actor: "telegram:" + strconv.FormatInt(p.ChatID, 10), Kind: p.Kind.Name(), Service: p.Service, Container: short(p.ContainerID),
 		Compose: p.ComposeFile, RuleID: p.RuleID, Port: p.Port, Result: result}); logErr != nil && err == nil {
 		err = fmt.Errorf("done, but the action log could not be written: %w", logErr)
 	}
@@ -76,6 +76,7 @@ func short(id string) string {
 // Entry is one line of ~/.local/state/kage/actions.log (JSON lines).
 type Entry struct {
 	At        time.Time `json:"at"`
+	Actor     string    `json:"actor"` // telegram:<chat_id>
 	Kind      string    `json:"kind"`
 	Service   string    `json:"service"`
 	Container string    `json:"container"`
