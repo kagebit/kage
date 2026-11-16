@@ -2,20 +2,30 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"os/signal"
+	"os/user"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
+
+	"golang.org/x/term"
 
 	"github.com/spf13/cobra"
 
 	"github.com/kagebit/kage/internal/config"
 	"github.com/kagebit/kage/internal/dockerx"
 	"github.com/kagebit/kage/internal/firewall"
+	"github.com/kagebit/kage/internal/notify/telegram"
 	"github.com/kagebit/kage/internal/rules"
 	"github.com/kagebit/kage/internal/scan"
+	"github.com/kagebit/kage/internal/service"
 	"github.com/kagebit/kage/internal/ui"
 )
 
@@ -37,6 +47,7 @@ type deps struct {
 	getenv   func(string) string
 	readFile func(string) ([]byte, error)
 	docker   func() (scan.Docker, func(), error)
+	guard    guardDeps
 }
 
 func main() {
@@ -49,8 +60,51 @@ func main() {
 			}
 			return c, c.Close, nil
 		},
+		guard: guardDeps{
+			readSecret: func(prompt string) (string, error) {
+				fmt.Fprint(os.Stderr, prompt)
+				b, err := term.ReadPassword(int(os.Stdin.Fd())) // nothing is echoed or stored in history
+				fmt.Fprintln(os.Stderr)
+				return string(b), err
+			},
+			bot: func(token string) *telegram.Client {
+				return &telegram.Client{Token: token, HTTP: &http.Client{Timeout: 70 * time.Second}}
+			},
+			docker: func() (guardDocker, func(), error) {
+				c, err := dockerx.New()
+				if err != nil {
+					return nil, nil, err
+				}
+				return c, c.Close, nil
+			},
+			systemd: service.Systemd{
+				Run:       service.Exec,
+				WriteFile: func(p string, data []byte) error { return os.WriteFile(p, data, 0o644) },
+				Remove:    os.Remove,
+				MkdirAll:  func(p string) error { return os.MkdirAll(p, 0o700) },
+				Euid:      os.Geteuid(),
+			},
+			lookupHome: func(name string) (string, error) {
+				u, err := user.Lookup(name)
+				if err != nil {
+					return "", err
+				}
+				return u.HomeDir, nil
+			},
+			executable: func() (string, error) {
+				exe, err := os.Executable()
+				if err != nil {
+					return "", err
+				}
+				return filepath.EvalSymlinks(exe)
+			},
+			errOut:      os.Stderr,
+			pairTimeout: 5 * time.Minute,
+		},
 	}
-	if err := newRoot(d).Execute(); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := newRoot(d).ExecuteContext(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, "kage:", err)
 		os.Exit(1)
 	}
@@ -197,5 +251,6 @@ func newRoot(d deps) *cobra.Command {
 	}
 
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)
+	addGuardCommands(root, d, lang)
 	return root
 }
