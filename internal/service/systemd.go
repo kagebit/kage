@@ -50,9 +50,11 @@ RestartSec=10
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=` + cfg + ` ` + state + `
+ReadWritePaths=` + cfg + ` ` + state + ` -/run/xtables.lock
 CapabilityBoundingSet=CAP_NET_ADMIN
-AmbientCapabilities=
+# v0.3: "Close door" writes rules in DOCKER-USER, which needs CAP_NET_ADMIN and the
+# xtables lock. Nothing else is granted.
+AmbientCapabilities=CAP_NET_ADMIN
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes

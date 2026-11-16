@@ -24,9 +24,18 @@ const (
 	KindStop   Kind = "st" // docker stop
 	KindAllow  Kind = "al" // add to the allowlist
 	KindSnooze Kind = "sn" // remind tomorrow
+	KindClose  Kind = "cd" // close the door in DOCKER-USER (v0.3)
+	KindFix    Kind = "fx" // propose the compose fix: shows the diff and asks again
+	KindFixOK  Kind = "fc" // the second confirmation: write the fix and recreate the service
 )
 
-func (k Kind) valid() bool { return k == KindStop || k == KindAllow || k == KindSnooze }
+func (k Kind) valid() bool {
+	switch k {
+	case KindStop, KindAllow, KindSnooze, KindClose, KindFix, KindFixOK:
+		return true
+	}
+	return false
+}
 
 // TTL is how long a button works after it is sent.
 const TTL = 10 * time.Minute
@@ -48,6 +57,7 @@ type Pending struct {
 	Service     string    `json:"service"`
 	RuleID      string    `json:"rule"`
 	Port        uint16    `json:"port,omitempty"`
+	Proto       string    `json:"proto,omitempty"`
 	ChatID      int64     `json:"chat_id"`
 	Expires     time.Time `json:"expires"`
 	Used        bool      `json:"used,omitempty"`

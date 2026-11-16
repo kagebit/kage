@@ -15,7 +15,8 @@ func TestUnitIsHardenedAndRunsAsTheUser(t *testing.T) {
 	for _, want := range []string{
 		"User=alice", "SupplementaryGroups=docker", "ExecStart=/home/alice/.local/bin/kage guard run",
 		"NoNewPrivileges=yes", "ProtectSystem=strict", "CapabilityBoundingSet=CAP_NET_ADMIN",
-		"ReadWritePaths=/home/alice/.config/kage /home/alice/.local/state/kage", "ProtectHome=read-only",
+		"ReadWritePaths=/home/alice/.config/kage /home/alice/.local/state/kage -/run/xtables.lock", "ProtectHome=read-only",
+		"AmbientCapabilities=CAP_NET_ADMIN",
 		"RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6", "UMask=0077",
 	} {
 		if !strings.Contains(u, want+"\n") {

@@ -101,3 +101,18 @@ func TestAllowEntriesMustNameAnAbsoluteComposeFile(t *testing.T) {
 		}
 	}
 }
+
+func TestAllowNets(t *testing.T) {
+	var c Config
+	c.Network.Allow = []string{"192.168.1.7/24", " 100.64.0.0/10 "}
+	nets, err := c.AllowNets()
+	if err != nil || len(nets) != 2 || nets[0].String() != "192.168.1.0/24" {
+		t.Fatalf("%v %v", nets, err)
+	}
+	for _, bad := range []string{"0.0.0.0/0", "::/0", "lan", "10.0.0.1"} {
+		c.Network.Allow = []string{bad}
+		if _, err := c.AllowNets(); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}

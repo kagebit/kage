@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"sync"
 	"time"
@@ -20,13 +22,27 @@ type Stopper interface {
 	Stop(ctx context.Context, containerID string) error
 }
 
+// Doors closes and reopens a port in the firewall (firewall.DockerUser).
+type Doors interface {
+	CloseDoor(ctx context.Context, id string, port uint16, proto string, allow []netip.Prefix) error
+	OpenDoor(ctx context.Context, id string) error
+}
+
+// Composer recreates one service of a compose file after a fix.
+type Composer interface {
+	Up(ctx context.Context, composeFile, service string) error
+}
+
 // Executor runs an action from the closed menu and logs it, whatever the outcome.
 type Executor struct {
-	Docker Stopper
-	Allow  func(model.AllowEntry) error // appends to config.toml
-	Snooze *SnoozeStore
-	Log    *Log
-	Now    func() time.Time
+	Doors     Doors          // nil: closing doors is not available on this machine
+	AllowNets []netip.Prefix // who may still reach a closed door (LAN, Tailscale)
+	Compose   Composer
+	Docker    Stopper
+	Allow     func(model.AllowEntry) error // appends to config.toml
+	Snooze    *SnoozeStore
+	Log       *Log
+	Now       func() time.Time
 }
 
 // SnoozeFor is how long "Tomorrow" silences a finding.
@@ -35,6 +51,7 @@ const SnoozeFor = 24 * time.Hour
 // Do returns a short result for the message the button lives in.
 func (e *Executor) Do(ctx context.Context, p Pending) (string, error) {
 	var err error
+	var doorID string
 	switch p.Kind {
 	case KindStop:
 		err = e.Docker.Stop(ctx, p.ContainerID)
@@ -47,6 +64,34 @@ func (e *Executor) Do(ctx context.Context, p Pending) (string, error) {
 			Note: "allowed from Telegram on " + e.Now().Format("2006-01-02")})
 	case KindSnooze:
 		err = e.Snooze.Add(SnoozeKey(p.ComposeFile, p.ContainerID, p.Service, p.RuleID, p.Port), e.Now().Add(SnoozeFor))
+	case KindClose:
+		if e.Doors == nil {
+			err = errors.New("closing doors is not enabled on this machine (needs iptables and CAP_NET_ADMIN)")
+			break
+		}
+		proto := p.Proto
+		if proto == "" {
+			proto = "tcp"
+		}
+		if doorID, err = newID(); err == nil {
+			err = e.Doors.CloseDoor(ctx, doorID, p.Port, proto, e.AllowNets)
+		}
+	case KindFixOK:
+		if p.ComposeFile == "" || !serviceRE.MatchString(p.Service) {
+			err = errors.New("this container has no compose file kage can fix")
+			break
+		}
+		var res FixResult
+		if res, err = FixFile(p.ComposeFile, map[string][]uint16{p.Service: {p.Port}}, "telegram:"+strconv.FormatInt(p.ChatID, 10), e.Log, e.Now); err == nil {
+			if len(res.Changes) == 0 {
+				err = errors.New("the compose file has no port line kage can rewrite")
+			} else if e.Compose != nil {
+				err = e.Compose.Up(ctx, p.ComposeFile, p.Service)
+			}
+		}
+		if err == nil {
+			return "ok", nil // FixFile logged it, with its backup for undo
+		}
 	default:
 		return "", fmt.Errorf("unknown action %q", p.Kind)
 	}
@@ -54,7 +99,7 @@ func (e *Executor) Do(ctx context.Context, p Pending) (string, error) {
 	if err != nil {
 		result = err.Error()
 	}
-	if logErr := e.Log.Append(Entry{At: e.Now(), Actor: "telegram:" + strconv.FormatInt(p.ChatID, 10), Kind: p.Kind.Name(), Service: p.Service, Container: short(p.ContainerID),
+	if logErr := e.Log.Append(Entry{ID: doorID, Door: doorID, At: e.Now(), Actor: "telegram:" + strconv.FormatInt(p.ChatID, 10), Kind: p.Kind.Name(), Service: p.Service, Container: short(p.ContainerID),
 		Compose: p.ComposeFile, RuleID: p.RuleID, Port: p.Port, Result: result}); logErr != nil && err == nil {
 		err = fmt.Errorf("done, but the action log could not be written: %w", logErr)
 	}
@@ -63,8 +108,12 @@ func (e *Executor) Do(ctx context.Context, p Pending) (string, error) {
 
 // Name is the word used in the log and in `kage log`.
 func (k Kind) Name() string {
-	return map[Kind]string{KindStop: "stop", KindAllow: "allow", KindSnooze: "snooze"}[k]
+	return map[Kind]string{KindStop: "stop", KindAllow: "allow", KindSnooze: "snooze", KindClose: "close", KindFix: "fix-proposed", KindFixOK: "fix"}[k]
 }
+
+// serviceRE is what compose accepts as a service name; anything else is refused before
+// it reaches a command line.
+var serviceRE = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 
 func short(id string) string {
 	if len(id) > 12 {
@@ -88,6 +137,7 @@ type Entry struct {
 	Backup    string    `json:"backup,omitempty"` // fix: the copy undo restores
 	Hash      string    `json:"hash,omitempty"`   // fix: sha256 of what the fix wrote
 	Undoes    string    `json:"undoes,omitempty"` // undo: the ID it reverted
+	Door      string    `json:"door,omitempty"`   // close: the firewall door id undo reopens
 }
 
 // Log appends to a file only its owner can read.

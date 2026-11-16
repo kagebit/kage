@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -85,10 +86,15 @@ func FixFile(path string, ports map[string][]uint16, actor string, log *Log, now
 	return FixResult{Changes: changes, Backup: backup}, nil
 }
 
-// UndoLast reverts the most recent action that can be undone and is not undone yet.
-// In v0.3 that is a fix: the backup is restored only if the file is still exactly what
-// the fix wrote, so an edit made since then is never overwritten.
+// UndoLast reverts the most recent action that can be undone and is not undone yet:
+// a fix (the backup is restored only if the file is still exactly what the fix wrote,
+// so an edit made since then is never overwritten) or a closed door (reopened).
 func UndoLast(log *Log, actor string, now func() time.Time) (Entry, error) {
+	return UndoLastWith(context.Background(), log, nil, actor, now)
+}
+
+// UndoLastWith is UndoLast with a firewall to reopen closed doors.
+func UndoLastWith(ctx context.Context, log *Log, doors Doors, actor string, now func() time.Time) (Entry, error) {
 	entries, err := log.Read()
 	if err != nil {
 		return Entry{}, err
@@ -101,7 +107,23 @@ func UndoLast(log *Log, actor string, now func() time.Time) (Entry, error) {
 	}
 	for i := len(entries) - 1; i >= 0; i-- {
 		e := entries[i]
-		if e.Kind != "fix" || e.ID == "" || undone[e.ID] {
+		if e.ID == "" || undone[e.ID] || e.Result != "ok" && e.Kind == "close" {
+			continue
+		}
+		if e.Kind == "close" && e.Door != "" {
+			if doors == nil {
+				return e, errors.New("the last action closed a door; undo it with sudo, where the firewall can be changed")
+			}
+			if err := doors.OpenDoor(ctx, e.Door); err != nil {
+				return e, err
+			}
+			id, _ := newID()
+			if err := log.Append(Entry{ID: id, At: now(), Actor: actor, Kind: "undo", Undoes: e.ID, Service: e.Service, Port: e.Port, Result: "ok"}); err != nil {
+				return e, fmt.Errorf("reopened, but the action log could not be written: %w", err)
+			}
+			return e, nil
+		}
+		if e.Kind != "fix" {
 			continue
 		}
 		cur, info, err := readCompose(e.Compose)

@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"os/user"
 	"path/filepath"
@@ -103,6 +104,13 @@ func main() {
 			},
 			errOut:      os.Stderr,
 			pairTimeout: 5 * time.Minute,
+			canFirewall: func() bool {
+				if _, err := exec.LookPath("iptables"); err != nil {
+					return false
+				}
+				// root, or the systemd service, which gets CAP_NET_ADMIN as an ambient capability
+				return os.Geteuid() == 0 || os.Getenv("INVOCATION_ID") != ""
+			},
 		},
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -79,13 +80,21 @@ func addFixCommands(root *cobra.Command, d deps) {
 		Short: "Undo the last kage fix",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
-			e, err := actions.UndoLast(fixLog(d), "cli", time.Now)
+			var doors actions.Doors
+			if state := config.StateDir(d.getenv); state != "" {
+				doors = firewallDoors(d, state)
+			}
+			e, err := actions.UndoLastWith(context.Background(), fixLog(d), doors, "cli", time.Now)
 			if errors.Is(err, actions.ErrNothingToUndo) {
 				fmt.Fprintln(d.out, "Nothing to undo.")
 				return nil
 			}
 			if err != nil {
 				return err
+			}
+			if e.Kind == "close" {
+				fmt.Fprintf(d.out, "Reopened the door of %s :%d.\n", e.Service, e.Port)
+				return nil
 			}
 			fmt.Fprintf(d.out, "Restored %s from %s.\n", e.Compose, e.Backup)
 			return nil
