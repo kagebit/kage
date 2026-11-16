@@ -18,7 +18,7 @@ func TestMissingFileGivesDefaults(t *testing.T) {
 
 func TestLoadReadsLanguageAndAllowlist(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.toml")
-	data := "lang = \"es\"\n\n[[allow]]\nrule = \"R4\"\nservice = \"proxy\"\nport = 8080\nnote = \"public on purpose\"\n"
+	data := "lang = \"es\"\n\n[[allow]]\nrule = \"R4\"\ncompose = \"/srv/web/compose.yml\"\nservice = \"proxy\"\nport = 8080\nnote = \"public on purpose\"\n"
 	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func TestLoadReadsLanguageAndAllowlist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Lang != "es" || len(c.Allow) != 1 || c.Allow[0].RuleID != "R4" || c.Allow[0].Service != "proxy" || c.Allow[0].Port != 8080 {
+	if c.Lang != "es" || len(c.Allow) != 1 || c.Allow[0].RuleID != "R4" || c.Allow[0].Service != "proxy" || c.Allow[0].Port != 8080 || c.Allow[0].Compose != "/srv/web/compose.yml" {
 		t.Fatalf("config wrong: %+v", c)
 	}
 }
@@ -80,5 +80,24 @@ func TestPathIsEmptyWithoutAnAbsoluteHome(t *testing.T) {
 	}
 	if c, err := Load(""); err != nil || c.Lang != "" || len(c.Allow) != 0 {
 		t.Errorf("an empty path means defaults: %+v %v", c, err)
+	}
+}
+
+// v0.1 entries named only a service, which any other project could reuse. They are
+// refused with a message that says how to fix them, instead of silently matching.
+func TestAllowEntriesMustNameAnAbsoluteComposeFile(t *testing.T) {
+	for name, entry := range map[string]string{
+		"no compose":       "rule = \"R4\"\nservice = \"proxy\"",
+		"relative compose": "rule = \"R4\"\ncompose = \"compose.yml\"\nservice = \"proxy\"",
+		"no service":       "rule = \"R4\"\ncompose = \"/srv/web/compose.yml\"",
+		"no rule":          "compose = \"/srv/web/compose.yml\"\nservice = \"proxy\"",
+	} {
+		path := filepath.Join(t.TempDir(), "config.toml")
+		if err := os.WriteFile(path, []byte("[[allow]]\n"+entry+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(path); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
 	}
 }

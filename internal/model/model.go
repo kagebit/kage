@@ -68,6 +68,8 @@ type Finding struct {
 	Vars     map[string]string `json:"-"` // fills {host_port}, {image}, {key}; never secret values
 	Autofix  string            `json:"autofix"`
 	Allowed  bool              `json:"allowed"`
+	// ComposeFile is where the service was defined; empty for a plain docker run.
+	ComposeFile string `json:"-"`
 }
 
 type FirewallStatus struct {
@@ -77,8 +79,11 @@ type FirewallStatus struct {
 	Unsupported string `json:"unsupported,omitempty"`
 }
 
+// AllowEntry marks one finding as intended. It names the compose file the service comes
+// from, so a service with the same name in another project never inherits it.
 type AllowEntry struct {
 	RuleID  string `toml:"rule"`
+	Compose string `toml:"compose"` // absolute path of the compose file
 	Service string `toml:"service"`
 	Port    uint16 `toml:"port"` // 0 = any port
 	Note    string `toml:"note"`

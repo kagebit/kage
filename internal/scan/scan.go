@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -44,6 +45,13 @@ func (s Scanner) Files(paths ...string) (model.Report, error) {
 		if err != nil {
 			return model.Report{}, err
 		}
+		// The absolute path is what an allowlist entry names, whatever the user typed.
+		if abs, err := filepath.Abs(path); err == nil {
+			path = abs
+			if real, err := filepath.EvalSymlinks(abs); err == nil {
+				path = real
+			}
+		}
 		parsed, err := ParseCompose(path, data)
 		if err != nil {
 			return model.Report{}, err
@@ -65,6 +73,9 @@ func (s Scanner) Live(ctx context.Context) (model.Report, error) {
 	services, err := s.Docker.ListServices(ctx)
 	if err != nil {
 		return model.Report{}, err
+	}
+	for i := range services {
+		VerifyCompose(&services[i], s.ReadFile)
 	}
 	findings := s.Rules.Evaluate(services)
 
@@ -104,10 +115,7 @@ func (s Scanner) Live(ctx context.Context) (model.Report, error) {
 
 func (s Scanner) report(services []model.Service, findings []model.Finding, fw *model.FirewallStatus) model.Report {
 	for i, f := range findings {
-		findings[i].Allowed = slices.ContainsFunc(s.Allow, func(a model.AllowEntry) bool {
-			return a.RuleID == f.RuleID && a.Service == f.Service &&
-				(a.Port == 0 || (f.Port != nil && (f.Port.HostPort == a.Port || f.Port.ContainerPort == a.Port)))
-		})
+		findings[i].Allowed = slices.ContainsFunc(s.Allow, func(a model.AllowEntry) bool { return Covers(a, f) })
 	}
 	score, grade := s.Rules.Score(findings)
 	return model.Report{Host: s.Host, At: s.Now(), Services: services, Findings: findings, Score: score, Grade: grade, Firewall: fw}
@@ -137,4 +145,51 @@ func ReadRegular(path string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: larger than %d bytes", path, MaxComposeBytes)
 	}
 	return data, nil
+}
+
+// Covers reports whether an allowlist entry applies to a finding. A finding with no
+// compose file (a container started with docker run) is never covered: there is nothing
+// stable to bind the permission to.
+func Covers(a model.AllowEntry, f model.Finding) bool {
+	if f.ComposeFile == "" || a.Compose == "" || filepath.Clean(a.Compose) != filepath.Clean(f.ComposeFile) {
+		return false
+	}
+	return a.RuleID == f.RuleID && a.Service == f.Service &&
+		(a.Port == 0 || (f.Port != nil && f.Port.HostPort == a.Port))
+}
+
+// VerifyCompose keeps a running service's compose file only if that file exists, can be
+// read, defines a service of that name and publishes one of its host ports. Labels are
+// set by whoever starts the container, so they are a claim, not a fact.
+func VerifyCompose(svc *model.Service, readFile func(string) ([]byte, error)) {
+	if svc.ComposeFile == "" {
+		return
+	}
+	data, err := readFile(svc.ComposeFile)
+	if err != nil {
+		svc.ComposeFile = ""
+		return
+	}
+	parsed, err := ParseCompose(svc.ComposeFile, data)
+	if err != nil {
+		svc.ComposeFile = ""
+		return
+	}
+	for _, def := range parsed {
+		if def.Name != svc.Name {
+			continue
+		}
+		if len(svc.Ports) == 0 || len(def.Ports) == 0 && len(def.Unparsed) > 0 {
+			return // nothing to compare, or ports set by variables kage does not expand
+		}
+		for _, run := range svc.Ports {
+			for _, p := range def.Ports {
+				if p.HostPort == run.HostPort && p.ContainerPort == run.ContainerPort {
+					return
+				}
+			}
+		}
+		break
+	}
+	svc.ComposeFile = ""
 }

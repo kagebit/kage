@@ -49,7 +49,9 @@ func (c *Client) ListServices(ctx context.Context) ([]model.Service, error) {
 		if err != nil {
 			return nil, err // never report "all clear" for containers kage could not look at
 		}
-		out = append(out, toService(res.Container))
+		svc := toService(res.Container)
+		c.distrustImageLabels(ctx, res.Container.Image, &svc)
+		out = append(out, svc)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
@@ -109,4 +111,24 @@ func toService(in container.InspectResponse) model.Service {
 	}
 	sort.Slice(svc.Ports, func(i, j int) bool { return svc.Ports[i].ContainerPort < svc.Ports[j].ContainerPort })
 	return svc
+}
+
+// distrustImageLabels drops the compose file of a container whose compose labels came
+// from its image: Docker copies image labels to the container, so an image could claim
+// to be a service of someone else's compose file and inherit its allowlist entries.
+func (c *Client) distrustImageLabels(ctx context.Context, imageID string, svc *model.Service) {
+	if svc.ComposeFile == "" {
+		return
+	}
+	res, err := c.api.ImageInspect(ctx, imageID)
+	if err != nil || res.Config == nil {
+		svc.ComposeFile = "" // cannot tell: treat it as a plain docker run
+		return
+	}
+	for k := range res.Config.Labels {
+		if strings.HasPrefix(k, "com.docker.compose.") {
+			svc.ComposeFile = ""
+			return
+		}
+	}
 }

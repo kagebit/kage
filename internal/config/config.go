@@ -7,6 +7,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 
@@ -16,6 +19,10 @@ import (
 type Config struct {
 	Lang  string             `toml:"lang"`
 	Allow []model.AllowEntry `toml:"allow"`
+	// Telegram holds the paired chat. The bot token is a secret and lives in the secrets file.
+	Telegram struct {
+		ChatID int64 `toml:"chat_id"`
+	} `toml:"telegram"`
 }
 
 // Path follows the XDG base directory convention.
@@ -47,7 +54,34 @@ func Load(path string) (Config, error) {
 		// A typo here would silently hide or show findings.
 		return c, fmt.Errorf("unknown setting %q", md.Undecoded()[0].String())
 	}
-	return c, err
+	if err != nil {
+		return c, err
+	}
+	for i, a := range c.Allow {
+		if err := validAllow(a); err != nil {
+			return c, fmt.Errorf("allow entry %d: %w", i+1, err)
+		}
+	}
+	return c, nil
+}
+
+// validAllow refuses entries that could match more than the user meant. v0.1 entries
+// named only a service; they now need the compose file they belong to.
+func validAllow(a model.AllowEntry) error {
+	switch {
+	case a.RuleID == "" || a.Service == "":
+		return errors.New("needs both rule and service")
+	case a.Compose == "":
+		return fmt.Errorf("add compose = \"/absolute/path/to/compose.yml\" for service %q: since v0.2 a service name alone is not enough, another project could use it", a.Service)
+	case !filepath.IsAbs(a.Compose):
+		return fmt.Errorf("compose must be an absolute path, got %q", a.Compose)
+	}
+	for _, v := range []string{a.RuleID, a.Compose, a.Service, a.Note} {
+		if !utf8.ValidString(v) || strings.IndexFunc(v, unicode.IsControl) >= 0 {
+			return fmt.Errorf("allow entry has control characters or invalid UTF-8: %q", v)
+		}
+	}
+	return nil
 }
 
 // Loose reports whether other users can read or write the file.
