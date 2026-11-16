@@ -118,3 +118,42 @@ Quita el bloque `[[allow]]` de prueba de `config.toml`. Si quieres invalidar el 
 
 ## Qué anotar y mandarme
 Para cada paso: OK o qué viste. Sin capturas que enseñen el token. La puntuación de `systemd-analyze security`. Cualquier aviso que esperabas y no llegó, o que llegó dos veces.
+
+
+# Parte v0.3 (sin etiquetar): arreglar, deshacer y cerrar puertas
+
+**Dónde:** el cierre de puertas cambia el firewall. Hazlo **solo en una máquina desechable** (una VM o un VPS de prueba con Debian o Ubuntu, Docker y UFW), nunca en tu equipo. `fix` y `undo` sí se pueden probar en local con un compose de prueba.
+
+## D1. kage fix y kage undo (local)
+```bash
+mkdir -p /tmp/kage-fix && cd /tmp/kage-fix
+printf 'services:\n  db:\n    image: mariadb:11.4   # comentario\n    ports:\n      - "3306:3306"\n' > compose.yml
+kage fix -f compose.yml          # responde n: no debe escribir nada
+kage fix -f compose.yml          # responde y
+cat compose.yml                  # "127.0.0.1:3306:3306" y el comentario intacto
+ls compose.yml.kage-*.bak        # la copia
+kage undo && cat compose.yml     # vuelve al original
+```
+Edita el archivo después de un `fix` y ejecuta `kage undo`: debe **negarse** y decir dónde está la copia.
+
+## D2. Arreglar de raíz desde Telegram (local o desechable, con Docker)
+Con `kage guard run` en marcha y el compose de D1 levantado (`docker compose up -d`):
+1. En el aviso, pulsa **🛠 Fix at the root**. Debe llegar un mensaje nuevo con el diff y un botón **✍ Write the fix**. El archivo **no** debe haber cambiado todavía.
+2. Pulsa **✍ Write the fix**: el archivo cambia, hay copia, y `docker ps` muestra `127.0.0.1:3306->3306`.
+3. `kage undo` restaura el archivo (el contenedor sigue con lo último que se levantó: vuelve a hacer `docker compose up -d` si quieres).
+
+## D3. Cerrar puerta (SOLO máquina desechable)
+1. En `~/.config/kage/config.toml` añade tu red, por ejemplo:
+   ```toml
+   [network]
+   allow = ["192.168.1.0/24", "100.64.0.0/10"]
+   ```
+2. Instala como root y activa el servicio: `sudo install -o root -g root -m 0755 kage /usr/local/bin/kage && sudo /usr/local/bin/kage guard on`.
+3. Desde **otra máquina fuera de esas redes**, comprueba que llegas: `nc -zv <ip> 3306`.
+4. Pulsa **🔒 Close door** en el aviso. `sudo iptables -S DOCKER-USER` debe mostrar reglas con `kage:<id>` (los RETURN de tus redes encima del DROP).
+5. Desde fuera: `nc -zv <ip> 3306` ahora **falla**. Desde tu LAN o Tailscale: **funciona**.
+6. Antes de nada más: `sudo systemd-analyze security kage-guard` y anota la nota; `sudo capsh --caps=cap_net_admin+eip --user=$USER -- -c 'iptables -S DOCKER-USER'` para confirmar que basta esa capacidad (THREAT_MODEL).
+7. `sudo kage undo` reabre la puerta; `iptables -S DOCKER-USER` vuelve a como estaba.
+8. Rollback: con la puerta cerrada, `sudo systemctl kill -s KILL kage-guard` en medio de otro cierre es difícil de cronometrar; basta con comprobar que tras `sudo systemctl restart kage-guard` las reglas siguen coherentes.
+
+Si todo va bien, la etiqueta `v0.3.0` la pones tú: `git -C ~/src/kage tag -a v0.3.0 -m "kage 0.3.0"`.

@@ -68,6 +68,8 @@ sudo install -o root -g root -m 0755 ./kage /usr/local/bin/kage   # the service 
 sudo /usr/local/bin/kage guard on     # installs a systemd service that runs as you, not as root
 kage guard status
 kage log               # what was done from Telegram
+kage fix -f compose.yml   # bind open ports to 127.0.0.1 (diff, confirmation, backup)
+kage undo              # undo the last fix or closed door
 sudo kage guard off
 ```
 
@@ -99,7 +101,7 @@ Details: [`docs/architecture.md`](docs/architecture.md). Only `internal/dockerx`
 - An allowlist entry covers one service of one compose file. Containers started with `docker run` cannot be allowlisted.
 - **The guard has only been tested with a simulated Docker and a simulated Telegram.** The real check is [`docs/manual-test-telegram.md`](docs/manual-test-telegram.md).
 - A port bound to one specific address (not `0.0.0.0`) is not reported by R1 or R4.
-- No `fix`, `undo` or closing a door in the firewall: those come in v0.3.
+- Closing a door (`DOCKER-USER`) is untested on a real system until the manual test on a disposable machine. IPv6 rules are not touched.
 
 ## Cost
 Nothing. kage runs on your machine.
