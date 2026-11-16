@@ -132,7 +132,7 @@ func (s *Set) Evaluate(services []model.Service) []model.Finding {
 			}
 			for _, f := range checks[r.Check](s, r, svc) {
 				f.RuleID, f.Severity, f.Autofix = r.ID, r.Severity, r.Autofix
-				f.Service, f.Source = svc.Name, svc.Source
+				f.Service, f.Source, f.ComposeFile = svc.Name, svc.Source, svc.ComposeFile
 				out = append(out, f)
 			}
 		}

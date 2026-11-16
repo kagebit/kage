@@ -82,11 +82,11 @@ func TestAllowlistMarksFindingsAndRaisesTheScore(t *testing.T) {
 		t.Fatalf("setup wrong: grade %s findings %+v", before.Grade, before.Findings)
 	}
 	for name, entry := range map[string]model.AllowEntry{
-		"exact port":    {RuleID: "R1", Service: "db", Port: 5432},
-		"any port":      {RuleID: "R1", Service: "db"},
-		"wrong port":    {RuleID: "R1", Service: "db", Port: 1},
-		"wrong rule":    {RuleID: "R4", Service: "db"},
-		"wrong service": {RuleID: "R1", Service: "other"},
+		"exact port":    {RuleID: "R1", Compose: path, Service: "db", Port: 5432},
+		"any port":      {RuleID: "R1", Compose: path, Service: "db"},
+		"wrong port":    {RuleID: "R1", Compose: path, Service: "db", Port: 1},
+		"wrong rule":    {RuleID: "R4", Compose: path, Service: "db"},
+		"wrong service": {RuleID: "R1", Compose: path, Service: "other"},
 	} {
 		s.Allow = []model.AllowEntry{entry}
 		r, err := s.Files(path)

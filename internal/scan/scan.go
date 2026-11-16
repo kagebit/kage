@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -43,6 +44,10 @@ func (s Scanner) Files(paths ...string) (model.Report, error) {
 		data, err := s.ReadFile(path)
 		if err != nil {
 			return model.Report{}, err
+		}
+		// The absolute path is what an allowlist entry names, whatever the user typed.
+		if abs, err := filepath.Abs(path); err == nil {
+			path = abs
 		}
 		parsed, err := ParseCompose(path, data)
 		if err != nil {
@@ -104,10 +109,7 @@ func (s Scanner) Live(ctx context.Context) (model.Report, error) {
 
 func (s Scanner) report(services []model.Service, findings []model.Finding, fw *model.FirewallStatus) model.Report {
 	for i, f := range findings {
-		findings[i].Allowed = slices.ContainsFunc(s.Allow, func(a model.AllowEntry) bool {
-			return a.RuleID == f.RuleID && a.Service == f.Service &&
-				(a.Port == 0 || (f.Port != nil && (f.Port.HostPort == a.Port || f.Port.ContainerPort == a.Port)))
-		})
+		findings[i].Allowed = slices.ContainsFunc(s.Allow, func(a model.AllowEntry) bool { return Covers(a, f) })
 	}
 	score, grade := s.Rules.Score(findings)
 	return model.Report{Host: s.Host, At: s.Now(), Services: services, Findings: findings, Score: score, Grade: grade, Firewall: fw}
@@ -137,4 +139,15 @@ func ReadRegular(path string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: larger than %d bytes", path, MaxComposeBytes)
 	}
 	return data, nil
+}
+
+// Covers reports whether an allowlist entry applies to a finding. A finding with no
+// compose file (a container started with docker run) is never covered: there is nothing
+// stable to bind the permission to.
+func Covers(a model.AllowEntry, f model.Finding) bool {
+	if f.ComposeFile == "" || a.Compose == "" || filepath.Clean(a.Compose) != filepath.Clean(f.ComposeFile) {
+		return false
+	}
+	return a.RuleID == f.RuleID && a.Service == f.Service &&
+		(a.Port == 0 || (f.Port != nil && (f.Port.HostPort == a.Port || f.Port.ContainerPort == a.Port)))
 }
