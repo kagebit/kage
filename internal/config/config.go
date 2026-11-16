@@ -16,6 +16,10 @@ import (
 type Config struct {
 	Lang  string             `toml:"lang"`
 	Allow []model.AllowEntry `toml:"allow"`
+	// Telegram holds the paired chat. The bot token is a secret and lives in the secrets file.
+	Telegram struct {
+		ChatID int64 `toml:"chat_id"`
+	} `toml:"telegram"`
 }
 
 // Path follows the XDG base directory convention.
