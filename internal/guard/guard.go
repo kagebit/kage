@@ -183,6 +183,39 @@ func (g *Guard) check(ctx context.Context, svc model.Service) {
 	}
 }
 
+// proposeFix shows the exact change to the compose file and asks a second time. The
+// confirmation is a new signed button in a new message, so the first press alone can
+// never write a file.
+func (g *Guard) proposeFix(ctx context.Context, messageID int64, p actions.Pending) {
+	t := texts[g.lang()]
+	head := fmt.Sprintf("🥷 Kage · %s :%d\n", clip(p.Service), p.Port)
+	changes, err := actions.PreviewFix(p.ComposeFile, map[string][]uint16{p.Service: {p.Port}})
+	if err == nil && len(changes) == 0 {
+		err = errors.New(t.noFix)
+	}
+	if err != nil {
+		_ = g.Bot.EditMessage(ctx, g.ChatID, messageID, head+"✖ "+t.failed+": "+err.Error())
+		return
+	}
+	group, err := actions.NewGroup()
+	if err != nil {
+		g.Logf("%v", err)
+		return
+	}
+	p.Group = group
+	keyboard, err := g.buttons(p, [][]actions.Kind{{actions.KindFixOK}})
+	if err != nil {
+		g.Logf("%v", err)
+		return
+	}
+	diff := actions.Diff(clip(p.ComposeFile), changes)
+	if _, err := g.Bot.SendMessage(ctx, g.ChatID, head+t.fixAsk+"\n\n"+diff+"\n"+t.fixThen+" "+clip(p.Service)+".", keyboard); err != nil {
+		g.Logf("%v", err)
+		return
+	}
+	_ = g.Bot.EditMessage(ctx, g.ChatID, messageID, head+t.fixShown)
+}
+
 // rearm forgets what was sent for a container, so its next start is checked afresh.
 func (g *Guard) rearm(containerID string) {
 	g.mu.Lock()
@@ -204,28 +237,48 @@ func covered(allow []model.AllowEntry, f model.Finding) bool {
 }
 
 func (g *Guard) alert(ctx context.Context, svc model.Service, f model.Finding) error {
-	t := texts[g.lang()]
 	group, err := actions.NewGroup()
 	if err != nil {
 		return err
 	}
-	base := actions.Pending{Group: group, ContainerID: svc.ContainerID, ComposeFile: svc.ComposeFile, Service: svc.Name, RuleID: f.RuleID, Port: f.Port.HostPort}
-	kinds := []actions.Kind{actions.KindStop, actions.KindAllow, actions.KindSnooze}
-	if svc.ComposeFile == "" {
-		kinds = []actions.Kind{actions.KindStop, actions.KindSnooze} // nothing stable to allowlist
+	base := actions.Pending{Group: group, ContainerID: svc.ContainerID, ComposeFile: svc.ComposeFile, Service: svc.Name, RuleID: f.RuleID, Port: f.Port.HostPort, Proto: f.Port.Proto,
+		Project: svc.ComposeProject, WorkDir: svc.ComposeWorkDir, Files: svc.ComposeFiles}
+	// First row: act now. Second row: decide it is fine, or later.
+	rows := [][]actions.Kind{{actions.KindStop}, {actions.KindSnooze}}
+	if g.Exec.Doors != nil {
+		rows[0] = append(rows[0], actions.KindClose)
 	}
-	var row []telegram.Button
-	for _, k := range kinds {
-		p := base
-		p.Kind = k
-		data, err := g.Tokens.Issue(g.ChatID, p)
-		if err != nil {
-			return err
+	if svc.ComposeFile != "" { // nothing stable to fix or allowlist for a plain docker run
+		if g.Exec.Compose != nil {
+			rows[0] = append(rows[0], actions.KindFix)
 		}
-		row = append(row, telegram.Button{Text: t.button[k], Data: data})
+		rows[1] = append([]actions.Kind{actions.KindAllow}, rows[1]...)
 	}
-	_, err = g.Bot.SendMessage(ctx, g.ChatID, g.message(svc, f), [][]telegram.Button{row})
+	keyboard, err := g.buttons(base, rows)
+	if err != nil {
+		return err
+	}
+	_, err = g.Bot.SendMessage(ctx, g.ChatID, g.message(svc, f), keyboard)
 	return err
+}
+
+func (g *Guard) buttons(base actions.Pending, rows [][]actions.Kind) ([][]telegram.Button, error) {
+	t := texts[g.lang()]
+	var out [][]telegram.Button
+	for _, kinds := range rows {
+		var row []telegram.Button
+		for _, k := range kinds {
+			p := base
+			p.Kind = k
+			data, err := g.Tokens.Issue(g.ChatID, p)
+			if err != nil {
+				return nil, err
+			}
+			row = append(row, telegram.Button{Text: t.button[k], Data: data})
+		}
+		out = append(out, row)
+	}
+	return out, nil
 }
 
 func (g *Guard) message(svc model.Service, f model.Finding) string {
@@ -299,6 +352,10 @@ func (g *Guard) press(ctx context.Context, cb *telegram.CallbackQuery) {
 	}
 	// Telegram wants an answer within seconds; docker stop can take longer.
 	_ = g.Bot.AnswerCallback(ctx, cb.ID, t.ok)
+	if p.Kind == actions.KindFix {
+		g.proposeFix(ctx, cb.Message.MessageID, p)
+		return
+	}
 	result, err := g.Exec.Do(ctx, p)
 	if err == nil && p.Kind == actions.KindStop {
 		g.rearm(p.ContainerID) // if it comes back with the door open, say so again
@@ -332,15 +389,22 @@ func short(id string) string {
 }
 
 type strs struct {
-	button                                                    map[actions.Kind]string
-	done                                                      map[actions.Kind]string
-	dockerRun, expires, bad, expired, used, retry, failed, ok string
+	button                                                                                      map[actions.Kind]string
+	done                                                                                        map[actions.Kind]string
+	dockerRun, expires, bad, expired, used, retry, failed, ok, noFix, fixAsk, fixThen, fixShown string
 }
 
 var texts = map[string]strs{
 	"en": {
-		button:    map[actions.Kind]string{actions.KindStop: "🛑 Stop", actions.KindAllow: "✅ It's intended", actions.KindSnooze: "⏰ Tomorrow"},
-		done:      map[actions.Kind]string{actions.KindStop: "Stopped.", actions.KindAllow: "Added to the allowlist. kage will not warn about it again.", actions.KindSnooze: "Snoozed until tomorrow."},
+		button: map[actions.Kind]string{actions.KindStop: "🛑 Stop", actions.KindAllow: "✅ It's intended", actions.KindSnooze: "⏰ Tomorrow",
+			actions.KindClose: "🔒 Close door", actions.KindFix: "🛠 Fix at the root", actions.KindFixOK: "✍ Write the fix"},
+		done: map[actions.Kind]string{actions.KindStop: "Stopped.", actions.KindAllow: "Added to the allowlist. kage will not warn about it again.", actions.KindSnooze: "Snoozed until tomorrow.",
+			actions.KindClose: "Door closed for IPv4: only this machine and your allowed networks reach it (IPv6 is not changed). Undo with sudo kage undo.",
+			actions.KindFixOK: "Fixed: the port is bound to 127.0.0.1, a backup is next to the file and the service was recreated. Undo with kage undo."},
+		noFix:     "the compose file has no port line kage can rewrite",
+		fixAsk:    "This is the change to the compose file:",
+		fixThen:   "Writing it keeps a backup and recreates",
+		fixShown:  "Fix proposed below. Nothing is written until you confirm.",
 		dockerRun: "started with docker run",
 		expires:   "Buttons work for 10 minutes.",
 		bad:       "Button not recognised.",
@@ -351,8 +415,15 @@ var texts = map[string]strs{
 		ok:        "Working on it",
 	},
 	"es": {
-		button:    map[actions.Kind]string{actions.KindStop: "🛑 Apagar", actions.KindAllow: "✅ Es intencionado", actions.KindSnooze: "⏰ Mañana"},
-		done:      map[actions.Kind]string{actions.KindStop: "Apagado.", actions.KindAllow: "Añadido a la allowlist. kage no volverá a avisar de esto.", actions.KindSnooze: "Pospuesto hasta mañana."},
+		button: map[actions.Kind]string{actions.KindStop: "🛑 Apagar", actions.KindAllow: "✅ Es intencionado", actions.KindSnooze: "⏰ Mañana",
+			actions.KindClose: "🔒 Cerrar puerta", actions.KindFix: "🛠 Arreglar de raíz", actions.KindFixOK: "✍ Escribir el arreglo"},
+		done: map[actions.Kind]string{actions.KindStop: "Apagado.", actions.KindAllow: "Añadido a la allowlist. kage no volverá a avisar de esto.", actions.KindSnooze: "Pospuesto hasta mañana.",
+			actions.KindClose: "Puerta cerrada en IPv4: solo llegan esta máquina y tus redes permitidas (IPv6 no se toca). Deshazlo con sudo kage undo.",
+			actions.KindFixOK: "Arreglado: el puerto está atado a 127.0.0.1, hay una copia junto al archivo y el servicio se ha recreado. Deshazlo con kage undo."},
+		noFix:     "el compose no tiene una línea de puerto que kage sepa reescribir",
+		fixAsk:    "Este es el cambio en el compose:",
+		fixThen:   "Al escribirlo se guarda una copia y se recrea",
+		fixShown:  "Arreglo propuesto abajo. No se escribe nada hasta que confirmes.",
 		dockerRun: "arrancado con docker run",
 		expires:   "Los botones funcionan durante 10 minutos.",
 		bad:       "Botón no reconocido.",

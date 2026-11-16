@@ -9,9 +9,11 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -44,6 +46,7 @@ const ascii = `       .
 // deps is everything kage touches outside its own process, so tests can replace it.
 type deps struct {
 	out      io.Writer
+	in       io.Reader // answers to confirmations
 	version  string
 	getenv   func(string) string
 	readFile func(string) ([]byte, error)
@@ -53,7 +56,7 @@ type deps struct {
 
 func main() {
 	d := deps{
-		out: os.Stdout, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
+		out: os.Stdout, in: os.Stdin, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
 		docker: func() (scan.Docker, func(), error) {
 			c, err := dockerx.New()
 			if err != nil {
@@ -102,6 +105,13 @@ func main() {
 			},
 			errOut:      os.Stderr,
 			pairTimeout: 5 * time.Minute,
+			canFirewall: func() bool {
+				if _, err := exec.LookPath("iptables"); err != nil {
+					return false
+				}
+				return hasNetAdmin()
+			},
+			underService: func() bool { return os.Getenv("KAGE_SERVICE") == "1" },
 		},
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -254,6 +264,7 @@ func newRoot(d deps) *cobra.Command {
 
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)
 	addGuardCommands(root, d, lang)
+	addFixCommands(root, d)
 	return root
 }
 
@@ -268,4 +279,19 @@ func ownerOf(path string) (int, fs.FileMode, error) {
 		return 0, 0, errors.New("cannot read the owner of " + path)
 	}
 	return int(st.Uid), info.Mode().Perm(), nil
+}
+
+// hasNetAdmin reads the effective capabilities of this process (CAP_NET_ADMIN is bit 12).
+func hasNetAdmin() bool {
+	data, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(line, "CapEff:"); ok {
+			caps, err := strconv.ParseUint(strings.TrimSpace(v), 16, 64)
+			return err == nil && caps&(1<<12) != 0
+		}
+	}
+	return false
 }

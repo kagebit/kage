@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -202,12 +204,14 @@ func TestAStartWithAnOpenDoorSendsOneAlertWithButtons(t *testing.T) {
 	if msg.chat != chat || !strings.Contains(msg.text, "db :3306") || !strings.Contains(msg.text, "R1") || !strings.Contains(msg.text, "homelab") {
 		t.Fatalf("alert text:\n%s", msg.text)
 	}
-	if len(msg.buttons) != 1 || len(msg.buttons[0]) != 3 {
-		t.Fatalf("want stop, allow and snooze: %+v", msg.buttons)
+	if n := countButtons(msg); n != 3 {
+		t.Fatalf("want stop, allow and snooze (no firewall, no fix here): %+v", msg.buttons)
 	}
-	for _, b := range msg.buttons[0] {
-		if len(b.Data) > 64 || !strings.HasPrefix(b.Data, "v1.") {
-			t.Fatalf("button data %q", b.Data)
+	for _, row := range msg.buttons {
+		for _, b := range row {
+			if len(b.Data) > 64 || !strings.HasPrefix(b.Data, "v1.") {
+				t.Fatalf("button data %q", b.Data)
+			}
 		}
 	}
 	// the same container starting again in this run is not alerted twice
@@ -228,7 +232,7 @@ func TestPressingStopStopsTheContainerAndEditsTheMessage(t *testing.T) {
 	r.docker.starts <- exposedDB.ContainerID
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
-	r.press(s[0].buttons[0][0].Data, chat)
+	r.press(btn(t, s[0], "st"), chat)
 	waitFor(t, "the edit", func() bool { _, e, _ := r.bot.snapshot(); return len(e) == 1 })
 	_, edits, answers := r.bot.snapshot()
 	if !strings.Contains(edits[0], "Stopped") || answers[0] != "Working on it" {
@@ -249,7 +253,7 @@ func TestAReplayedButtonDoesNothing(t *testing.T) {
 	r.docker.starts <- exposedDB.ContainerID
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
-	data := s[0].buttons[0][0].Data
+	data := btn(t, s[0], "st")
 	r.press(data, chat)
 	waitFor(t, "first press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 1 })
 	r.press(data, chat)
@@ -273,10 +277,10 @@ func TestAButtonFromAnotherChatIsRefused(t *testing.T) {
 	r.docker.starts <- exposedDB.ContainerID
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
-	r.press(s[0].buttons[0][0].Data, 999) // the message was forwarded to someone else
+	r.press(btn(t, s[0], "st"), 999) // the message was forwarded to someone else
 	// then the real chat presses it: proof the first press was processed and burned nothing
-	r.press(s[0].buttons[0][2].Data, chat)
-	waitFor(t, "the real press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 1 })
+	r.press(btn(t, s[0], "sn"), chat)
+	waitFor(t, "the real press", func() bool { _, e, _ := r.bot.snapshot(); return len(e) == 1 })
 	if _, edits, _ := r.bot.snapshot(); len(edits) != 1 || !strings.Contains(edits[0], "Snoozed") {
 		t.Fatalf("the stranger got an answer or the real press failed: %v", edits)
 	}
@@ -292,7 +296,7 @@ func TestAllowAddsAnEntryAndSilencesTheNextStart(t *testing.T) {
 	r.docker.starts <- exposedDB.ContainerID
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
-	r.press(s[0].buttons[0][1].Data, chat)
+	r.press(btn(t, s[0], "al"), chat)
 	waitFor(t, "the allow", func() bool { _, e, _ := r.bot.snapshot(); return len(e) == 1 })
 	want := model.AllowEntry{RuleID: "R1", Compose: "/srv/homelab/compose.yml", Service: "db", Port: 3306, Note: "allowed from Telegram on 2026-11-16"}
 	if len(*r.allow) != 1 || (*r.allow)[0] != want {
@@ -315,7 +319,7 @@ func TestAPlainContainerGetsNoAllowButton(t *testing.T) {
 	r := start(t, plain)
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
-	if len(s[0].buttons[0]) != 2 || !strings.Contains(s[0].text, "docker run") {
+	if countButtons(s[0]) != 2 || !strings.Contains(s[0].text, "docker run") {
 		t.Fatalf("buttons %+v text %q", s[0].buttons, s[0].text)
 	}
 }
@@ -369,9 +373,9 @@ func TestTheButtonsOfOneAlertAreUsedTogether(t *testing.T) {
 	r.docker.starts <- exposedDB.ContainerID
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
-	r.press(s[0].buttons[0][2].Data, chat) // Tomorrow
+	r.press(btn(t, s[0], "sn"), chat) // Tomorrow
 	waitFor(t, "first press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 1 })
-	r.press(s[0].buttons[0][0].Data, chat) // then Stop on the same alert, before the edit landed
+	r.press(btn(t, s[0], "st"), chat) // then Stop on the same alert, before the edit landed
 	waitFor(t, "second press", func() bool { _, _, a := r.bot.snapshot(); return len(a) == 2 })
 	_, _, answers := r.bot.snapshot()
 	if !strings.Contains(answers[1], "already used") {
@@ -411,3 +415,99 @@ func TestAFailedAlertIsRetriedByThePeriodicCheck(t *testing.T) {
 	}, exposedDB)
 	waitFor(t, "the retried alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 }
+
+func btn(t *testing.T, m sent, kind string) string {
+	t.Helper()
+	for _, row := range m.buttons {
+		for _, b := range row {
+			if strings.HasPrefix(b.Data, "v1."+kind+".") {
+				return b.Data
+			}
+		}
+	}
+	t.Fatalf("no %s button in %+v", kind, m.buttons)
+	return ""
+}
+
+func countButtons(m sent) (n int) {
+	for _, row := range m.buttons {
+		n += len(row)
+	}
+	return n
+}
+
+type fakeDoors struct {
+	mu     sync.Mutex
+	closed []string
+}
+
+func (f *fakeDoors) CloseDoor(_ context.Context, id string, port uint16, proto string, _ []netip.Prefix) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closed = append(f.closed, fmt.Sprintf("%s %d/%s", id, port, proto))
+	return nil
+}
+
+func (f *fakeDoors) OpenDoor(context.Context, string) error { return nil }
+
+func TestCloseDoorButtonClosesThatPort(t *testing.T) {
+	doors := &fakeDoors{}
+	r := startWith(t, func(g *Guard) {
+		g.Exec.Doors = doors
+		g.Exec.Compose = composerFunc(func(context.Context, actions.ComposeTarget) error { return nil })
+	})
+	r.docker.starts <- exposedDB.ContainerID
+	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
+	s, _, _ := r.bot.snapshot()
+	if countButtons(s[0]) != 5 {
+		t.Fatalf("with a firewall there is a close button: %+v", s[0].buttons)
+	}
+	r.press(btn(t, s[0], "cd"), chat)
+	waitFor(t, "the edit", func() bool { _, e, _ := r.bot.snapshot(); return len(e) == 1 })
+	doors.mu.Lock()
+	defer doors.mu.Unlock()
+	if len(doors.closed) != 1 || !strings.HasSuffix(doors.closed[0], " 3306/tcp") {
+		t.Fatalf("closed %v", doors.closed)
+	}
+}
+
+func TestFixAsksTwiceAndOnlyTheSecondPressWrites(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "compose.yml")
+	yml := "services:\n  db:\n    image: mariadb:11.4\n    ports:\n      - \"3306:3306\"\n"
+	if err := os.WriteFile(file, []byte(yml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	svc := exposedDB
+	svc.ComposeFile = file
+	var ups []string
+	r := startWith(t, func(g *Guard) {
+		g.Exec.Compose = composerFunc(func(_ context.Context, ct actions.ComposeTarget) error {
+			ups = append(ups, ct.Files[0]+" "+ct.Service)
+			return nil
+		})
+	}, svc)
+	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
+	s, _, _ := r.bot.snapshot()
+	r.press(btn(t, s[0], "fx"), chat)
+	waitFor(t, "the proposal", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 2 })
+	s, _, _ = r.bot.snapshot()
+	if !strings.Contains(s[1].text, "127.0.0.1:3306:3306") {
+		t.Fatalf("the proposal must show the diff:\n%s", s[1].text)
+	}
+	if got, _ := os.ReadFile(file); string(got) != yml {
+		t.Fatal("the first press wrote the file")
+	}
+	r.press(btn(t, s[1], "fc"), chat)
+	waitFor(t, "the fix", func() bool { _, e, _ := r.bot.snapshot(); return len(e) == 2 })
+	if got, _ := os.ReadFile(file); !strings.Contains(string(got), "127.0.0.1:3306:3306") {
+		t.Fatalf("not written:\n%s", got)
+	}
+	if len(ups) != 1 || ups[0] != file+" db" {
+		t.Fatalf("compose up %v", ups)
+	}
+}
+
+type composerFunc func(ctx context.Context, t actions.ComposeTarget) error
+
+func (f composerFunc) Up(ctx context.Context, t actions.ComposeTarget) error { return f(ctx, t) }

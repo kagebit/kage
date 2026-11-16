@@ -41,6 +41,7 @@ Wants=network-online.target
 Type=simple
 User=` + user + `
 SupplementaryGroups=docker
+Environment=KAGE_SERVICE=1
 ExecStart=` + exe + ` guard run
 Restart=on-failure
 RestartSec=10
@@ -50,9 +51,11 @@ RestartSec=10
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=` + cfg + ` ` + state + `
+ReadWritePaths=` + cfg + ` ` + state + ` -/run/xtables.lock
 CapabilityBoundingSet=CAP_NET_ADMIN
-AmbientCapabilities=
+# v0.3: "Close door" writes rules in DOCKER-USER, which needs CAP_NET_ADMIN and the
+# xtables lock. Nothing else is granted.
+AmbientCapabilities=CAP_NET_ADMIN
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
@@ -61,7 +64,7 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes

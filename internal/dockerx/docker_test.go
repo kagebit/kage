@@ -43,7 +43,8 @@ func TestToServiceMapsWhatTheRulesNeed(t *testing.T) {
 	got := toService(inspect())
 	want := model.Service{
 		Name: "db", Source: model.SourceRuntime, Image: "mariadb:11.4", ContainerID: "0123456789abcdef",
-		ComposeFile: "/srv/homelab/docker-compose.yml",
+		ComposeFile: "/srv/homelab/docker-compose.yml", ComposeWorkDir: "/srv/homelab",
+		ComposeFiles: []string{"/srv/homelab/docker-compose.yml", "/srv/homelab/override.yml"},
 		Ports: []model.Port{
 			{HostIP: "127.0.0.1", HostPort: 8080, ContainerPort: 80, Proto: "tcp", Exposure: model.ExposureLoopback},
 			{HostIP: "", HostPort: 3306, ContainerPort: 3306, Proto: "tcp", Exposure: model.ExposureAll},

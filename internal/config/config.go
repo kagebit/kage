@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +24,27 @@ type Config struct {
 	Telegram struct {
 		ChatID int64 `toml:"chat_id"`
 	} `toml:"telegram"`
+	// Network lists who may still reach a door kage closes: your LAN and your Tailscale
+	// range, for example ["192.168.1.0/24", "100.64.0.0/10"]. Empty: only this machine.
+	Network struct {
+		Allow []string `toml:"allow"`
+	} `toml:"network"`
+}
+
+// AllowNets parses [network] allow. A bad entry is an error, never silently dropped.
+func (c Config) AllowNets() ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, s := range c.Network.Allow {
+		p, err := netip.ParsePrefix(strings.TrimSpace(s))
+		if err != nil {
+			return nil, fmt.Errorf("[network] allow: %q is not a network like 192.168.1.0/24", s)
+		}
+		if p.Bits() == 0 {
+			return nil, fmt.Errorf("[network] allow: %q would let everyone in", s)
+		}
+		out = append(out, p.Masked())
+	}
+	return out, nil
 }
 
 // Path follows the XDG base directory convention.

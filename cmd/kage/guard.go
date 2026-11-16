@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/kagebit/kage/internal/actions"
 	"github.com/kagebit/kage/internal/config"
+	"github.com/kagebit/kage/internal/firewall"
 	"github.com/kagebit/kage/internal/guard"
 	"github.com/kagebit/kage/internal/model"
 	"github.com/kagebit/kage/internal/notify/telegram"
@@ -31,14 +33,16 @@ type guardDocker interface {
 
 // guardDeps are the parts of the outside world only the v0.2 commands touch.
 type guardDeps struct {
-	readSecret  func(prompt string) (string, error) // hidden terminal input
-	bot         func(token string) *telegram.Client
-	docker      func() (guardDocker, func(), error)
-	systemd     service.Systemd
-	lookupHome  func(user string) (string, error)
-	executable  func() (string, error)
-	errOut      io.Writer
-	pairTimeout time.Duration
+	readSecret   func(prompt string) (string, error) // hidden terminal input
+	bot          func(token string) *telegram.Client
+	docker       func() (guardDocker, func(), error)
+	systemd      service.Systemd
+	lookupHome   func(user string) (string, error)
+	executable   func() (string, error)
+	errOut       io.Writer
+	pairTimeout  time.Duration
+	canFirewall  func() bool // iptables present and allowed to change it
+	underService func() bool // running as the systemd unit
 }
 
 func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) string) {
@@ -272,6 +276,18 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 	if err != nil {
 		return nil, err
 	}
+	nets, err := cfg.AllowNets()
+	if err != nil {
+		return nil, err
+	}
+	doors := firewallDoors(d, state)
+	if doors != nil {
+		if n, err := doors.(*firewall.DockerUser).Recover(context.Background()); err != nil {
+			fmt.Fprintf(d.guard.errOut, "kage guard: firewall recovery: %v\n", err)
+		} else if n > 0 {
+			fmt.Fprintf(d.guard.errOut, "kage guard: restored the firewall after %d unfinished change(s)\n", n)
+		}
+	}
 	host, _ := os.Hostname()
 	lastAllow := &struct {
 		sync.Mutex
@@ -295,6 +311,7 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 		},
 		Tokens: &actions.Tokens{Key: key, Now: time.Now, Store: pending},
 		Exec: &actions.Executor{Docker: gd, Snooze: snooze, Now: time.Now, Log: &actions.Log{Path: filepath.Join(state, "actions.log")},
+			Doors: doors, AllowNets: nets, Compose: composerUnlessService(d),
 			Allow: func(a model.AllowEntry) error { return config.AppendAllow(cfgPath, a) }},
 		ChatID: cfg.Telegram.ChatID,
 		Host:   host,
@@ -310,4 +327,48 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 		Settle:   2 * time.Second,
 		ReadFile: d.readFile,
 	}, nil
+}
+
+// firewallDoors returns the DOCKER-USER closer when iptables is there and the process may
+// change it (root, or the service with CAP_NET_ADMIN); nil otherwise, and the Close door
+// button is not offered.
+func firewallDoors(d deps, state string) actions.Doors {
+	if d.guard.canFirewall == nil || !d.guard.canFirewall() {
+		return nil
+	}
+	return &firewall.DockerUser{Run: firewall.ExecRunner, StateDir: filepath.Join(state, "firewall")}
+}
+
+// composeCLI recreates one service with the docker compose plugin, without a shell, with
+// the project name, directory and every file compose used, so it touches that project
+// and no other.
+type composeCLI struct{}
+
+func (composeCLI) Up(ctx context.Context, t actions.ComposeTarget) error {
+	var args []string
+	if t.Project != "" {
+		args = append(args, "-p", t.Project)
+	}
+	if t.WorkDir != "" {
+		args = append(args, "--project-directory", t.WorkDir)
+	}
+	for _, f := range t.Files {
+		args = append(args, "-f", f)
+	}
+	args = append(append([]string{"compose"}, args...), "up", "-d", "--", t.Service)
+	out, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("docker compose up: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// composerUnlessService offers "Fix at the root" only when the guard runs in a terminal:
+// under the systemd unit the home directory is read-only (ProtectHome), so a fix from
+// Telegram could not write the compose file. kage fix in a terminal does it there.
+func composerUnlessService(d deps) actions.Composer {
+	if d.guard.underService != nil && d.guard.underService() {
+		return nil
+	}
+	return composeCLI{}
 }
