@@ -44,6 +44,7 @@ const ascii = `       .
 // deps is everything kage touches outside its own process, so tests can replace it.
 type deps struct {
 	out      io.Writer
+	in       io.Reader // answers to confirmations
 	version  string
 	getenv   func(string) string
 	readFile func(string) ([]byte, error)
@@ -53,7 +54,7 @@ type deps struct {
 
 func main() {
 	d := deps{
-		out: os.Stdout, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
+		out: os.Stdout, in: os.Stdin, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
 		docker: func() (scan.Docker, func(), error) {
 			c, err := dockerx.New()
 			if err != nil {
@@ -254,6 +255,7 @@ func newRoot(d deps) *cobra.Command {
 
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)
 	addGuardCommands(root, d, lang)
+	addFixCommands(root, d)
 	return root
 }
 

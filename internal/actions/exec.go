@@ -84,6 +84,10 @@ type Entry struct {
 	RuleID    string    `json:"rule"`
 	Port      uint16    `json:"port,omitempty"`
 	Result    string    `json:"result"`
+	ID        string    `json:"id,omitempty"`
+	Backup    string    `json:"backup,omitempty"` // fix: the copy undo restores
+	Hash      string    `json:"hash,omitempty"`   // fix: sha256 of what the fix wrote
+	Undoes    string    `json:"undoes,omitempty"` // undo: the ID it reverted
 }
 
 // Log appends to a file only its owner can read.
