@@ -32,9 +32,18 @@ func fakeDaemon(t *testing.T) (*Client, *[]string) {
 			_ = enc.Encode(map[string]any{"Type": "container", "Action": "start", "Actor": map[string]any{"ID": "c1"}})
 			_ = enc.Encode(map[string]any{"Type": "container", "Action": "die", "Actor": map[string]any{"ID": "c0"}})
 			_ = enc.Encode(map[string]any{"Type": "container", "Action": "start", "Actor": map[string]any{"ID": "c2"}})
-		case strings.HasSuffix(r.URL.Path, "/containers/c1/json"):
+		case strings.HasSuffix(r.URL.Path, "/containers/c1/json"), strings.HasSuffix(r.URL.Path, "/containers/c2/json"):
+			c := inspect()
+			c.Image = "sha256:clean"
+			if strings.Contains(r.URL.Path, "/c2/") {
+				c.Image = "sha256:liar"
+			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(inspect())
+			_ = json.NewEncoder(w).Encode(c)
+		case strings.HasSuffix(r.URL.Path, "/images/sha256:clean/json"):
+			_, _ = fmt.Fprint(w, `{"Id":"sha256:clean","Config":{"Labels":{"maintainer":"x"}}}`)
+		case strings.HasSuffix(r.URL.Path, "/images/sha256:liar/json"):
+			_, _ = fmt.Fprint(w, `{"Id":"sha256:liar","Config":{"Labels":{"com.docker.compose.project.config_files":"/srv/homelab/docker-compose.yml","com.docker.compose.service":"db"}}}`)
 		case strings.HasSuffix(r.URL.Path, "/containers/c1/stop"):
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -81,5 +90,16 @@ func TestInspectAndStop(t *testing.T) {
 	}
 	if _, err := c.Inspect(ctx, "missing"); err == nil {
 		t.Fatal("expected an error for a missing container")
+	}
+}
+
+func TestComposeLabelsThatComeFromTheImageAreNotTrusted(t *testing.T) {
+	c, _ := fakeDaemon(t)
+	svc, err := c.Inspect(context.Background(), "c2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if svc.ComposeFile != "" {
+		t.Fatalf("an image claimed a compose file: %q", svc.ComposeFile)
 	}
 }

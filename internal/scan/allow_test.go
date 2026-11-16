@@ -67,6 +67,7 @@ func TestAllowEntryMatchesARelativeScanPath(t *testing.T) {
 
 func TestLiveAllowNeedsTheSameComposeFile(t *testing.T) {
 	port := model.Port{HostPort: 5432, ContainerPort: 5432, Proto: "tcp", Exposure: model.ExposureAll}
+	// allowYML defines db with "5432:5432", so the labels of these containers check out.
 	db := func(file string) model.Service {
 		return model.Service{Name: "db", Source: model.SourceRuntime, Image: "postgres:16", Ports: []model.Port{port},
 			MemoryLimit: 1 << 30, HasHealthcheck: true, RestartPolicy: "always", ComposeFile: file}
@@ -82,7 +83,12 @@ func TestLiveAllowNeedsTheSameComposeFile(t *testing.T) {
 		"path with dot segments": {db("/srv/homelab/../homelab/compose.yml"), true},
 	} {
 		s := newScanner(t)
-		s.ReadFile = func(string) ([]byte, error) { return nil, os.ErrNotExist }
+		s.ReadFile = func(p string) ([]byte, error) {
+			if filepath.Clean(p) == "/srv/homelab/compose.yml" || p == "/srv/other/compose.yml" {
+				return []byte(allowYML), nil // a db service publishing 5432 is not 3306: see below
+			}
+			return nil, os.ErrNotExist
+		}
 		s.Docker = fakeDocker{services: []model.Service{tc.svc}}
 		s.Allow = []model.AllowEntry{entry}
 		r, err := s.Live(context.Background())
@@ -98,5 +104,31 @@ func TestLiveAllowNeedsTheSameComposeFile(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s: allowed=%v, want %v", name, got, tc.want)
 		}
+	}
+}
+
+func TestLiveAllowNeedsTheFileToDefineThatServiceAndPort(t *testing.T) {
+	entry := model.AllowEntry{RuleID: "R1", Compose: "/srv/homelab/compose.yml", Service: "db"}
+	for name, svc := range map[string]model.Service{
+		"service not in the file": {Name: "cache", Ports: []model.Port{{HostPort: 5432, ContainerPort: 5432, Exposure: model.ExposureAll}}},
+		"port not in the file":    {Name: "db", Ports: []model.Port{{HostPort: 15432, ContainerPort: 5432, Exposure: model.ExposureAll}}},
+	} {
+		svc.Source, svc.Image, svc.ComposeFile, svc.ContainerID = model.SourceRuntime, "postgres:16", "/srv/homelab/compose.yml", "c1"
+		VerifyCompose(&svc, func(string) ([]byte, error) { return []byte(allowYML), nil })
+		if svc.ComposeFile != "" {
+			t.Errorf("%s: kept a compose file that does not define it", name)
+		}
+		f := model.Finding{RuleID: "R1", Service: svc.Name, ComposeFile: svc.ComposeFile, Port: &svc.Ports[0]}
+		if Covers(entry, f) {
+			t.Errorf("%s: covered", name)
+		}
+	}
+}
+
+func TestAnAllowEntryPortIsTheHostPort(t *testing.T) {
+	a := model.AllowEntry{RuleID: "R4", Compose: "/a/compose.yml", Service: "web", Port: 8080}
+	f := model.Finding{RuleID: "R4", Service: "web", ComposeFile: "/a/compose.yml", Port: &model.Port{HostPort: 9999, ContainerPort: 8080}}
+	if Covers(a, f) {
+		t.Fatal("an entry for port 8080 must not cover the same service published on 9999")
 	}
 }

@@ -7,6 +7,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 
@@ -72,6 +75,11 @@ func validAllow(a model.AllowEntry) error {
 		return fmt.Errorf("add compose = \"/absolute/path/to/compose.yml\" for service %q: since v0.2 a service name alone is not enough, another project could use it", a.Service)
 	case !filepath.IsAbs(a.Compose):
 		return fmt.Errorf("compose must be an absolute path, got %q", a.Compose)
+	}
+	for _, v := range []string{a.RuleID, a.Compose, a.Service, a.Note} {
+		if !utf8.ValidString(v) || strings.IndexFunc(v, unicode.IsControl) >= 0 {
+			return fmt.Errorf("allow entry has control characters or invalid UTF-8: %q", v)
+		}
 	}
 	return nil
 }

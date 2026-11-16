@@ -46,6 +46,8 @@ type Guard struct {
 	Logf   func(format string, args ...any) // never given message text from other chats
 	Sleep  func(ctx context.Context, d time.Duration)
 	Settle time.Duration // wait after a start event before inspecting, so ports are bound
+	// ReadFile reads a compose file named by container labels (scan.ReadRegular).
+	ReadFile func(string) ([]byte, error)
 	// Recheck is how often every running container is checked again, so an alert that
 	// failed (Telegram down) or was rate limited is retried. Zero means 5 minutes.
 	Recheck time.Duration
@@ -139,6 +141,9 @@ func (g *Guard) checkAll(ctx context.Context) bool {
 
 // check sends one alert per open door of svc that is not allowed, snoozed or already sent.
 func (g *Guard) check(ctx context.Context, svc model.Service) {
+	if g.ReadFile != nil {
+		scan.VerifyCompose(&svc, g.ReadFile)
+	}
 	allow := g.Allow()
 	for _, f := range g.Rules.Evaluate([]model.Service{svc}) {
 		if !alerting[f.RuleID] || f.Port == nil || f.Port.Exposure != model.ExposureAll {
@@ -226,14 +231,14 @@ func (g *Guard) alert(ctx context.Context, svc model.Service, f model.Finding) e
 func (g *Guard) message(svc model.Service, f model.Finding) string {
 	t := texts[g.lang()]
 	lang := g.lang()
-	where := svc.ComposeFile
+	where := clip(svc.ComposeFile)
 	if where == "" {
 		where = t.dockerRun
 	}
 	sev := strings.ToUpper(f.Severity)
 	return fmt.Sprintf("🥷 Kage · %s · %s\n%s %s %s\n%s :%d · %s\n\n%s\n\n%s",
-		g.Host, g.Now().Format("15:04"), sev, f.RuleID, g.Rules.Text(f.RuleID, "title", lang, f.Vars),
-		svc.Name, f.Port.HostPort, where, g.Rules.Text(f.RuleID, "why", lang, f.Vars), t.expires)
+		clip(g.Host), g.Now().Format("15:04"), sev, f.RuleID, g.Rules.Text(f.RuleID, "title", lang, f.Vars),
+		clip(svc.Name), f.Port.HostPort, where, g.Rules.Text(f.RuleID, "why", lang, f.Vars), t.expires)
 }
 
 func (g *Guard) lang() string {
@@ -307,6 +312,16 @@ func (g *Guard) press(ctx context.Context, cb *telegram.CallbackQuery) {
 	if err := g.Bot.EditMessage(ctx, g.ChatID, cb.Message.MessageID, line); err != nil {
 		g.Logf("%v", err)
 	}
+}
+
+// clip shortens a name taken from container labels, which whoever starts the container
+// controls: a 5000-character label would make every alert too long to send.
+func clip(s string) string {
+	r := []rune(s)
+	if len(r) > 200 {
+		return string(r[:200]) + "…"
+	}
+	return s
 }
 
 func short(id string) string {

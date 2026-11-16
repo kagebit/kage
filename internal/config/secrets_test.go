@@ -162,3 +162,13 @@ func TestEditsGoThroughASymlinkAndKeepTheMode(t *testing.T) {
 		t.Fatalf("%+v %v", c, err)
 	}
 }
+
+func TestAllowEntriesWithControlCharactersAreRefused(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := AppendAllow(path, model.AllowEntry{RuleID: "R1", Compose: "/srv/a\a/compose.yml", Service: "db"}); err == nil {
+		t.Fatal("a control character would make config.toml invalid TOML")
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("nothing should have been written")
+	}
+}

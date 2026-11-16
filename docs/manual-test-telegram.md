@@ -41,12 +41,18 @@ kage guard status
 Debe decir `telegram   paired`, sin enseñar el token ni el chat_id.
 
 ### A3. Servicio systemd (necesita sudo; es solo `systemctl`, no instala paquetes)
+El servicio ejecuta el binario con acceso a Docker, así que `guard on` exige que el binario y sus carpetas sean de root y nadie más pueda escribirlos. Primero:
 ```bash
-sudo kage guard on
+sudo kage guard on        # debe NEGARSE, porque ~/.local/bin/kage es tuyo, y decir cómo instalarlo
+sudo install -o root -g root -m 0755 ~/.local/bin/kage /usr/local/bin/kage
+```
+Después, siempre con la ruta de root:
+```bash
+sudo /usr/local/bin/kage guard on
 systemctl status kage-guard --no-pager
 systemd-analyze security kage-guard
 kage guard status
-sudo kage guard off
+sudo /usr/local/bin/kage guard off
 ```
 - `guard on` debe decir que corre como tu usuario, no como root.
 - `systemctl status` debe mostrar `User=` tu usuario. Sin Docker verás en el journal reintentos de conexión a Docker: es lo esperado.

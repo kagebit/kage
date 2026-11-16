@@ -64,7 +64,8 @@ kage can watch Docker and message you on Telegram when a container opens a port 
 
 ```bash
 kage pair telegram     # asks for the bot token (hidden), then a code you send to the bot
-sudo kage guard on     # installs a systemd service that runs as you, not as root
+sudo install -o root -g root -m 0755 ./kage /usr/local/bin/kage   # the service only runs a root-owned binary
+sudo /usr/local/bin/kage guard on     # installs a systemd service that runs as you, not as root
 kage guard status
 kage log               # what was done from Telegram
 sudo kage guard off

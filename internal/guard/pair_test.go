@@ -45,3 +45,15 @@ func TestCodesAndKeys(t *testing.T) {
 		t.Fatalf("%q %v", key, err)
 	}
 }
+
+func TestPairStopsAfterTooManyWrongCodes(t *testing.T) {
+	bot := &fakeBot{updates: make(chan []telegram.Update, 1)}
+	var ups []telegram.Update
+	for i := 0; i < maxWrongCodes; i++ {
+		ups = append(ups, msg(int64(i+1), 900, 900, "/start 11111"+string(rune('0'+i))))
+	}
+	bot.updates <- ups
+	if _, err := WaitForPair(context.Background(), bot, "123456", time.Second); !errors.Is(err, ErrTooManyCodes) {
+		t.Fatalf("got %v", err)
+	}
+}

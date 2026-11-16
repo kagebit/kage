@@ -56,7 +56,9 @@ func (c *Client) Inspect(ctx context.Context, id string) (model.Service, error) 
 	if err != nil {
 		return model.Service{}, err
 	}
-	return toService(res.Container), nil
+	svc := toService(res.Container)
+	c.distrustImageLabels(ctx, res.Container.Image, &svc)
+	return svc, nil
 }
 
 // Stop is the only call in kage that changes a container; only internal/actions uses it.

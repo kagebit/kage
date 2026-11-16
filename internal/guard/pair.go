@@ -22,12 +22,18 @@ func PairCode() (string, error) {
 
 var ErrPairTimeout = errors.New("no /start message with the code arrived in time")
 
+// ErrTooManyCodes stops pairing when someone keeps guessing codes.
+var ErrTooManyCodes = errors.New("too many wrong codes were sent to the bot; pairing stopped, run it again")
+
+const maxWrongCodes = 5
+
 // WaitForPair long-polls until a private chat sends "/start <code>" and returns its ID.
 // Messages from anyone else, or with another code, are skipped.
 func WaitForPair(ctx context.Context, bot Bot, code string, within time.Duration) (int64, error) {
 	ctx, cancel := context.WithTimeout(ctx, within)
 	defer cancel()
 	var offset int64
+	wrong := 0
 	for {
 		ups, err := bot.GetUpdates(ctx, offset, 25*time.Second)
 		if ctx.Err() != nil {
@@ -42,8 +48,14 @@ func WaitForPair(ctx context.Context, bot Bot, code string, within time.Duration
 			if m == nil || m.From == nil || m.Chat.ID != m.From.ID { // private chats only: chat ID = user ID
 				continue
 			}
-			if strings.TrimSpace(m.Text) == "/start "+code {
+			text := strings.TrimSpace(m.Text)
+			if text == "/start "+code {
 				return m.Chat.ID, nil
+			}
+			if strings.HasPrefix(text, "/start ") {
+				if wrong++; wrong >= maxWrongCodes {
+					return 0, ErrTooManyCodes
+				}
 			}
 		}
 	}

@@ -94,8 +94,22 @@ Implementado: guardián (`kage guard run`), Telegram con botones, allowlist, log
 | Inyección en la unidad systemd | Un usuario o ruta con saltos de línea añade directivas (`ExecStartPre=`) | `service.Unit` rechaza saltos de línea, espacios, comillas, `%`, `$`, `;` y rutas relativas | `TestUnitRefusesValuesThatCouldInjectDirectives` |
 | Inundación de avisos | Una ráfaga de arranques llena el móvil | Un aviso por contenedor, regla y puerto por arranque; máximo 20 por minuto; lo que se salta se reintenta en el siguiente arranque o reconexión | `TestABurstOfStartsIsRateLimited`, duplicados en `TestAStartWithAnOpenDoorSendsOneAlertWithButtons` |
 
+### Hallazgos de la auditoría de seguridad de v0.2, ya corregidos
+| Hallazgo | Corrección | Test |
+|---|---|---|
+| `guard on` hacía `mkdir` y `chown` como root en rutas del HOME: con `~/.config` como symlink a `/etc`, el usuario se quedaba `/etc` | Las carpetas se crean **como el usuario** (`runuser -u <user> -- mkdir -p -m 700`); root no hace `chown` de nada | `TestOnInstallsEnablesAndStarts` (sin `chown`) |
+| El servicio ejecutaba un binario que el usuario podía reescribir (`~/go/bin/kage`) con el grupo docker | `guard on` exige que el binario y todas sus carpetas sean de root y no escribibles por grupo u otros; si no, dice cómo instalarlo con `install -o root` | `TestOnRefusesABinaryTheUserCanRewrite` |
+| La allowlist se podía suplantar con etiquetas `com.docker.compose.*` traídas por la imagen | Si la imagen trae etiquetas de compose, el contenedor se trata como `docker run`; además el compose debe existir, leerse y definir ese servicio con ese puerto | `TestComposeLabelsThatComeFromTheImageAreNotTrusted`, `TestLiveAllowNeedsTheFileToDefineThatServiceAndPort` |
+| Un nombre o una ruta enormes en etiquetas hacían que ningún aviso se pudiera enviar | Cada campo de etiquetas se recorta a 200 caracteres en el mensaje | revisión de código (`clip`) |
+| Un carácter de control en la ruta dejaba `config.toml` inválido al pulsar «Es intencionado» | `validAllow` rechaza caracteres de control y UTF-8 inválido | `TestAllowEntriesWithControlCharactersAreRefused` |
+| El puerto de una entrada casaba también con el puerto del contenedor | Solo el puerto del host | `TestAnAllowEntryPortIsTheHostPort` |
+| `secrets` se comprobaba con `Stat` y luego se leía (TOCTOU), sin mirar el dueño | Se abre, se comprueba el descriptor abierto (permisos, archivo regular, dueño) y se lee como mucho 64 KiB | `TestSecretsRefuseALooseFile` |
+| Emparejado sin límite de códigos erróneos | Se para tras 5 intentos | `TestPairStopsAfterTooManyWrongCodes` |
+| Unidad: faltaban filtros | `SystemCallFilter=@system-service`, `ProtectProc=invisible`, `ProcSubset=pid`; tabuladores y retornos de carro rechazados en los valores | `TestUnitIsHardenedAndRunsAsTheUser`, `TestUnitRefusesTabsAndCarriageReturns` |
+
 ### Riesgos aceptados en v0.2
 - El acceso al socket de Docker se da por el grupo `docker`, que **equivale a root**. La unidad limita al proceso (`NoNewPrivileges`, `ProtectSystem=strict`, `CapabilityBoundingSet=CAP_NET_ADMIN`, sin capacidades ambientales), no lo que el socket permite.
-- `CAP_NET_ADMIN` queda en el conjunto límite pero no se concede (`AmbientCapabilities=` vacío): v0.2 no toca iptables. Se activa y se prueba en v0.3.
+- `CAP_NET_ADMIN` queda en el conjunto límite pero no se concede (`AmbientCapabilities=` vacío): v0.2 no toca iptables. La auditoría señala que vaciarlo sería el mínimo privilegio; se mantiene porque la spec lo pide para v0.3, donde se activará y se probará.
+- Un proceso del mismo usuario puede leer `secrets` y, según `ptrace_scope`, inspeccionar el guardián. Es el modelo de amenazas del usuario, no de kage.
 - Los mensajes van en texto plano (sin `parse_mode`), así que nombres de servicio o imagen no pueden inyectar formato. Telegram no cifra de extremo a extremo los chats con bots: el aviso revela host, servicio y puerto a Telegram.
 - Sin verificar contra Docker ni Telegram reales: lo cubre `docs/manual-test-telegram.md`, que hace kagebit.

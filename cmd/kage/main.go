@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
@@ -83,6 +84,7 @@ func main() {
 				Remove:    os.Remove,
 				MkdirAll:  func(p string) error { return os.MkdirAll(p, 0o700) },
 				Euid:      os.Geteuid(),
+				Owner:     ownerOf,
 			},
 			lookupHome: func(name string) (string, error) {
 				u, err := user.Lookup(name)
@@ -253,4 +255,17 @@ func newRoot(d deps) *cobra.Command {
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)
 	addGuardCommands(root, d, lang)
 	return root
+}
+
+// ownerOf reports a path's owner and mode without following a symlink.
+func ownerOf(path string) (int, fs.FileMode, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return 0, 0, err
+	}
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return 0, 0, errors.New("cannot read the owner of " + path)
+	}
+	return int(st.Uid), info.Mode().Perm(), nil
 }

@@ -53,6 +53,12 @@ func (r *recorder) sd(euid int) Systemd {
 	r.written = map[string]string{}
 	return Systemd{
 		Euid: euid,
+		Owner: func(p string) (int, fs.FileMode, error) {
+			if strings.HasPrefix(p, "/home/") {
+				return 1000, 0o755, nil
+			}
+			return 0, 0o755, nil
+		},
 		Run: func(name string, args ...string) ([]byte, error) {
 			cmd := name + " " + strings.Join(args, " ")
 			r.runs = append(r.runs, cmd)
@@ -78,8 +84,13 @@ func TestOnInstallsEnablesAndStarts(t *testing.T) {
 	if !strings.Contains(r.written[UnitPath], "User=alice") {
 		t.Fatal("unit not written")
 	}
-	want := []string{"chown alice: /home/alice/.config", "chown alice: /home/alice/.config/kage", "chown alice: /home/alice/.local",
-		"chown alice: /home/alice/.local/state", "chown alice: /home/alice/.local/state/kage", "systemctl daemon-reload", "systemctl enable --now " + Name}
+	want := []string{"runuser -u alice -- mkdir -p -m 700 /home/alice/.config/kage", "runuser -u alice -- mkdir -p -m 700 /home/alice/.local/state/kage",
+		"systemctl daemon-reload", "systemctl enable --now " + Name}
+	for _, r := range r.runs {
+		if strings.HasPrefix(r, "chown") {
+			t.Fatal("root must not chown paths under the user's home")
+		}
+	}
 	if strings.Join(r.runs, "|") != strings.Join(want, "|") {
 		t.Fatalf("runs %v", r.runs)
 	}
@@ -123,5 +134,29 @@ func TestStatus(t *testing.T) {
 	r := &recorder{}
 	if got := r.sd(1000).Status(); got != "active" {
 		t.Fatal(got)
+	}
+}
+
+func TestOnRefusesABinaryTheUserCanRewrite(t *testing.T) {
+	r := &recorder{}
+	err := r.sd(0).On("alice", "/home/alice", "/home/alice/go/bin/kage")
+	if err == nil || !strings.Contains(err.Error(), "sudo install") {
+		t.Fatalf("got %v", err)
+	}
+	if len(r.written) != 0 || len(r.runs) != 0 {
+		t.Fatal("nothing should run before the binary is checked")
+	}
+	sd := r.sd(0)
+	sd.Owner = func(string) (int, fs.FileMode, error) { return 0, 0o777, nil } // world-writable
+	if err := sd.On("alice", "/home/alice", "/usr/local/bin/kage"); err == nil {
+		t.Fatal("a world-writable binary or directory must be refused")
+	}
+}
+
+func TestUnitRefusesTabsAndCarriageReturns(t *testing.T) {
+	for _, bad := range []string{"no\tx", "no\rx"} {
+		if _, err := Unit(bad, "/home/alice", "/usr/bin/kage"); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
 	}
 }

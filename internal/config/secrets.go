@@ -3,11 +3,13 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/BurntSushi/toml"
 
@@ -48,15 +50,25 @@ func StateDir(getenv func(string) string) string {
 func LoadSecrets(path string, getenv func(string) string) (Secrets, error) {
 	var s Secrets
 	if path != "" {
-		info, err := os.Stat(path)
+		f, err := os.Open(path)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 		case err != nil:
 			return s, err
-		case info.Mode().Perm()&0o077 != 0:
-			return s, fmt.Errorf("%s can be read by other users; run: chmod 600 %s", path, path)
 		default:
-			if _, err := toml.DecodeFile(path, &s); err != nil {
+			defer func() { _ = f.Close() }()
+			// Checked on the open file, so it cannot be swapped between the check and the read.
+			info, err := f.Stat()
+			if err != nil {
+				return s, err
+			}
+			if info.Mode().Perm()&0o077 != 0 || !info.Mode().IsRegular() {
+				return s, fmt.Errorf("%s can be read by other users; run: chmod 600 %s", path, path)
+			}
+			if !ownedByMe(info) {
+				return s, fmt.Errorf("%s belongs to another user; delete it and run kage pair telegram again", path)
+			}
+			if _, err := toml.NewDecoder(io.LimitReader(f, 64<<10)).Decode(&s); err != nil {
 				return Secrets{}, fmt.Errorf("%s: the file is not valid TOML", path) // no detail: it could quote the token
 			}
 		}
@@ -191,4 +203,9 @@ func writeMode(path string, data []byte, mode fs.FileMode, changed func() bool) 
 		return errChanged
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+func ownedByMe(info fs.FileInfo) bool {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	return !ok || int(st.Uid) == os.Getuid()
 }

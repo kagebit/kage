@@ -13,6 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 - **Breaking:** allowlist entries need `compose`, the absolute path of the compose file. v0.1 entries are refused with a message that says how to fix them.
 ### Security
+- `guard on` creates directories as the user (never `mkdir`/`chown` as root under HOME) and refuses a binary that anyone but root can rewrite.
+- Compose labels inherited from the image are not trusted, and a compose file must define the service and port before an allowlist entry applies.
+- Alert fields from labels are clipped; allow entries with control characters are refused; secrets are checked on the open file, owner included; pairing stops after 5 wrong codes; more systemd sandboxing.
 - Fixed the v0.1 audit finding: an allowlist entry no longer covers a service of the same name in another project or a plain `docker run` container.
 - THREAT_MODEL: vectors for the bot token, forwarded buttons and replay, with the tests that cover them.
 

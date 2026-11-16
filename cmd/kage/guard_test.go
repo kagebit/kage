@@ -217,6 +217,7 @@ func TestGuardOnOffStatus(t *testing.T) {
 			return []byte("active"), nil
 		},
 		WriteFile: func(string, []byte) error { return nil },
+		Owner:     func(string) (int, fs.FileMode, error) { return 0, 0o755, nil },
 		Remove:    func(string) error { return nil },
 		MkdirAll:  func(string) error { return nil },
 	}

@@ -307,6 +307,7 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 			case <-time.After(dur):
 			}
 		},
-		Settle: 2 * time.Second,
+		Settle:   2 * time.Second,
+		ReadFile: d.readFile,
 	}, nil
 }
