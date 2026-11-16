@@ -17,7 +17,7 @@ func TestUnitIsHardenedAndRunsAsTheUser(t *testing.T) {
 		"NoNewPrivileges=yes", "ProtectSystem=strict", "CapabilityBoundingSet=CAP_NET_ADMIN",
 		"ReadWritePaths=/home/alice/.config/kage /home/alice/.local/state/kage -/run/xtables.lock", "ProtectHome=read-only",
 		"AmbientCapabilities=CAP_NET_ADMIN",
-		"RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6", "UMask=0077",
+		"RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK", "Environment=KAGE_SERVICE=1", "UMask=0077",
 	} {
 		if !strings.Contains(u, want+"\n") {
 			t.Errorf("unit misses %q", want)

@@ -41,6 +41,7 @@ Wants=network-online.target
 Type=simple
 User=` + user + `
 SupplementaryGroups=docker
+Environment=KAGE_SERVICE=1
 ExecStart=` + exe + ` guard run
 Restart=on-failure
 RestartSec=10
@@ -63,7 +64,7 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes

@@ -100,3 +100,26 @@ func TestDiffShowsEachChangedLine(t *testing.T) {
 		t.Fatalf("diff:\n%s", d)
 	}
 }
+
+func TestBindLoopbackHandlesTheAwkwardCases(t *testing.T) {
+	for name, tc := range map[string]struct{ in, want string }{
+		"multibyte before the column": {"services:\n  db: {ports: [\"ñ\", \"3306:3306\"]}\n", "services:\n  db: {ports: [\"ñ\", \"127.0.0.1:3306:3306\"]}\n"},
+		"explicit 0.0.0.0":            {"services:\n  db:\n    ports:\n      - 0.0.0.0:3306:3306\n", "services:\n  db:\n    ports:\n      - 127.0.0.1:3306:3306\n"},
+		"CRLF long syntax":            {"services:\r\n  db:\r\n    ports:\r\n      - published: 3306\r\n        target: 3306\r\n", "services:\r\n  db:\r\n    ports:\r\n      - published: 3306\r\n        host_ip: 127.0.0.1\r\n        target: 3306\r\n"},
+	} {
+		out, _, err := BindLoopback([]byte(tc.in), map[string][]uint16{"db": {3306}})
+		if err != nil || string(out) != tc.want {
+			t.Errorf("%s: %v\ngot  %q\nwant %q", name, err, out, tc.want)
+		}
+	}
+	for name, in := range map[string]string{
+		"flow mapping":  "services:\n  db:\n    ports: [{published: 3306, target: 3306}]\n",
+		"tagged scalar": "services:\n  db:\n    ports:\n      - !!str 3306:3306\n",
+		"folded scalar": "services:\n  db:\n    ports:\n      - >-\n        3306:3306\n",
+	} {
+		out, changes, err := BindLoopback([]byte(in), map[string][]uint16{"db": {3306}})
+		if err != nil || len(changes) != 0 || string(out) != in {
+			t.Errorf("%s: should be left for the user: %v %v\n%s", name, err, changes, out)
+		}
+	}
+}

@@ -29,8 +29,8 @@ func (d *doorsSpy) OpenDoor(_ context.Context, id string) error {
 
 type composeSpy struct{ ups []string }
 
-func (c *composeSpy) Up(_ context.Context, file, service string) error {
-	c.ups = append(c.ups, file+" "+service)
+func (c *composeSpy) Up(_ context.Context, t ComposeTarget) error {
+	c.ups = append(c.ups, t.Files[0]+" "+t.Service)
 	return nil
 }
 

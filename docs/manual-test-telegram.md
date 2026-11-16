@@ -137,7 +137,7 @@ kage undo && cat compose.yml     # vuelve al original
 Edita el archivo después de un `fix` y ejecuta `kage undo`: debe **negarse** y decir dónde está la copia.
 
 ## D2. Arreglar de raíz desde Telegram (local o desechable, con Docker)
-Con `kage guard run` en marcha y el compose de D1 levantado (`docker compose up -d`):
+Este botón solo aparece cuando el guardián corre en una terminal (`kage guard run`): el servicio tiene el home en solo lectura y ahí se usa `kage fix`. Con `kage guard run` en marcha y el compose de D1 levantado (`docker compose up -d`):
 1. En el aviso, pulsa **🛠 Fix at the root**. Debe llegar un mensaje nuevo con el diff y un botón **✍ Write the fix**. El archivo **no** debe haber cambiado todavía.
 2. Pulsa **✍ Write the fix**: el archivo cambia, hay copia, y `docker ps` muestra `127.0.0.1:3306->3306`.
 3. `kage undo` restaura el archivo (el contenedor sigue con lo último que se levantó: vuelve a hacer `docker compose up -d` si quieres).
@@ -150,10 +150,12 @@ Con `kage guard run` en marcha y el compose de D1 levantado (`docker compose up 
    ```
 2. Instala como root y activa el servicio: `sudo install -o root -g root -m 0755 kage /usr/local/bin/kage && sudo /usr/local/bin/kage guard on`.
 3. Desde **otra máquina fuera de esas redes**, comprueba que llegas: `nc -zv <ip> 3306`.
-4. Pulsa **🔒 Close door** en el aviso. `sudo iptables -S DOCKER-USER` debe mostrar reglas con `kage:<id>` (los RETURN de tus redes encima del DROP).
+4. Pulsa **🔒 Close door** en el aviso. `sudo iptables -S DOCKER-USER` debe mostrar reglas con `"kage:<id>"` (los RETURN de tus redes encima del DROP, todas con `--ctstate DNAT`) y la última de Docker, `-j RETURN`, intacta.
 5. Desde fuera: `nc -zv <ip> 3306` ahora **falla**. Desde tu LAN o Tailscale: **funciona**.
 6. Antes de nada más: `sudo systemd-analyze security kage-guard` y anota la nota; `sudo capsh --caps=cap_net_admin+eip --user=$USER -- -c 'iptables -S DOCKER-USER'` para confirmar que basta esa capacidad (THREAT_MODEL).
 7. `sudo kage undo` reabre la puerta; `iptables -S DOCKER-USER` vuelve a como estaba.
-8. Rollback: con la puerta cerrada, `sudo systemctl kill -s KILL kage-guard` en medio de otro cierre es difícil de cronometrar; basta con comprobar que tras `sudo systemctl restart kage-guard` las reglas siguen coherentes.
+8. Comprueba que el contenedor sigue pudiendo salir a Internet (`docker exec <c> wget -qO- https://example.com`) con la puerta cerrada.
+9. Reinicia el servicio (`sudo systemctl restart kage-guard`) y comprueba que las reglas siguen igual: el arranque solo limpia cierres que quedaron a medias.
+10. Si tu sistema usa iptables-legacy (`iptables -V` dice `legacy`), anota si el cierre falla por falta de `CAP_NET_RAW`.
 
 Si todo va bien, la etiqueta `v0.3.0` la pones tú: `git -C ~/src/kage tag -a v0.3.0 -m "kage 0.3.0"`.

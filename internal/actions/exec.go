@@ -28,9 +28,17 @@ type Doors interface {
 	OpenDoor(ctx context.Context, id string) error
 }
 
-// Composer recreates one service of a compose file after a fix.
+// ComposeTarget is one service of a compose project, named the way compose started it.
+type ComposeTarget struct {
+	Files   []string // every -f, in order (the first is the one kage fixes)
+	Project string   // -p
+	WorkDir string   // --project-directory
+	Service string
+}
+
+// Composer recreates one service of a compose project after a fix.
 type Composer interface {
-	Up(ctx context.Context, composeFile, service string) error
+	Up(ctx context.Context, t ComposeTarget) error
 }
 
 // Executor runs an action from the closed menu and logs it, whatever the outcome.
@@ -86,7 +94,11 @@ func (e *Executor) Do(ctx context.Context, p Pending) (string, error) {
 			if len(res.Changes) == 0 {
 				err = errors.New("the compose file has no port line kage can rewrite")
 			} else if e.Compose != nil {
-				err = e.Compose.Up(ctx, p.ComposeFile, p.Service)
+				files := p.Files
+				if len(files) == 0 {
+					files = []string{p.ComposeFile}
+				}
+				err = e.Compose.Up(ctx, ComposeTarget{Files: files, Project: p.Project, WorkDir: p.WorkDir, Service: p.Service})
 			}
 		}
 		if err == nil {

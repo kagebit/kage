@@ -54,6 +54,9 @@ type Pending struct {
 	Group       string    `json:"group,omitempty"` // the buttons of one alert: using one uses all
 	ContainerID string    `json:"container_id"`
 	ComposeFile string    `json:"compose_file,omitempty"`
+	Project     string    `json:"project,omitempty"`
+	WorkDir     string    `json:"work_dir,omitempty"`
+	Files       []string  `json:"files,omitempty"`
 	Service     string    `json:"service"`
 	RuleID      string    `json:"rule"`
 	Port        uint16    `json:"port,omitempty"`

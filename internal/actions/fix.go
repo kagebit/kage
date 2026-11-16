@@ -67,15 +67,15 @@ func FixFile(path string, ports map[string][]uint16, actor string, log *Log, now
 	if err != nil || len(changes) == 0 {
 		return FixResult{Changes: changes}, err
 	}
+	id, err := newID() // before writing: a fix that cannot be logged is not made
+	if err != nil {
+		return FixResult{}, err
+	}
 	backup := fmt.Sprintf("%s.kage-%s.bak", path, now().UTC().Format("20060102T150405Z"))
 	if err := writeNew(backup, data, info.Mode().Perm()); err != nil {
 		return FixResult{}, fmt.Errorf("backup: %w", err)
 	}
 	if err := replace(path, out, info.Mode().Perm()); err != nil {
-		return FixResult{}, err
-	}
-	id, err := newID()
-	if err != nil {
 		return FixResult{}, err
 	}
 	sum := sha256.Sum256(out)
@@ -158,9 +158,15 @@ func newID() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-// writeNew creates a file that must not exist yet.
+// writeNew creates a file that must not exist yet, inside its directory opened as an
+// os.Root, so nothing (a symlink, a swapped parent) can send it elsewhere.
 func writeNew(path string, data []byte, mode os.FileMode) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	f, err := root.OpenFile(filepath.Base(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	if err != nil {
 		return err
 	}
@@ -171,23 +177,34 @@ func writeNew(path string, data []byte, mode os.FileMode) error {
 	return f.Close()
 }
 
-// replace writes a file atomically with the given mode, in the same directory.
+// replace writes a file atomically with the given mode, through an os.Root of its
+// directory, so the temp file and the rename stay in that directory.
 func replace(path string, data []byte, mode os.FileMode) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	root, err := os.OpenRoot(filepath.Dir(path))
 	if err != nil {
 		return err
 	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
-	if err := tmp.Chmod(mode); err != nil {
+	defer func() { _ = root.Close() }()
+	suffix, err := newID()
+	if err != nil {
+		return err
+	}
+	tmpName := "." + filepath.Base(path) + "." + suffix
+	tmp, err := root.OpenFile(tmpName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Remove(tmpName) }()
+	if _, err := tmp.Write(data); err != nil {
 		_ = tmp.Close()
 		return err
 	}
-	if _, err := tmp.Write(data); err != nil {
+	if err := tmp.Chmod(mode); err != nil {
 		_ = tmp.Close()
 		return err
 	}
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	return root.Rename(tmpName, filepath.Base(path))
 }

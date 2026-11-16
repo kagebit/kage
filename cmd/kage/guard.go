@@ -33,15 +33,16 @@ type guardDocker interface {
 
 // guardDeps are the parts of the outside world only the v0.2 commands touch.
 type guardDeps struct {
-	readSecret  func(prompt string) (string, error) // hidden terminal input
-	bot         func(token string) *telegram.Client
-	docker      func() (guardDocker, func(), error)
-	systemd     service.Systemd
-	lookupHome  func(user string) (string, error)
-	executable  func() (string, error)
-	errOut      io.Writer
-	pairTimeout time.Duration
-	canFirewall func() bool // iptables present and allowed to change it
+	readSecret   func(prompt string) (string, error) // hidden terminal input
+	bot          func(token string) *telegram.Client
+	docker       func() (guardDocker, func(), error)
+	systemd      service.Systemd
+	lookupHome   func(user string) (string, error)
+	executable   func() (string, error)
+	errOut       io.Writer
+	pairTimeout  time.Duration
+	canFirewall  func() bool // iptables present and allowed to change it
+	underService func() bool // running as the systemd unit
 }
 
 func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) string) {
@@ -310,7 +311,7 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 		},
 		Tokens: &actions.Tokens{Key: key, Now: time.Now, Store: pending},
 		Exec: &actions.Executor{Docker: gd, Snooze: snooze, Now: time.Now, Log: &actions.Log{Path: filepath.Join(state, "actions.log")},
-			Doors: doors, AllowNets: nets, Compose: composeCLI{},
+			Doors: doors, AllowNets: nets, Compose: composerUnlessService(d),
 			Allow: func(a model.AllowEntry) error { return config.AppendAllow(cfgPath, a) }},
 		ChatID: cfg.Telegram.ChatID,
 		Host:   host,
@@ -338,13 +339,36 @@ func firewallDoors(d deps, state string) actions.Doors {
 	return &firewall.DockerUser{Run: firewall.ExecRunner, StateDir: filepath.Join(state, "firewall")}
 }
 
-// composeCLI recreates one service with the docker compose plugin, without a shell.
+// composeCLI recreates one service with the docker compose plugin, without a shell, with
+// the project name, directory and every file compose used, so it touches that project
+// and no other.
 type composeCLI struct{}
 
-func (composeCLI) Up(ctx context.Context, file, service string) error {
-	out, err := exec.CommandContext(ctx, "docker", "compose", "-f", file, "up", "-d", "--", service).CombinedOutput()
+func (composeCLI) Up(ctx context.Context, t actions.ComposeTarget) error {
+	var args []string
+	if t.Project != "" {
+		args = append(args, "-p", t.Project)
+	}
+	if t.WorkDir != "" {
+		args = append(args, "--project-directory", t.WorkDir)
+	}
+	for _, f := range t.Files {
+		args = append(args, "-f", f)
+	}
+	args = append(append([]string{"compose"}, args...), "up", "-d", "--", t.Service)
+	out, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("docker compose up: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// composerUnlessService offers "Fix at the root" only when the guard runs in a terminal:
+// under the systemd unit the home directory is read-only (ProtectHome), so a fix from
+// Telegram could not write the compose file. kage fix in a terminal does it there.
+func composerUnlessService(d deps) actions.Composer {
+	if d.guard.underService != nil && d.guard.underService() {
+		return nil
+	}
+	return composeCLI{}
 }

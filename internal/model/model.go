@@ -55,6 +55,10 @@ type Service struct {
 	HasHealthcheck bool
 	RestartPolicy  string
 	ComposeFile    string
+	// From the compose labels, to recreate a service exactly as compose started it.
+	ComposeProject string
+	ComposeWorkDir string
+	ComposeFiles   []string
 	Unparsed       []string // port entries kage could not read (variables); shown, never guessed
 	ContainerID    string
 }

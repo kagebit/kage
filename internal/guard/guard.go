@@ -241,14 +241,17 @@ func (g *Guard) alert(ctx context.Context, svc model.Service, f model.Finding) e
 	if err != nil {
 		return err
 	}
-	base := actions.Pending{Group: group, ContainerID: svc.ContainerID, ComposeFile: svc.ComposeFile, Service: svc.Name, RuleID: f.RuleID, Port: f.Port.HostPort, Proto: f.Port.Proto}
+	base := actions.Pending{Group: group, ContainerID: svc.ContainerID, ComposeFile: svc.ComposeFile, Service: svc.Name, RuleID: f.RuleID, Port: f.Port.HostPort, Proto: f.Port.Proto,
+		Project: svc.ComposeProject, WorkDir: svc.ComposeWorkDir, Files: svc.ComposeFiles}
 	// First row: act now. Second row: decide it is fine, or later.
 	rows := [][]actions.Kind{{actions.KindStop}, {actions.KindSnooze}}
 	if g.Exec.Doors != nil {
 		rows[0] = append(rows[0], actions.KindClose)
 	}
 	if svc.ComposeFile != "" { // nothing stable to fix or allowlist for a plain docker run
-		rows[0] = append(rows[0], actions.KindFix)
+		if g.Exec.Compose != nil {
+			rows[0] = append(rows[0], actions.KindFix)
+		}
 		rows[1] = append([]actions.Kind{actions.KindAllow}, rows[1]...)
 	}
 	keyboard, err := g.buttons(base, rows)
@@ -396,7 +399,7 @@ var texts = map[string]strs{
 		button: map[actions.Kind]string{actions.KindStop: "🛑 Stop", actions.KindAllow: "✅ It's intended", actions.KindSnooze: "⏰ Tomorrow",
 			actions.KindClose: "🔒 Close door", actions.KindFix: "🛠 Fix at the root", actions.KindFixOK: "✍ Write the fix"},
 		done: map[actions.Kind]string{actions.KindStop: "Stopped.", actions.KindAllow: "Added to the allowlist. kage will not warn about it again.", actions.KindSnooze: "Snoozed until tomorrow.",
-			actions.KindClose: "Door closed: only localhost and your allowed networks reach it. Undo with sudo kage undo.",
+			actions.KindClose: "Door closed for IPv4: only this machine and your allowed networks reach it (IPv6 is not changed). Undo with sudo kage undo.",
 			actions.KindFixOK: "Fixed: the port is bound to 127.0.0.1, a backup is next to the file and the service was recreated. Undo with kage undo."},
 		noFix:     "the compose file has no port line kage can rewrite",
 		fixAsk:    "This is the change to the compose file:",
@@ -415,7 +418,7 @@ var texts = map[string]strs{
 		button: map[actions.Kind]string{actions.KindStop: "🛑 Apagar", actions.KindAllow: "✅ Es intencionado", actions.KindSnooze: "⏰ Mañana",
 			actions.KindClose: "🔒 Cerrar puerta", actions.KindFix: "🛠 Arreglar de raíz", actions.KindFixOK: "✍ Escribir el arreglo"},
 		done: map[actions.Kind]string{actions.KindStop: "Apagado.", actions.KindAllow: "Añadido a la allowlist. kage no volverá a avisar de esto.", actions.KindSnooze: "Pospuesto hasta mañana.",
-			actions.KindClose: "Puerta cerrada: solo llegan localhost y tus redes permitidas. Deshazlo con sudo kage undo.",
+			actions.KindClose: "Puerta cerrada en IPv4: solo llegan esta máquina y tus redes permitidas (IPv6 no se toca). Deshazlo con sudo kage undo.",
 			actions.KindFixOK: "Arreglado: el puerto está atado a 127.0.0.1, hay una copia junto al archivo y el servicio se ha recreado. Deshazlo con kage undo."},
 		noFix:     "el compose no tiene una línea de puerto que kage sepa reescribir",
 		fixAsk:    "Este es el cambio en el compose:",

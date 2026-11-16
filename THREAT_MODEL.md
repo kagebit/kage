@@ -127,3 +127,21 @@ Implementado: guardián (`kage guard run`), Telegram con botones, allowlist, log
 ### Riesgos aceptados y pendientes de v0.3
 - **`CAP_NET_ADMIN` ambiental:** el servicio ya puede cambiar el firewall. El binario solo puede ser de root (v0.2) y las órdenes están en un menú cerrado, pero es más poder que en v0.2.
 - **Sin verificar en un sistema real:** que `iptables` funcione con solo `CAP_NET_ADMIN` (prueba `capsh`), el orden real de `iptables -S`, el backend nftables de Docker e IPv6 (`ip6tables` no se toca). Se prueba en una máquina desechable, nunca en el equipo de kagebit.
+
+### Revisión y auditoría de v0.3 (2026-11-16), aplicadas
+| Hallazgo | Corrección |
+|---|---|
+| `iptables -S` entrecomilla `kage:<id>`, así que releer la salida nunca casaba | kage ya no lee la salida: guarda en disco la spec exacta de cada regla y usa `-C` para verificar y `-D` con esa spec para borrar |
+| El rollback restauraba la tabla entera (`iptables-restore`) y podía deshacer cambios de Docker o, tras un reinicio, reponer DNAT viejos | Nunca se restaura ni se vacía la tabla: el rollback y `Recover` borran solo las reglas propias que llegaron a insertarse |
+| Bajo la unidad no funcionaban iptables-nft (sin `AF_NETLINK`) ni el arreglo (home en solo lectura) | `AF_NETLINK` permitido; «Arreglar de raíz» solo se ofrece cuando el guardián corre en una terminal (`KAGE_SERVICE` lo marca la unidad); en el servicio se usa `kage fix` |
+| `compose up` sin proyecto ni overrides podía crear otro proyecto con volúmenes vacíos | Se pasan `-p`, `--project-directory` y todos los `-f` de las etiquetas |
+| El parcheador escribía YAML roto en casos raros (columnas en runas, mappings flow, tags, plegados) | Columnas convertidas a bytes; flow, tags y escalares de bloque se dejan al usuario; el resultado se vuelve a parsear y se comprueba que no queda ningún puerto pedido abierto; CRLF respetado; `0.0.0.0:` explícito se reescribe |
+| La regla también cortaba la salida de los contenedores hacia ese puerto | `--ctstate DNAT` en todas las reglas |
+| IPv6 seguía abierto con un mensaje engañoso | El mensaje dice «cerrada en IPv4 (IPv6 no se toca)» |
+| `sudo kage undo` leía el log de root | Usa el de `SUDO_USER` |
+| Carpeta padre cambiada por un symlink entre la lectura y la escritura | Copia y reemplazo dentro de un `os.Root` de la carpeta |
+| `canFirewall` por variable de entorno | Lee `CapEff` de `/proc/self/status` (bit 12, `CAP_NET_ADMIN`) |
+| Sin `-w`, iptables fallaba si Docker tenía el lock | Todas las llamadas con `-w` |
+| El id del log se generaba después de escribir | Se genera antes: un arreglo que no se puede registrar no se hace |
+
+Pendiente y aceptado: iptables-legacy necesitaría `CAP_NET_RAW` (Debian 13 usa iptables-nft por defecto); IPv6; anchors (`ports: *p`) no se reescriben. Todo se confirma en la prueba de la máquina desechable.

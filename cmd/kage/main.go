@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -108,9 +109,9 @@ func main() {
 				if _, err := exec.LookPath("iptables"); err != nil {
 					return false
 				}
-				// root, or the systemd service, which gets CAP_NET_ADMIN as an ambient capability
-				return os.Geteuid() == 0 || os.Getenv("INVOCATION_ID") != ""
+				return hasNetAdmin()
 			},
+			underService: func() bool { return os.Getenv("KAGE_SERVICE") == "1" },
 		},
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -278,4 +279,19 @@ func ownerOf(path string) (int, fs.FileMode, error) {
 		return 0, 0, errors.New("cannot read the owner of " + path)
 	}
 	return int(st.Uid), info.Mode().Perm(), nil
+}
+
+// hasNetAdmin reads the effective capabilities of this process (CAP_NET_ADMIN is bit 12).
+func hasNetAdmin() bool {
+	data, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(line, "CapEff:"); ok {
+			caps, err := strconv.ParseUint(strings.TrimSpace(v), 16, 64)
+			return err == nil && caps&(1<<12) != 0
+		}
+	}
+	return false
 }

@@ -74,6 +74,11 @@ func toService(in container.InspectResponse) model.Service {
 			svc.Name = name
 		}
 		svc.ComposeFile, _, _ = strings.Cut(cfg.Labels["com.docker.compose.project.config_files"], ",")
+		if svc.ComposeFile != "" {
+			svc.ComposeFiles = strings.Split(cfg.Labels["com.docker.compose.project.config_files"], ",")
+			svc.ComposeProject = cfg.Labels["com.docker.compose.project"]
+			svc.ComposeWorkDir = cfg.Labels["com.docker.compose.project.working_dir"]
+		}
 		hc := cfg.Healthcheck
 		svc.HasHealthcheck = hc != nil && len(hc.Test) > 0 && hc.Test[0] != "NONE"
 	}
@@ -122,13 +127,17 @@ func (c *Client) distrustImageLabels(ctx context.Context, imageID string, svc *m
 	}
 	res, err := c.api.ImageInspect(ctx, imageID)
 	if err != nil || res.Config == nil {
-		svc.ComposeFile = "" // cannot tell: treat it as a plain docker run
+		forgetCompose(svc) // cannot tell: treat it as a plain docker run
 		return
 	}
 	for k := range res.Config.Labels {
 		if strings.HasPrefix(k, "com.docker.compose.") {
-			svc.ComposeFile = ""
+			forgetCompose(svc)
 			return
 		}
 	}
+}
+
+func forgetCompose(svc *model.Service) {
+	svc.ComposeFile, svc.ComposeProject, svc.ComposeWorkDir, svc.ComposeFiles = "", "", "", nil
 }

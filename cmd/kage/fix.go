@@ -80,11 +80,19 @@ func addFixCommands(root *cobra.Command, d deps) {
 		Short: "Undo the last kage fix",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
+			state := config.StateDir(d.getenv)
+			// With sudo, HOME is root's: use the log of the user who ran sudo.
+			if user := d.getenv("SUDO_USER"); user != "" && user != "root" && d.guard.lookupHome != nil {
+				if home, err := d.guard.lookupHome(user); err == nil {
+					state = filepath.Join(home, ".local", "state", "kage")
+				}
+			}
 			var doors actions.Doors
-			if state := config.StateDir(d.getenv); state != "" {
+			if state != "" {
 				doors = firewallDoors(d, state)
 			}
-			e, err := actions.UndoLastWith(context.Background(), fixLog(d), doors, "cli", time.Now)
+			log := &actions.Log{Path: filepath.Join(state, "actions.log")}
+			e, err := actions.UndoLastWith(context.Background(), log, doors, "cli", time.Now)
 			if errors.Is(err, actions.ErrNothingToUndo) {
 				fmt.Fprintln(d.out, "Nothing to undo.")
 				return nil
@@ -96,7 +104,7 @@ func addFixCommands(root *cobra.Command, d deps) {
 				fmt.Fprintf(d.out, "Reopened the door of %s :%d.\n", e.Service, e.Port)
 				return nil
 			}
-			fmt.Fprintf(d.out, "Restored %s from %s.\n", e.Compose, e.Backup)
+			fmt.Fprintf(d.out, "Restored %s from %s.\nThe running container still has the fix; recreate it with: docker compose -f %s up -d\n", e.Compose, e.Backup, e.Compose)
 			return nil
 		},
 	}

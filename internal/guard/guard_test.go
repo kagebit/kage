@@ -204,8 +204,8 @@ func TestAStartWithAnOpenDoorSendsOneAlertWithButtons(t *testing.T) {
 	if msg.chat != chat || !strings.Contains(msg.text, "db :3306") || !strings.Contains(msg.text, "R1") || !strings.Contains(msg.text, "homelab") {
 		t.Fatalf("alert text:\n%s", msg.text)
 	}
-	if n := countButtons(msg); n != 4 {
-		t.Fatalf("want stop, fix, allow and snooze (no firewall here): %+v", msg.buttons)
+	if n := countButtons(msg); n != 3 {
+		t.Fatalf("want stop, allow and snooze (no firewall, no fix here): %+v", msg.buttons)
 	}
 	for _, row := range msg.buttons {
 		for _, b := range row {
@@ -452,7 +452,10 @@ func (f *fakeDoors) OpenDoor(context.Context, string) error { return nil }
 
 func TestCloseDoorButtonClosesThatPort(t *testing.T) {
 	doors := &fakeDoors{}
-	r := startWith(t, func(g *Guard) { g.Exec.Doors = doors })
+	r := startWith(t, func(g *Guard) {
+		g.Exec.Doors = doors
+		g.Exec.Compose = composerFunc(func(context.Context, actions.ComposeTarget) error { return nil })
+	})
 	r.docker.starts <- exposedDB.ContainerID
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
@@ -479,7 +482,10 @@ func TestFixAsksTwiceAndOnlyTheSecondPressWrites(t *testing.T) {
 	svc.ComposeFile = file
 	var ups []string
 	r := startWith(t, func(g *Guard) {
-		g.Exec.Compose = composerFunc(func(_ context.Context, f, s string) error { ups = append(ups, f+" "+s); return nil })
+		g.Exec.Compose = composerFunc(func(_ context.Context, ct actions.ComposeTarget) error {
+			ups = append(ups, ct.Files[0]+" "+ct.Service)
+			return nil
+		})
 	}, svc)
 	waitFor(t, "an alert", func() bool { s, _, _ := r.bot.snapshot(); return len(s) == 1 })
 	s, _, _ := r.bot.snapshot()
@@ -502,8 +508,6 @@ func TestFixAsksTwiceAndOnlyTheSecondPressWrites(t *testing.T) {
 	}
 }
 
-type composerFunc func(ctx context.Context, file, service string) error
+type composerFunc func(ctx context.Context, t actions.ComposeTarget) error
 
-func (f composerFunc) Up(ctx context.Context, file, service string) error {
-	return f(ctx, file, service)
-}
+func (f composerFunc) Up(ctx context.Context, t actions.ComposeTarget) error { return f(ctx, t) }
