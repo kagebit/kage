@@ -172,7 +172,7 @@ func parseBytes(v any) int64 {
 
 func envVar(key string, value any, present bool) model.EnvVar {
 	s := str(value)
-	return model.EnvVar{Key: key, HasValue: present && s != "", Reference: isReference(s)}
+	return model.EnvVar{Key: key, HasValue: present && s != "", Reference: isReference(s), Switch: isSwitch(s)}
 }
 
 // parseEnv returns the variables it understood and a note for each entry it did not.
@@ -342,4 +342,14 @@ func buildPorts(ip, host, container, proto string) ([]model.Port, error) {
 		out = append(out, model.Port{HostIP: ip, HostPort: uint16(hp), ContainerPort: uint16(cFirst + i), Proto: proto, Exposure: exp})
 	}
 	return out, nil
+}
+
+// isSwitch reports a value that turns something on or off, such as
+// MARIADB_RANDOM_ROOT_PASSWORD: "1". It is a setting, never a secret.
+func isSwitch(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "0", "1", "true", "false", "yes", "no", "on", "off":
+		return true
+	}
+	return false
 }

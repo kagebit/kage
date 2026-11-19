@@ -1,6 +1,7 @@
 package scan
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,5 +93,42 @@ func TestReadRegularRefusesDevicesAndHugeFiles(t *testing.T) {
 	}
 	if data, err := ReadRegular(ok); err != nil || len(data) == 0 {
 		t.Errorf("a normal file must be read: %v", err)
+	}
+}
+
+// A switch such as MARIADB_RANDOM_ROOT_PASSWORD: "1" is not a secret (found in a manual test).
+func TestSwitchValuesAreNotSecrets(t *testing.T) {
+	s := newScanner(t)
+	svcs, err := ParseCompose("c.yml", []byte("services:\n  db:\n    image: x:1\n    environment:\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n      ALLOW_EMPTY_PASSWORD: yes\n      SKIP_TOKEN: \"off\"\n      DB_PASSWORD: hunter2\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	for _, f := range s.Rules.Evaluate(svcs) {
+		if f.RuleID == "R6" {
+			keys = append(keys, f.Vars["key"])
+		}
+	}
+	if len(keys) != 1 || keys[0] != "DB_PASSWORD" {
+		t.Fatalf("R6 keys = %v, want only DB_PASSWORD", keys)
+	}
+}
+
+// Findings from the compose file are merged into the live ones: the order must still be by severity.
+func TestLiveFindingsStaySortedBySeverity(t *testing.T) {
+	s := newScanner(t)
+	path := filepath.Join(t.TempDir(), "docker-compose.yml")
+	if err := os.WriteFile(path, []byte("services:\n  db:\n    image: x:1\n    environment:\n      DB_PASSWORD: hunter2\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.Docker = fakeDocker{services: []model.Service{{Name: "db", Source: model.SourceRuntime, Image: "x:1", ComposeFile: path}}}
+	r, err := s.Live(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < len(r.Findings); i++ {
+		if s.Rules.Severities[r.Findings[i].Severity] > s.Rules.Severities[r.Findings[i-1].Severity] {
+			t.Fatalf("not sorted by severity: %s after %s", r.Findings[i].RuleID, r.Findings[i-1].RuleID)
+		}
 	}
 }

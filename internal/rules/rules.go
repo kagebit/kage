@@ -137,6 +137,12 @@ func (s *Set) Evaluate(services []model.Service) []model.Finding {
 			}
 		}
 	}
+	s.Sort(out)
+	return out
+}
+
+// Sort orders findings by severity, then service, then rule number.
+func (s *Set) Sort(out []model.Finding) {
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]
 		if pa, pb := s.Severities[a.Severity], s.Severities[b.Severity]; pa != pb {
@@ -147,7 +153,6 @@ func (s *Set) Evaluate(services []model.Service) []model.Finding {
 		}
 		return ruleNumber(a.RuleID) < ruleNumber(b.RuleID)
 	})
-	return out
 }
 
 func ruleNumber(id string) int {
@@ -275,7 +280,7 @@ func checkSecret(_ *Set, r Rule, svc model.Service) []model.Finding {
 	var out []model.Finding
 	for _, e := range svc.Env {
 		key := strings.ToUpper(e.Key)
-		if !e.HasValue || e.Reference || !containsAny(key, r.Params.KeyPatterns) || hasAnySuffix(key, r.Params.IgnoreSuffixes) {
+		if !e.HasValue || e.Reference || e.Switch || !containsAny(key, r.Params.KeyPatterns) || hasAnySuffix(key, r.Params.IgnoreSuffixes) {
 			continue
 		}
 		out = append(out, model.Finding{Vars: map[string]string{"key": e.Key}})
