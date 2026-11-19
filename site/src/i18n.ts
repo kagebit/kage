@@ -94,7 +94,7 @@ const en = {
       'Nothing listens on a port. kage only makes outgoing requests to Telegram (long polling).',
       'kage undo reverts the last fix or closed door.',
     ],
-    tested: 'The guard has only been tested with a simulated Docker and a simulated Telegram. The real check is a manual test that is still pending.',
+    tested: 'Alerts, Stop, It\'s intended, Tomorrow and expired or forwarded buttons have passed a manual test with a real bot and real Docker. Close door and Fix at the root have only run in automated tests so far.',
   },
   install: {
     h2: 'Install',
@@ -214,7 +214,7 @@ const es: Shape = {
       'Nada escucha en un puerto. kage solo hace peticiones salientes a Telegram (long polling).',
       'kage undo deshace el último arreglo o puerta cerrada.',
     ],
-    tested: 'El guardián solo se ha probado con un Docker y un Telegram simulados. La prueba real es una prueba manual que sigue pendiente.',
+    tested: 'Los avisos, Apagar, Es intencionado, Mañana y los botones caducados o reenviados han pasado una prueba manual con un bot real y Docker real. Cerrar puerta y Arreglar de raíz de momento solo se han ejecutado en tests automáticos.',
   },
   install: {
     h2: 'Instalación',
