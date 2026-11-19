@@ -28,7 +28,7 @@ func addFixCommands(root *cobra.Command, d deps) {
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			if file == "" {
-				return errors.New("say which file: kage fix -f docker-compose.yml")
+				return usageError{errors.New("say which file: kage fix -f docker-compose.yml")}
 			}
 			abs, err := filepath.Abs(file)
 			if err != nil {

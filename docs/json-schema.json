@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kagebit/kage/docs/json-schema.json",
+  "title": "kage scan --json",
+  "description": "Output of `kage scan --json` (live and --file). Stable from v0.4: fields may be added, never renamed or removed without a major version. Exit codes: 0 ok, 1 runtime error, 2 usage error, 3 findings at or above --fail-on.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["host", "at", "score", "grade", "services", "findings"],
+  "properties": {
+    "host": { "type": "string", "description": "Hostname of the machine that ran the scan." },
+    "at": { "type": "string", "format": "date-time", "description": "When the scan ran (RFC 3339)." },
+    "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "grade": { "type": "string", "enum": ["A", "B", "C", "D", "E", "F"] },
+    "services": { "type": "integer", "minimum": 0, "description": "How many services or containers were checked." },
+    "findings": {
+      "type": "array",
+      "description": "Every finding, including the ones marked as intended (allowed: true). Always present, possibly empty.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule", "severity", "service", "source", "autofix", "allowed", "title", "why", "fix"],
+        "properties": {
+          "rule": { "type": "string", "description": "Rule id, R1 to R10 (rules/rules.yaml)." },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+          "service": { "type": "string" },
+          "source": { "type": "string", "enum": ["compose", "runtime"] },
+          "port": { "$ref": "#/$defs/port" },
+          "autofix": { "type": "string", "description": "bind_loopback or none." },
+          "allowed": { "type": "boolean", "description": "Marked as intended in the allowlist; does not count for --fail-on or the grade." },
+          "title": { "type": "string" },
+          "why": { "type": "string" },
+          "fix": { "type": "string" }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Ports kage could not read (they use variables). Omitted when empty.",
+      "items": { "type": "string" }
+    },
+    "firewall": {
+      "type": "object",
+      "description": "Only in live scans.",
+      "additionalProperties": false,
+      "required": ["backend", "ufw_active", "bypassed"],
+      "properties": {
+        "backend": { "type": "string", "enum": ["ufw", "none", "unknown"] },
+        "ufw_active": { "type": "boolean" },
+        "bypassed": {
+          "type": ["array", "null"],
+          "description": "Published ports that get past an active UFW.",
+          "items": { "$ref": "#/$defs/port" }
+        },
+        "unsupported": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host_ip", "host_port", "container_port", "proto", "exposure"],
+      "properties": {
+        "host_ip": { "type": "string", "description": "Empty when bound to every interface." },
+        "host_port": { "type": "integer", "minimum": 0, "maximum": 65535, "description": "0 = chosen by Docker." },
+        "container_port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "proto": { "type": "string" },
+        "exposure": { "type": "string", "enum": ["loopback", "specific", "all"] }
+      }
+    }
+  }
+}

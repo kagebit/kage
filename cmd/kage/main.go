@@ -25,6 +25,7 @@ import (
 	"github.com/kagebit/kage/internal/config"
 	"github.com/kagebit/kage/internal/dockerx"
 	"github.com/kagebit/kage/internal/firewall"
+	"github.com/kagebit/kage/internal/model"
 	"github.com/kagebit/kage/internal/notify/telegram"
 	"github.com/kagebit/kage/internal/rules"
 	"github.com/kagebit/kage/internal/scan"
@@ -118,7 +119,7 @@ func main() {
 	defer stop()
 	if err := newRoot(d).ExecuteContext(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, "kage:", err)
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
 }
 
@@ -132,6 +133,7 @@ func newRoot(d deps) *cobra.Command {
 		Long:          "kage finds the Docker ports your firewall thinks it is blocking.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		Args:          cobra.NoArgs, // "kage scna" is a usage error, not a silent help page
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			fmt.Fprint(d.out, ascii)
 			cmd.SetOut(d.out)
@@ -157,11 +159,16 @@ func newRoot(d deps) *cobra.Command {
 
 	var files []string
 	var asJSON bool
+	var failOn string
 	scanCmd := &cobra.Command{
 		Use:   "scan",
 		Short: "Check running containers, or compose files with --file",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			minRank, err := severityRank(failOn)
+			if err != nil {
+				return err
+			}
 			set, err := rules.Default()
 			if err != nil {
 				return err
@@ -179,7 +186,7 @@ func newRoot(d deps) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return ui.Render(d.out, report, set, opts)
+				return verdict(ui.Render(d.out, report, set, opts), report, minRank)
 			}
 
 			docker, closeDocker, err := d.docker()
@@ -198,11 +205,12 @@ func newRoot(d deps) *cobra.Command {
 			if liveErr != nil {
 				return liveErr
 			}
-			return ui.Render(d.out, report, set, opts)
+			return verdict(ui.Render(d.out, report, set, opts), report, minRank)
 		},
 	}
 	scanCmd.Flags().StringArrayVarP(&files, "file", "f", nil, "compose file to check without Docker (repeatable)")
-	scanCmd.Flags().BoolVar(&asJSON, "json", false, "machine-readable output")
+	scanCmd.Flags().BoolVar(&asJSON, "json", false, "machine-readable output (schema: docs/json-schema.json)")
+	scanCmd.Flags().StringVar(&failOn, "fail-on", "", "exit with code 3 if a finding is at or above: critical, high, med or low")
 
 	doctorCmd := &cobra.Command{
 		Use:   "doctor",
@@ -265,7 +273,19 @@ func newRoot(d deps) *cobra.Command {
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)
 	addGuardCommands(root, d, lang)
 	addFixCommands(root, d)
+	markUsageErrors(root)
 	return root
+}
+
+// verdict turns a rendered report into the scan's result: errFindings when --fail-on is hit.
+func verdict(renderErr error, r model.Report, minRank int) error {
+	if renderErr != nil {
+		return renderErr
+	}
+	if failsAt(r, minRank) {
+		return errFindings
+	}
+	return nil
 }
 
 // ownerOf reports a path's owner and mode without following a symlink.
