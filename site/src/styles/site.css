@@ -73,7 +73,8 @@ h1 em { font-style: normal; color: var(--scarf); }
 }
 .tbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 48px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
 .ttl { font: 400 0.8125rem/1 var(--mono); color: var(--muted); }
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
+/* Shown only while the story plays: in the static stack each session carries its own caption. */
+.tabs { display: none; flex-wrap: wrap; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
 .tab { --on: 0; font: 400 0.8125rem/1 var(--mono); padding: 10px 10px 12px; color: var(--paper); opacity: calc(0.6 + 0.4 * var(--on)); box-shadow: inset 0 calc(-2px * var(--on)) 0 var(--scarf); }
 .tview { position: relative; }
 .layer + .layer { border-top: 1px solid var(--line); }
@@ -131,6 +132,9 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 
 /* ---------- how it works ---------- */
 .how, .tg, .install, .try { padding-block: 96px; border-top: 1px solid var(--line); }
+/* Below the fold: skip their style, layout and paint until they come near the viewport. This cut the
+   main-thread work on load that caused occasional Total Blocking Time spikes in Lighthouse. */
+.rules, .how, .tg, .install, .try, .foot { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
 .how h3, .install h3 { font-size: 1.5rem; line-height: 1.25; margin: 64px 0 16px; }
 .how-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 32px; }
 .prose p { margin: 0 0 16px; font-size: 1.125rem; max-width: 60ch; }
@@ -167,9 +171,11 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 .keys dl { margin: 0; display: grid; gap: 12px; }
 .key { display: grid; grid-template-columns: 11rem 1fr; gap: 16px; align-items: baseline; }
 .key dt { font-weight: 600; font-size: 0.9375rem; padding: 8px 12px; border-radius: 8px; background: var(--raise); text-align: center; }
-.key:nth-child(4) dt { box-shadow: inset 0 0 0 1px var(--scarf); }
-.key:nth-child(5) dt { box-shadow: inset 0 0 0 1px var(--safe); }
+.key-door dt { box-shadow: inset 0 0 0 1px var(--scarf); }
+.key-fix dt { box-shadow: inset 0 0 0 1px var(--safe); }
 .key dd { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+.when { color: var(--paper); }
+.lede code, .note code { font-size: 0.875em; color: var(--paper); }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
 .facts li { padding-left: 20px; position: relative; font-size: 1.0625rem; }
 .facts li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 2px; background: var(--scarf); }
@@ -228,6 +234,7 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
     .story > .stage { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
     .tw { flex: 1; min-height: 0; display: flex; }
     .term { flex: none; max-height: 100%; height: 100%; }
+    .tabs { display: flex; }
     .tview { flex: 1; min-height: 0; display: grid; }
     .layer { grid-area: 1 / 1; min-height: 0; display: flex; flex-direction: column; }
     .layer + .layer { border-top: 0; }
