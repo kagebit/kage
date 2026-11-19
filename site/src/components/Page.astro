@@ -1,7 +1,8 @@
 ---
 import Kage from './Kage.astro';
 import Copy from './Copy.astro';
-import { ui, fill, type Lang, REPO, COMPOSE_CITY, DOCKER_DOCS } from '../i18n';
+import RepoPath from './RepoPath.astro';
+import { ui, fill, type Lang, REPO, REPO_PUBLIC, COMPOSE_CITY, DOCKER_DOCS } from '../i18n';
 import { parseFixture, storySessions, STEPS, type Line } from '../lib/terminal';
 import { loadRules, SEVERITIES } from '../lib/rules';
 // Both read at build time: the terminal's real output and the scanner's own rule file.
@@ -18,7 +19,6 @@ const home = lang === 'es' ? '/es/' : '/';
 const mood = { critical: 'alert', high: 'warn', medium: 'neutral', low: 'neutral' } as const;
 const sevTag = { CRIT: 's-crit', HIGH: 's-high', MED: 's-med', LOW: 's-low' } as const;
 const lineClass = (l: Line) => ['ln', l.kind, l.sev && sevTag[l.sev]];
-const repoFile = (p: string) => `${REPO}/blob/main/${p}`;
 // rules.yaml marks code with `backticks` for the terminal; odd pieces render as <code>.
 const ticks = (s: string) => s.split('`');
 ---
@@ -32,8 +32,9 @@ const ticks = (s: string) => s.split('`');
     <a href="/" lang="en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
     <a href="/es/" lang="es" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
   </nav>
-  <!-- TODO(kagebit): Compose City URL not decided; relative placeholder. -->
-  <a class="cc" href={COMPOSE_CITY}>{t.cta}<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+  {COMPOSE_CITY && (
+    <a class="cc" href={COMPOSE_CITY}>{t.cta}<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+  )}
 </header>
 
 <main id="main">
@@ -130,7 +131,7 @@ const ticks = (s: string) => s.split('`');
         <h3>{t.how.ciH}</h3>
         <p class="code-label" id="ci-label">{t.how.ciLabel}</p>
         <pre class="code" tabindex="0" aria-labelledby="ci-label"><code>- run: kage scan --file docker-compose.yml --fail-on high</code></pre>
-        <p class="note">{t.how.json} <a href={repoFile('docs/json-schema.json')}>{t.how.jsonLink}</a></p>
+        <p class="note">{t.how.json} <RepoPath path="docs/json-schema.json" /></p>
       </div>
     </div>
   </section>
@@ -142,8 +143,9 @@ const ticks = (s: string) => s.split('`');
       <figure class="keys">
         <figcaption>{t.tg.alert}</figcaption>
         <dl>
-          {t.tg.buttons.map((b) => <div class="key"><dt>{b.k}</dt><dd>{b.v}</dd></div>)}
+          {t.tg.buttons.map((b, i) => <div class:list={['key', i === 2 && 'key-door', i === 4 && 'key-fix']}><dt>{b.k}</dt><dd><span class="when">{b.when}.</span> {b.v}</dd></div>)}
         </dl>
+        <p class="note">{t.tg.tmp}</p>
         <p class="note">{t.tg.labelsNote}</p>
       </figure>
       <ul class="facts">
@@ -155,7 +157,7 @@ const ticks = (s: string) => s.split('`');
 
   <section class="install wrap" id="install" aria-labelledby="install-h">
     <h2 id="install-h">{t.install.h2}</h2>
-    <p class="lede">{t.install.none} <a href={repoFile('scripts/install.sh')}>{t.install.readFirst}</a></p>
+    <p class="lede">{t.install.none} <RepoPath path="scripts/install.sh" /> {t.install.readFirst}</p>
     <ol class="steps">
       {t.install.steps.map((s) => (
         <li><p>{s.k}</p><Copy cmd={s.cmd} label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} /></li>
@@ -170,17 +172,18 @@ const ticks = (s: string) => s.split('`');
     </ul>
   </section>
 
-  <section class="try wrap" aria-labelledby="try-h">
-    <h2 id="try-h">{t.try.h2}</h2>
-    <p>{t.try.p}</p>
-    <!-- TODO(kagebit): Compose City URL not decided; relative placeholder. -->
-    <a class="cc big" href={COMPOSE_CITY}>{t.try.link}<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-  </section>
+  {COMPOSE_CITY && (
+    <section class="try wrap" aria-labelledby="try-h">
+      <h2 id="try-h">{t.try.h2}</h2>
+      <p>{t.try.p}</p>
+      <a class="cc big" href={COMPOSE_CITY}>{t.try.link}<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+    </section>
+  )}
 </main>
 
 <footer class="foot wrap">
   <p>{t.footer.license} {t.footer.tm}</p>
-  <p>{t.footer.status} <a href={REPO}>{t.footer.source}</a></p>
+  <p>{t.footer.status} {REPO_PUBLIC ? <a href={REPO}>{t.footer.source}</a> : <>{t.footer.source}: <code>{REPO.replace('https://', '')}</code> ({t.footer.notPublic}).</>}</p>
 </footer>
 
 <script>

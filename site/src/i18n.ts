@@ -2,10 +2,12 @@
 // Wording follows README.md / README.es.md; facts not in them come from the code they name.
 export type Lang = 'en' | 'es';
 
-// TODO(kagebit): the repository is not public yet (DECISIONS.md: github.com/kagebit/kage, no remote).
+// Placeholders must not look real: until these exist, the page shows plain text instead of links.
+// TODO(kagebit): set to true when github.com/kagebit/kage is public (DECISIONS.md: no remote yet).
+export const REPO_PUBLIC = false;
 export const REPO = 'https://github.com/kagebit/kage';
-// TODO(kagebit): placeholder until the Compose City URL is decided.
-export const COMPOSE_CITY = '/compose-city/';
+// TODO(kagebit): set to Compose City's URL once decided; null hides every link to it.
+export const COMPOSE_CITY: string | null = null;
 export const DOCKER_DOCS = 'https://docs.docker.com/engine/network/packet-filtering-firewalls/';
 
 const en = {
@@ -78,12 +80,13 @@ const en = {
     lede: 'kage can watch Docker and message you on Telegram when a container opens a port to every interface. You use your own bot.',
     alert: 'The buttons on an alert',
     buttons: [
-      { k: 'Stop', v: 'docker stop on that container.' },
-      { k: 'It’s intended', v: 'Adds an allowlist entry bound to the compose file.' },
-      { k: 'Tomorrow', v: 'Silence for 24 h.' },
-      { k: 'Close door', v: 'Adds kage’s own tagged rules to DOCKER-USER, IPv4 only.' },
-      { k: 'Fix at the root', v: 'Shows the diff of the compose file and writes it only on a second press.' },
+      { k: 'Stop', when: 'Always', v: 'docker stop on that container.' },
+      { k: 'Tomorrow', when: 'Always', v: 'Silence for 24 h.' },
+      { k: 'Close door', when: 'Only when the guard can change the firewall (iptables access)', v: 'Adds kage’s own tagged rules to DOCKER-USER, IPv4 only. Never run on a real machine yet.' },
+      { k: 'It’s intended', when: 'Only for a container started from a compose file', v: 'Adds an allowlist entry bound to that file.' },
+      { k: 'Fix at the root', when: 'Only for a container started from a compose file', v: 'Shows the diff of the compose file and writes it only on a second press.' },
     ],
+    tmp: 'The guard service cannot read compose files under /tmp (PrivateTmp), so those containers show as started with docker run: no It’s intended, no Fix at the root.',
     labelsNote: 'Button labels as they appear in kage’s source.',
     facts: [
       'Buttons are signed with an HMAC, work for 10 minutes, work once, and only in the one paired chat.',
@@ -96,7 +99,7 @@ const en = {
   install: {
     h2: 'Install',
     none: 'No release is published yet, so there is no download. Build a local snapshot and install it with the script.',
-    readFirst: 'scripts/install.sh is short: read it before you run it.',
+    readFirst: 'is short: read it before you run it.',
     steps: [
       { k: 'Build a local snapshot (GoReleaser)', cmd: 'goreleaser release --snapshot --clean' },
       { k: 'Only scanning: installs to ~/.local/bin/kage', cmd: 'sh scripts/install.sh --from-dir dist' },
@@ -121,6 +124,7 @@ const en = {
     tm: 'The names “Kage” and “kagebit” and the mascot are not covered by the code licence.',
     status: 'v0.4 in development. Not tagged, not published.',
     source: 'Source',
+    notPublic: 'not public yet',
   },
 };
 
@@ -143,9 +147,9 @@ const es: Shape = {
     tab: { scan: 'kage scan', fix: 'kage fix', undo: 'kage undo', door: 'cerrar puerta' },
     src: {
       scan: 'Salida real · kage {version} · compose de prueba · nombre de máquina y rutas anonimizados',
-      fix: 'Salida real · en una copia temporal del mismo archivo',
-      undo: 'Salida real · en una copia temporal del mismo archivo',
-      door: 'De los tests de kage, no ejecutado en una máquina real',
+      fix: 'Salida real (en inglés) · en una copia temporal del mismo archivo',
+      undo: 'Salida real (en inglés) · en una copia temporal del mismo archivo',
+      door: 'De los tests de kage, no ejecutado en una máquina real (salida en inglés)',
     },
     kage: 'Kage, la sombra detrás de la terminal, reaccionando a la sesión en pantalla',
   },
@@ -196,12 +200,13 @@ const es: Shape = {
     lede: 'kage puede vigilar Docker y escribirte por Telegram cuando un contenedor abre un puerto a todas las interfaces. Usas tu propio bot.',
     alert: 'Los botones de un aviso',
     buttons: [
-      { k: 'Apagar', v: 'docker stop sobre ese contenedor.' },
-      { k: 'Es intencionado', v: 'Añade a la allowlist una entrada atada al compose.' },
-      { k: 'Mañana', v: 'Silencio durante 24 h.' },
-      { k: 'Cerrar puerta', v: 'Añade a DOCKER-USER las reglas etiquetadas de kage, solo IPv4.' },
-      { k: 'Arreglar de raíz', v: 'Enseña el diff del compose y solo lo escribe con una segunda pulsación.' },
+      { k: 'Apagar', when: 'Siempre', v: 'docker stop sobre ese contenedor.' },
+      { k: 'Mañana', when: 'Siempre', v: 'Silencio durante 24 h.' },
+      { k: 'Cerrar puerta', when: 'Solo si el guardián puede cambiar el firewall (acceso a iptables)', v: 'Añade a DOCKER-USER las reglas etiquetadas de kage, solo IPv4. Aún no se ha ejecutado en una máquina real.' },
+      { k: 'Es intencionado', when: 'Solo para un contenedor arrancado desde un compose', v: 'Añade a la allowlist una entrada atada a ese archivo.' },
+      { k: 'Arreglar de raíz', when: 'Solo para un contenedor arrancado desde un compose', v: 'Enseña el diff del compose y solo lo escribe con una segunda pulsación.' },
     ],
+    tmp: 'El servicio del guardián no puede leer compose que estén en /tmp (PrivateTmp), así que esos contenedores salen como arrancados con docker run: sin Es intencionado ni Arreglar de raíz.',
     labelsNote: 'Etiquetas de los botones tal como aparecen en el código de kage.',
     facts: [
       'Los botones van firmados con un HMAC, duran 10 minutos, sirven una vez y solo en el chat emparejado.',
@@ -214,7 +219,7 @@ const es: Shape = {
   install: {
     h2: 'Instalación',
     none: 'Aún no hay versión publicada, así que no hay descarga. Compila un snapshot local e instálalo con el script.',
-    readFirst: 'scripts/install.sh es corto: léelo antes de ejecutarlo.',
+    readFirst: 'es corto: léelo antes de ejecutarlo.',
     steps: [
       { k: 'Compila un snapshot local (GoReleaser)', cmd: 'goreleaser release --snapshot --clean' },
       { k: 'Solo escanear: instala en ~/.local/bin/kage', cmd: 'sh scripts/install.sh --from-dir dist' },
@@ -239,6 +244,7 @@ const es: Shape = {
     tm: 'Los nombres «Kage» y «kagebit» y la mascota no quedan cubiertos por la licencia del código.',
     status: 'v0.4 en desarrollo. Sin etiquetar y sin publicar.',
     source: 'Código fuente',
+    notPublic: 'aún no es público',
   },
 };
 

@@ -80,6 +80,7 @@ test('Spanish page at /es/ with a visible switch', async ({ page }) => {
   await expect(page.locator('.lang a[aria-current="page"]')).toHaveText('ES');
   await expect(page.locator('.lang a[hreflang="en"]')).toBeVisible();
   await expect(page.locator('#rules h3').first()).toHaveText('Puerto de base de datos abierto en todas las interfaces');
+  for (const s of ['fix', 'undo', 'door']) await expect(layer(page, s).locator('.src')).toContainText('en inglés', { useInnerText: false });
   expect(errors).toEqual([]);
 });
 
@@ -90,6 +91,7 @@ test.describe('reduced motion', () => {
     await page.goto('/');
     for (const s of ['scan', 'fix', 'undo', 'door']) await expect(layer(page, s)).toBeVisible();
     expect(await page.locator('.stage').evaluate((e) => getComputedStyle(e).position)).toBe('relative');
+    await expect(page.locator('.tabs')).toBeHidden(); // no tab bar that looks clickable in the static stack
     await expect(layer(page, 'scan').locator('.ln').last()).toBeVisible();
     const anims = await page.evaluate(() => document.getAnimations().length);
     expect(anims).toBe(0);
@@ -167,11 +169,23 @@ test('the rules come from rules.yaml, sorted by severity, and Kage follows them'
   await expect(kage).toHaveAttribute('data-mood', 'neutral');
 });
 
+test('placeholders do not look real: no link to Compose City or the unpublished repo', async ({ page }) => {
+  for (const path of ['/', '/es/']) {
+    await page.goto(path);
+    await expect(page.locator('a[href*="compose-city"], a[href*="github.com/kagebit"]')).toHaveCount(0);
+    await expect(page.locator('#install code', { hasText: 'scripts/install.sh' }).first()).toBeVisible();
+    expect(await page.content()).not.toContain('TODO');
+  }
+});
+
 test('the built page carries the strict CSP and makes no outside requests', async ({ page, baseURL }) => {
   const urls: string[] = [];
   page.on('request', (r) => urls.push(r.url()));
   await page.goto('/');
-  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute('content', /script-src 'self'; style-src 'self'/);
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
+    'content',
+    /script-src 'self'; style-src 'self'.*frame-src 'none'; manifest-src 'self'/,
+  );
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   for (const u of urls) expect(u.startsWith(baseURL!) || u.startsWith('data:'), u).toBe(true);
 });

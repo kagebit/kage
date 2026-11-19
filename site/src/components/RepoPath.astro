@@ -1,0 +1,11 @@
+---
+// A file in kage's repository: a link once the repository is public, plain code until then.
+import { REPO, REPO_PUBLIC } from '../i18n';
+interface Props { path: string }
+const { path } = Astro.props;
+// TODO(kagebit): once a release exists, point at its tag or commit, not main (a reader of
+// install.sh must read the exact script they run).
+const href = `${REPO}/blob/main/${path}`;
+---
+
+{REPO_PUBLIC ? <a href={href}><code>{path}</code></a> : <code>{path}</code>}
