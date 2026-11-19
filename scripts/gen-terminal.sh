@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Records kage's real terminal output for the Kage site: scan --file, fix (diff + backup
-# on a temporary copy) and undo, run here on testdata/compose/homelab.yml. Never edit the
+# on a temporary copy) and undo, in English and Spanish, run here on testdata/compose/homelab.yml. Never edit the
 # result by hand; re-run this instead:
 #   scripts/gen-terminal.sh            # writes site/src/fixtures/terminal.txt
 # "Close door" needs root and a disposable machine, so it is NOT run here: its section is
@@ -31,6 +31,11 @@ section() { printf '\n### %s  [source: %s]\n%s\n' "$1" "$2" "${3:-\$ kage $1}"; 
   section "scan --file compose.yml --lang es" "run on this machine"; kage scan --file compose.yml --lang es
   section "fix -f compose.yml --yes" "run on this machine (temporary copy)"; kage fix -f compose.yml --yes
   section "undo" "run on this machine (temporary copy)"; kage undo
+  # The same fix and undo in Spanish for the /es/ page. The undo above restored the file; the
+  # pause keeps the second backup's timestamp (one-second resolution) different from the first.
+  sleep 1
+  section "fix -f compose.yml --yes --lang es" "run on this machine (temporary copy)"; kage fix -f compose.yml --yes --lang es
+  section "undo --lang es" "run on this machine (temporary copy)"; kage undo --lang es
   section "guard: Close door (DOCKER-USER)" "from tests, not run on this machine" \
     "# Telegram button \"Close door\", then sudo kage undo: the iptables commands kage runs"
   cat internal/firewall/testdata/close-door.golden
