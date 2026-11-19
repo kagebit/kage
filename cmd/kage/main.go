@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"os/user"
 	"path/filepath"
@@ -60,7 +59,7 @@ type deps struct {
 func main() {
 	d := deps{
 		out: os.Stdout, in: os.Stdin, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
-		runFW: firewall.ExecRunner, netAdmin: hasNetAdmin,
+		runFW: firewall.Trusted(firewall.ReadOutput, firewall.SystemDirs), netAdmin: hasNetAdmin,
 		docker: func() (scan.Docker, func(), error) {
 			c, err := dockerx.New()
 			if err != nil {
@@ -110,7 +109,7 @@ func main() {
 			errOut:      os.Stderr,
 			pairTimeout: 5 * time.Minute,
 			canFirewall: func() bool {
-				if _, err := exec.LookPath("iptables"); err != nil {
+				if _, err := firewall.FindTool("iptables", firewall.SystemDirs); err != nil {
 					return false
 				}
 				return hasNetAdmin()

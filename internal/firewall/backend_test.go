@@ -78,7 +78,7 @@ func TestBackendIsDetectedWithoutRoot(t *testing.T) {
 			if st.Backend != tc.want || st.IPTables != tc.wantIPTables || st.DockerBackend != tc.dockerBackend {
 				t.Fatalf("got backend %q iptables %q docker %q", st.Backend, st.IPTables, st.DockerBackend)
 			}
-			if st.Rules != RulesNeedRoot || len(st.RuleLines) != 0 {
+			if st.Rules != RulesNeedRoot || st.DockerUserRules != nil {
 				t.Fatalf("without CAP_NET_ADMIN no rule is read: %+v", st)
 			}
 			if len(r.calls) > 1 {
@@ -94,7 +94,8 @@ func TestWithNetAdminDockerUserIsReadReadOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Rules != RulesRead || len(st.RuleLines) != 4 || st.RuleLines[1] != "-A DOCKER-USER -s 192.168.1.0/24 -j RETURN" {
+	// Only a count leaves the package: Docker's -N and final RETURN are not the user's rules.
+	if st.Rules != RulesRead || st.DockerUserRules == nil || *st.DockerUserRules != 2 {
 		t.Fatalf("rules not read: %+v", st)
 	}
 	if r.calls[len(r.calls)-1] != "iptables -w -S DOCKER-USER" {
@@ -105,7 +106,7 @@ func TestWithNetAdminDockerUserIsReadReadOnly(t *testing.T) {
 func TestWithNetAdminNftablesBackendReadsTheRuleset(t *testing.T) {
 	h, _ := host(t, map[string]string{osRelease: debian}, map[string]string{"iptables --version": nftVersion, "nft list ruleset": "table inet filter {\n}\n"}, true, "nftables")
 	st, _ := h.Status(context.Background(), nil)
-	if st.Rules != RulesRead || len(st.RuleLines) != 2 {
+	if st.Rules != RulesRead || st.DockerUserRules != nil {
 		t.Fatalf("nft ruleset not read: %+v", st)
 	}
 }
@@ -114,7 +115,7 @@ func TestRulesThatCannotBeReadAreSaidSo(t *testing.T) {
 	// No DOCKER-USER chain: Docker 29 with its nftables backend, or Docker not running.
 	h, _ := host(t, map[string]string{osRelease: debian}, map[string]string{"iptables --version": nftVersion}, true, "")
 	st, _ := h.Status(context.Background(), nil)
-	if st.Rules != RulesFailed || st.RuleLines != nil {
+	if st.Rules != RulesFailed || st.DockerUserRules != nil {
 		t.Fatalf("a failed read is not 'no rules': %+v", st)
 	}
 }
@@ -123,5 +124,15 @@ func TestNoRunnerRunsNothing(t *testing.T) {
 	st, err := Host{ReadFile: files(map[string]string{osRelease: debian})}.Status(context.Background(), []model.Port{})
 	if err != nil || st.Backend != "none" || st.Rules != RulesNeedRoot {
 		t.Fatalf("got %+v %v", st, err)
+	}
+}
+
+func TestHugeRuleListingsAreCapped(t *testing.T) {
+	line := "-A DOCKER-USER -j DROP\n"
+	huge := strings.Repeat(line, 2*MaxRuleBytes/len(line))
+	h, _ := host(t, map[string]string{osRelease: debian}, map[string]string{"iptables --version": nftVersion, "iptables -w -S DOCKER-USER": huge}, true, "")
+	st, _ := h.Status(context.Background(), nil)
+	if st.DockerUserRules == nil || *st.DockerUserRules > MaxRuleBytes/len(line) {
+		t.Fatalf("only the first %d bytes are read: %v", MaxRuleBytes, st.DockerUserRules)
 	}
 }

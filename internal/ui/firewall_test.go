@@ -34,13 +34,13 @@ func TestBypassIsOnlyExplainedWhenAPortIsOpen(t *testing.T) {
 }
 
 func TestRulesReadWithRootAreSummarised(t *testing.T) {
-	du := &model.FirewallStatus{Backend: "iptables-nft", Rules: "read",
-		RuleLines: []string{"-N DOCKER-USER", "-A DOCKER-USER -s 192.168.1.0/24 -j RETURN", "-A DOCKER-USER -j DROP", "-A DOCKER-USER -j RETURN"}}
+	two := 2
+	du := &model.FirewallStatus{Backend: "iptables-nft", Rules: "read", DockerUserRules: &two}
 	if out := render(t, model.Report{Grade: "A", Firewall: du}, Options{NoColor: true, Lang: "en"}); !strings.Contains(out, "DOCKER-USER has 2 rule(s) of your own") {
 		t.Fatalf("got:\n%s", out)
 	}
-	nft := &model.FirewallStatus{Backend: "nftables", DockerBackend: "nftables", Rules: "read", RuleLines: []string{"table inet filter {", "}"}}
-	if out := render(t, model.Report{Grade: "A", Firewall: nft}, Options{NoColor: true, Lang: "es"}); !strings.Contains(out, "2 líneas") {
+	nft := &model.FirewallStatus{Backend: "nftables", DockerBackend: "nftables", Rules: "read"}
+	if out := render(t, model.Report{Grade: "A", Firewall: nft}, Options{NoColor: true, Lang: "es"}); !strings.Contains(out, "Leído el ruleset de nftables") {
 		t.Fatalf("got:\n%s", out)
 	}
 	failed := &model.FirewallStatus{Backend: "iptables-nft", Rules: "failed"}

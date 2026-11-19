@@ -43,7 +43,7 @@ var words = map[string]map[string]string{
 		"fw_backend": "No UFW; the firewall is %s.",
 		"rules_root": "kage cannot read the live rules without root (CAP_NET_ADMIN). To see them: sudo kage scan",
 		"rules_du":   "DOCKER-USER has %d rule(s) of your own.",
-		"rules_nft":  "nftables ruleset read (%d lines). Docker runs on its nftables backend, which has no DOCKER-USER chain.",
+		"rules_nft":  "nftables ruleset read. Docker runs on its nftables backend, which has no DOCKER-USER chain.",
 		"rules_fail": "kage could not list the rules (is there a DOCKER-USER chain?).",
 		"fw_why": "Why: Docker rewrites the destination of a published port in PREROUTING (nat table), so the packet goes through FORWARD, not INPUT. " +
 			"UFW and most INPUT rules never see it, and Docker adds its own accept rules. Your own rules belong in the DOCKER-USER chain: " + dockerDocs,
@@ -57,7 +57,7 @@ var words = map[string]map[string]string{
 		"fw_backend": "Sin UFW; el firewall es %s.",
 		"rules_root": "kage no puede leer las reglas en vivo sin root (CAP_NET_ADMIN). Para verlas: sudo kage scan",
 		"rules_du":   "DOCKER-USER tiene %d regla(s) tuya(s).",
-		"rules_nft":  "Leído el ruleset de nftables (%d líneas). Docker usa su backend nftables, que no tiene cadena DOCKER-USER.",
+		"rules_nft":  "Leído el ruleset de nftables. Docker usa su backend nftables, que no tiene cadena DOCKER-USER.",
 		"rules_fail": "kage no pudo listar las reglas (¿existe la cadena DOCKER-USER?).",
 		"fw_why": "Por qué: Docker reescribe el destino de un puerto publicado en PREROUTING (tabla nat), así que el paquete pasa por FORWARD, no por INPUT. " +
 			"UFW y la mayoría de reglas de INPUT nunca lo ven, y Docker añade sus propias reglas de aceptación. Tus reglas van en la cadena DOCKER-USER: " + dockerDocs,
@@ -166,24 +166,12 @@ func FirewallText(fw *model.FirewallStatus, lang string) (backend, rulesLine, wh
 		rulesLine = t["rules_fail"]
 	case "read":
 		if fw.DockerBackend == "nftables" || fw.IPTables == "" && fw.Backend == "nftables" {
-			rulesLine = fmt.Sprintf(t["rules_nft"], len(fw.RuleLines))
-		} else {
-			rulesLine = fmt.Sprintf(t["rules_du"], ownRules(fw.RuleLines))
+			rulesLine = t["rules_nft"]
+		} else if fw.DockerUserRules != nil {
+			rulesLine = fmt.Sprintf(t["rules_du"], *fw.DockerUserRules)
 		}
 	}
 	return firewallLine(fw, t), rulesLine, t["fw_why"]
-}
-
-// ownRules counts the rules in `iptables -S DOCKER-USER` output that Docker did not write:
-// everything but the chain itself and Docker's final "-j RETURN".
-func ownRules(lines []string) int {
-	n := 0
-	for _, l := range lines {
-		if strings.HasPrefix(l, "-A DOCKER-USER ") && l != "-A DOCKER-USER -j RETURN" {
-			n++
-		}
-	}
-	return n
 }
 
 func anyExposed(services []model.Service) bool {

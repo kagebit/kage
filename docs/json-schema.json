@@ -63,10 +63,10 @@
           "enum": ["read", "needs_root", "failed"],
           "description": "Live rules are listed read-only and only with CAP_NET_ADMIN (sudo kage scan)."
         },
-        "rule_lines": {
-          "type": "array",
-          "description": "When rules is read: `iptables -S DOCKER-USER`, or `nft list ruleset` on Docker's nftables backend.",
-          "items": { "type": "string" }
+        "docker_user_rules": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many rules in DOCKER-USER Docker did not write. Only when rules is read with iptables; the rules themselves are never printed."
         }
       }
     }

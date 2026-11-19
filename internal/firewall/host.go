@@ -91,10 +91,25 @@ func (h Host) Status(ctx context.Context, published []model.Port) (model.Firewal
 		st.Rules = RulesFailed
 		if out, err := h.Run(ctx, nil, name, args...); err == nil {
 			st.Rules = RulesRead
-			st.RuleLines = strings.Split(strings.TrimRight(string(out), "\n"), "\n")
+			if name == "iptables" {
+				n := ownRules(string(out[:min(len(out), MaxRuleBytes)]))
+				st.DockerUserRules = &n
+			}
 		}
 	}
 	return st, nil
+}
+
+// ownRules counts the rules in `iptables -S DOCKER-USER` output that Docker did not write:
+// everything but the chain itself and Docker's final "-j RETURN".
+func ownRules(listing string) int {
+	n := 0
+	for _, l := range strings.Split(listing, "\n") {
+		if strings.HasPrefix(l, "-A DOCKER-USER ") && l != "-A DOCKER-USER -j RETURN" {
+			n++
+		}
+	}
+	return n
 }
 
 // value reads KEY=value from a shell-style file, ignoring quotes and comments.

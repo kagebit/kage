@@ -336,7 +336,7 @@ func firewallDoors(d deps, state string) actions.Doors {
 	if d.guard.canFirewall == nil || !d.guard.canFirewall() {
 		return nil
 	}
-	return &firewall.DockerUser{Run: firewall.ExecRunner, StateDir: filepath.Join(state, "firewall")}
+	return &firewall.DockerUser{Run: firewall.Trusted(firewall.ExecRunner, firewall.SystemDirs), StateDir: filepath.Join(state, "firewall")}
 }
 
 // composeCLI recreates one service with the docker compose plugin, without a shell, with
