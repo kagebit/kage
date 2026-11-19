@@ -10,6 +10,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=${OUT:-site/src/fixtures/terminal.txt}
+host=$(hostname)
+# An empty hostname would make the anonymising below a no-op and the leak check pass.
+[ -n "$host" ] && [ -n "${HOME:-}" ] || { echo "gen-terminal.sh: empty hostname or HOME" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -35,10 +38,10 @@ section() { printf '\n### %s  [source: %s]\n%s\n' "$1" "$2" "${3:-\$ kage $1}"; 
 
 mkdir -p "$(dirname "$out")"
 # Plain string replacement, so a hostname or path with regex characters is replaced literally.
-awk -v host="$(hostname)" -v dir="$work/homelab" -v home="$HOME" '
+awk -v host="$host" -v dir="$work/homelab" -v home="$HOME" '
   function swap(s, from, to,   i) { while (from != "" && (i = index(s, from))) s = substr(s, 1, i - 1) to substr(s, i + length(from)); return s }
   { $0 = swap($0, dir, "~/homelab"); $0 = swap($0, home, "~"); $0 = swap($0, " · " host " · ", " · homelab · "); print }' "$work/raw.txt" > "$out"
-if grep -qF -e "$(hostname)" -e "$HOME" -e "$work" "$out"; then
+if grep -qF -e "$host" -e "$HOME" -e "$work" "$out"; then
   echo "gen-terminal.sh: $out still names this machine" >&2; exit 1
 fi
 echo "wrote $out ($(wc -l < "$out") lines)"
