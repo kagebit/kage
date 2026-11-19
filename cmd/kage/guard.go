@@ -168,11 +168,36 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 		Short: "Show whether the guard runs and what it did last",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
-			cfg, err := config.Load(config.Path(d.getenv))
+			env, asSudoUser := d.getenv, false
+			// Under sudo, report the user the service runs as, not root.
+			if user := d.getenv("SUDO_USER"); user != "" && g.systemd.Euid == 0 && g.lookupHome != nil {
+				if home, err := g.lookupHome(user); err == nil && filepath.IsAbs(home) {
+					asSudoUser = true
+					env = func(k string) string {
+						switch k {
+						case "HOME":
+							return home
+						case "XDG_CONFIG_HOME", "XDG_STATE_HOME", "KAGE_TELEGRAM_TOKEN":
+							return ""
+						}
+						return d.getenv(k)
+					}
+				}
+			}
+			cfg, err := config.Load(config.Path(env))
 			if err != nil {
 				return fmt.Errorf("config: %w", err)
 			}
-			sec, secErr := config.LoadSecrets(config.SecretsPath(d.getenv), d.getenv)
+			var sec config.Secrets
+			var secErr error
+			if asSudoUser {
+				// Root never reads the user's token: the file being there is enough here.
+				if info, err := os.Stat(config.SecretsPath(env)); err == nil && info.Size() > 0 {
+					sec.TelegramToken = "present"
+				}
+			} else {
+				sec, secErr = config.LoadSecrets(config.SecretsPath(env), env)
+			}
 			fmt.Fprintf(d.out, "service    %s\n", g.systemd.Status())
 			switch {
 			case secErr != nil:
@@ -182,7 +207,7 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			default:
 				fmt.Fprintln(d.out, "telegram   paired") // never print the token or the chat ID
 			}
-			entries, err := (&actions.Log{Path: filepath.Join(config.StateDir(d.getenv), "actions.log")}).Read()
+			entries, err := (&actions.Log{Path: filepath.Join(config.StateDir(env), "actions.log")}).Read()
 			if err != nil {
 				return err
 			}
