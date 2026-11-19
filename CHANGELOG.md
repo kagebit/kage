@@ -2,6 +2,24 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
+## [Unreleased] — 0.4.0 (not tagged: kagebit tags it after his manual tests)
+### Added
+- `kage scan --fail-on critical|high|med|medium|low` (live and `--file`): exit code 3 when a finding at or above the threshold exists. Allowlisted findings do not count. Without it the exit code stays 0.
+- Stable exit codes: 0 ok, 1 runtime error, 2 usage error, 3 findings at or above `--fail-on`.
+- `docs/json-schema.json` for `kage scan --json`, checked by tests against live and `--file` output.
+- Firewall without UFW: backend detected without root (ufw, iptables-nft, iptables-legacy, nftables, none, unknown); live rules read read-only only with `CAP_NET_ADMIN`; new JSON fields `iptables`, `docker_backend` (Docker 28.1 or newer), `rules` and `docker_user_rules` (a count).
+- Integration tests against a real Docker daemon (`go test -tags integration ./...`): only containers labelled `kage.test` are created and removed.
+- `scripts/install.sh` (`--system`, `--from-dir`), GoReleaser v2.20.2 snapshot config with reproducible flags, and Homebrew and AUR files in `packaging/` (PLACEHOLDER URLs and hashes, nothing published).
+- `scripts/gen-terminal.sh` and a terminal fixture with real v0.4 output.
+### Changed
+- Raw firewall rules never appear in `--json`; `iptables` and `nft` run by absolute root-owned path.
+- `install.sh` validates the version, accepts https only, one archive and a regular file.
+### Known limits
+- No release is published. The SHA-256 check only catches corrupted downloads, not a tampered release; signing (cosign or minisign) is pending before publishing.
+- Only linux/amd64 is tested. linux/arm64, darwin/amd64 and darwin/arm64 are compiled, untested.
+- The v0.3 "Close door" has never been run on a real machine.
+- `kage exposure` moved to v0.5 (depends on pulse).
+
 ## [Unreleased] - 0.3.0 (not tagged: kagebit tags it after his manual test)
 ### Added
 - `kage fix -f <compose>`: binds the open ports (R1/R4 on every interface, not allowed) to 127.0.0.1, editing only those lines; shows the diff, asks, keeps a backup next to the file. Symlinks refused.
