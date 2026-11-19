@@ -16,7 +16,7 @@ const { lang } = Astro.props;
 const t = ui[lang];
 // No inline script or style anywhere, so no hashes. connect-src is left at 'self' (from default-src):
 // the page makes no requests of its own, and 'self' lets crawlers' in-page robots.txt check run.
-const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'self'";
 ---
 
 <!doctype html>

@@ -38,6 +38,24 @@ After a change to the motion CSS, check the built CSS still has `animation-timel
 declaration: the minifier may fold it into the `animation` shorthand.
 
 ## Placeholders
-- `/compose-city/` is a relative placeholder until Compose City's URL is decided (`COMPOSE_CITY` in `src/i18n.ts`).
-- `https://github.com/kagebit/kage` is not public yet (`REPO` in `src/i18n.ts`).
+Nothing that does not exist yet is shown as if it worked:
+- `COMPOSE_CITY` in `src/i18n.ts` is `null` until Compose City has a URL; while it is, every
+  "Try it in your browser" link and the Compose City section are left out.
+- `REPO_PUBLIC` is `false` until `https://github.com/kagebit/kage` is public; while it is, repository
+  files (`scripts/install.sh`, `docs/json-schema.json`) and the source are plain text, not links.
 - No hreflang alternates until the domain is decided: relative ones are invalid.
+
+## Deployment headers
+The page carries its CSP as a `<meta>` tag (production builds only), which cannot set
+`frame-ancestors`. Serve these as HTTP headers wherever the site is hosted:
+```
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'self'; frame-ancestors 'none'
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+```
+Keep the header CSP and the one in `src/layouts/Base.astro` identical, apart from `frame-ancestors`.
+
+Once a release exists, the install section's `scripts/install.sh` link must point at that release's
+tag or commit, not at `main`: the reader must read the exact script they run (`src/components/RepoPath.astro`).
