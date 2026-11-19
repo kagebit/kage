@@ -1,0 +1,14 @@
+# close door: db :3306/tcp, allowed 192.168.1.0/24 and 100.64.0.0/10 (IPv6 is not changed)
+iptables -w -I DOCKER-USER 1 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j DROP
+iptables -w -I DOCKER-USER 1 -s 100.64.0.0/10 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -I DOCKER-USER 1 -s 192.168.1.0/24 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -C DOCKER-USER -s 192.168.1.0/24 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -C DOCKER-USER -s 100.64.0.0/10 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -C DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j DROP
+# undo: remove exactly those rules
+iptables -w -C DOCKER-USER -s 192.168.1.0/24 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -D DOCKER-USER -s 192.168.1.0/24 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -C DOCKER-USER -s 100.64.0.0/10 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -D DOCKER-USER -s 100.64.0.0/10 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j RETURN
+iptables -w -C DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j DROP
+iptables -w -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3306 --ctdir ORIGINAL -m comment --comment kage:a1b2c3 -j DROP
