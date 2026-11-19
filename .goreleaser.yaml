@@ -1,0 +1,39 @@
+# GoReleaser v2.20.2. Local builds only, never published from here:
+#   goreleaser check && goreleaser release --snapshot --clean
+# Homebrew and AUR files are written by hand in packaging/, not generated here.
+# darwin and linux/arm64 are compiled but untested: only linux/amd64 is tested.
+version: 2
+
+project_name: kage
+
+builds:
+  - id: kage
+    main: ./cmd/kage
+    binary: kage
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: kage
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - README.es.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+changelog:
+  disable: true
+
+release:
+  disable: true
