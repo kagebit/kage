@@ -44,7 +44,8 @@ func validate(root, s map[string]any, v any, at string) error {
 	switch v := v.(type) {
 	case map[string]any:
 		props, _ := s["properties"].(map[string]any)
-		for _, r := range s["required"].([]any) {
+		required, _ := s["required"].([]any)
+		for _, r := range required {
 			if _, ok := v[r.(string)]; !ok {
 				return fmt.Errorf("%s: missing %s", at, r)
 			}
@@ -119,6 +120,34 @@ func TestJSONOutputMatchesTheDocumentedSchema(t *testing.T) {
 			out, err := run(t, tc.docker, tc.args...)
 			if err != nil {
 				t.Fatal(err)
+			}
+			var doc any
+			if err := json.Unmarshal([]byte(out), &doc); err != nil {
+				t.Fatal(err)
+			}
+			if err := validate(schema, schema, doc, "$"); err != nil {
+				t.Fatalf("output does not match docs/json-schema.json: %v\n%s", err, out)
+			}
+		})
+	}
+}
+
+// Live scans as root, through the fake read-only firewall, fill every firewall field and
+// the warnings; they must match the schema too.
+func TestJSONOutputWithFirewallRulesMatchesTheSchema(t *testing.T) {
+	schema := loadSchema(t)
+	withVariable := fakeDocker{services: append([]model.Service{{Name: "app", Source: model.SourceRuntime, Image: "nginx:1.27",
+		Unparsed: []string{"${PORT}:80"}}}, open.services...)}
+	for name, docker := range map[string]scan.Docker{"iptables": withVariable, "nftables": nftDocker{withVariable}} {
+		t.Run(name, func(t *testing.T) {
+			out, _ := runFirewall(t, docker, true, "scan", "--json")
+			for _, want := range []string{`"rules": "read"`, `"iptables": "nf_tables"`, `"warnings"`} {
+				if !strings.Contains(out, want) {
+					t.Fatalf("missing %s, so the schema test would not cover it:\n%s", want, out)
+				}
+			}
+			if name == "iptables" && !strings.Contains(out, `"docker_user_rules": 0`) || name == "nftables" && !strings.Contains(out, `"docker_backend": "nftables"`) {
+				t.Fatalf("firewall fields missing:\n%s", out)
 			}
 			var doc any
 			if err := json.Unmarshal([]byte(out), &doc); err != nil {
