@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 out=${OUT:-site/src/fixtures/terminal.txt}
 host=$(hostname)
 # An empty hostname would make the anonymising below a no-op and the leak check pass.
-[ -n "$host" ] && [ -n "${HOME:-}" ] || { echo "gen-terminal.sh: empty hostname or HOME" >&2; exit 1; }
+if [ -z "$host" ] || [ -z "${HOME:-}" ]; then echo "gen-terminal.sh: empty hostname or HOME" >&2; exit 1; fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
