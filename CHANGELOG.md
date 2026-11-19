@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Raw firewall rules never appear in `--json`; `iptables` and `nft` run by absolute root-owned path.
 - `install.sh` validates the version, accepts https only, one archive and a regular file.
 ### Known limits
+- The guard service runs with `PrivateTmp=yes`, so it cannot read compose files under `/tmp`: a service started from there is reported as "started with docker run" (no allowlist or fix buttons). `kage scan` run by hand is not affected.
 - No release is published. The SHA-256 check only catches corrupted downloads, not a tampered release; signing (cosign or minisign) is pending before publishing.
 - Only linux/amd64 is tested. linux/arm64, darwin/amd64 and darwin/arm64 are compiled, untested.
 - The v0.3 "Close door" has never been run on a real machine.
