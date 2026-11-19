@@ -77,10 +77,15 @@ type Finding struct {
 }
 
 type FirewallStatus struct {
-	Backend     string `json:"backend"` // "ufw" | "none" | "unknown"
-	UFWActive   bool   `json:"ufw_active"`
-	Bypassed    []Port `json:"bypassed"` // published by Docker past a firewall that looks closed
-	Unsupported string `json:"unsupported,omitempty"`
+	// "ufw" | "iptables-nft" | "iptables-legacy" | "nftables" | "none" | "unknown"
+	Backend       string   `json:"backend"`
+	UFWActive     bool     `json:"ufw_active"`
+	Bypassed      []Port   `json:"bypassed"` // published by Docker past a firewall that looks closed
+	Unsupported   string   `json:"unsupported,omitempty"`
+	IPTables      string   `json:"iptables,omitempty"`       // "nf_tables" | "legacy": what the iptables command drives
+	DockerBackend string   `json:"docker_backend,omitempty"` // Docker's FirewallBackend (Docker >= 28.1 only)
+	Rules         string   `json:"rules,omitempty"`          // "read" | "needs_root" | "failed"
+	RuleLines     []string `json:"rule_lines,omitempty"`     // DOCKER-USER (iptables -S) or the nft ruleset, as read
 }
 
 // AllowEntry marks one finding as intended. It names the compose file the service comes

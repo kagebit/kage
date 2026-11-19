@@ -141,3 +141,13 @@ func (c *Client) distrustImageLabels(ctx context.Context, imageID string, svc *m
 func forgetCompose(svc *model.Service) {
 	svc.ComposeFile, svc.ComposeProject, svc.ComposeWorkDir, svc.ComposeFiles = "", "", "", nil
 }
+
+// FirewallBackend is the firewall driver Docker reports ("iptables" or "nftables"), or ""
+// when the daemon is older than 28.1 or cannot be asked.
+func (c *Client) FirewallBackend(ctx context.Context) string {
+	res, err := c.api.Info(ctx, client.InfoOptions{})
+	if err != nil || res.Info.FirewallBackend == nil {
+		return ""
+	}
+	return res.Info.FirewallBackend.Driver
+}

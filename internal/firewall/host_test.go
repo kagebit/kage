@@ -27,7 +27,7 @@ var published = []model.Port{
 const debian = "ID=debian\nPRETTY_NAME=\"Debian GNU/Linux 13\"\n"
 
 func TestActiveUFWReportsPortsThatBypassIt(t *testing.T) {
-	u := UFW{ReadFile: files(map[string]string{osRelease: debian, ufwConf: "# comment\nENABLED=yes\nLOGLEVEL=low\n"})}
+	u := Host{ReadFile: files(map[string]string{osRelease: debian, ufwConf: "# comment\nENABLED=yes\nLOGLEVEL=low\n"})}
 	st, err := u.Status(context.Background(), published)
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +41,7 @@ func TestActiveUFWReportsPortsThatBypassIt(t *testing.T) {
 }
 
 func TestInactiveUFWBypassesNothing(t *testing.T) {
-	u := UFW{ReadFile: files(map[string]string{osRelease: debian, ufwConf: "ENABLED=no\n"})}
+	u := Host{ReadFile: files(map[string]string{osRelease: debian, ufwConf: "ENABLED=no\n"})}
 	st, _ := u.Status(context.Background(), published)
 	if st.Backend != "ufw" || st.UFWActive || len(st.Bypassed) != 0 {
 		t.Fatalf("status wrong: %+v", st)
@@ -49,7 +49,7 @@ func TestInactiveUFWBypassesNothing(t *testing.T) {
 }
 
 func TestNoUFWInstalled(t *testing.T) {
-	u := UFW{ReadFile: files(map[string]string{osRelease: "ID=ubuntu\n"})}
+	u := Host{ReadFile: files(map[string]string{osRelease: "ID=ubuntu\n"})}
 	st, _ := u.Status(context.Background(), published)
 	if st.Backend != "none" || st.UFWActive || st.Unsupported != "" {
 		t.Fatalf("status wrong: %+v", st)
@@ -58,20 +58,20 @@ func TestNoUFWInstalled(t *testing.T) {
 
 func TestOtherDistrosAreMarkedUnsupported(t *testing.T) {
 	for name, release := range map[string]string{"fedora": "ID=fedora\n", "unknown": ""} {
-		u := UFW{ReadFile: files(map[string]string{osRelease: release, ufwConf: "ENABLED=yes\n"})}
+		u := Host{ReadFile: files(map[string]string{osRelease: release, ufwConf: "ENABLED=yes\n"})}
 		st, _ := u.Status(context.Background(), published)
 		if st.Unsupported == "" {
 			t.Errorf("%s: expected an unsupported note, got %+v", name, st)
 		}
 	}
-	derived := UFW{ReadFile: files(map[string]string{osRelease: "ID=linuxmint\nID_LIKE=\"ubuntu debian\"\n"})}
+	derived := Host{ReadFile: files(map[string]string{osRelease: "ID=linuxmint\nID_LIKE=\"ubuntu debian\"\n"})}
 	if st, _ := derived.Status(context.Background(), nil); st.Unsupported != "" {
 		t.Errorf("Debian derivatives are supported: %+v", st)
 	}
 }
 
 func TestUnreadableConfigIsAnError(t *testing.T) {
-	u := UFW{ReadFile: func(path string) ([]byte, error) {
+	u := Host{ReadFile: func(path string) ([]byte, error) {
 		if path == osRelease {
 			return []byte(debian), nil
 		}

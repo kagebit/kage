@@ -53,11 +53,14 @@ type deps struct {
 	readFile func(string) ([]byte, error)
 	docker   func() (scan.Docker, func(), error)
 	guard    guardDeps
+	runFW    firewall.Runner // read-only firewall commands; nil runs nothing
+	netAdmin func() bool     // whether this process may list firewall rules
 }
 
 func main() {
 	d := deps{
 		out: os.Stdout, in: os.Stdin, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
+		runFW: firewall.ExecRunner, netAdmin: hasNetAdmin,
 		docker: func() (scan.Docker, func(), error) {
 			c, err := dockerx.New()
 			if err != nil {
@@ -193,7 +196,7 @@ func newRoot(d deps) *cobra.Command {
 			if err == nil {
 				defer closeDocker()
 				s.Docker = docker
-				s.Firewall = firewall.UFW{ReadFile: d.readFile}
+				s.Firewall = d.firewall(docker)
 			}
 			report, liveErr := s.Live(cmd.Context())
 			if errors.Is(liveErr, scan.ErrNoDocker) {
@@ -237,21 +240,35 @@ func newRoot(d deps) *cobra.Command {
 				}
 			}
 
-			switch fw, err := (firewall.UFW{ReadFile: d.readFile}).Status(cmd.Context(), nil); {
+			path := config.Path(d.getenv)
+			cfg, cfgErr := config.Load(path)
+			var docker any
+			if dk, closeDocker, err := d.docker(); err == nil {
+				defer closeDocker()
+				docker = dk
+			}
+			switch fw, err := d.firewall(docker).Status(cmd.Context(), nil); {
 			case err != nil:
 				line("WARN", "firewall", err.Error())
-			case fw.Unsupported != "":
-				line("WARN", "firewall", fw.Unsupported)
-			case fw.Backend == "none":
-				line("WARN", "firewall", "no UFW found")
-			case !fw.UFWActive:
-				line("WARN", "firewall", "UFW is installed but not enabled")
 			default:
-				line("OK", "firewall", "UFW is enabled")
+				backend, rulesLine, why := ui.FirewallText(&fw, lang(cfg))
+				switch {
+				case fw.Unsupported != "":
+					line("WARN", "firewall", fw.Unsupported)
+				case fw.Backend == "none" || fw.Backend == "ufw" && !fw.UFWActive:
+					line("WARN", "firewall", backend)
+				default:
+					line("OK", "firewall", backend)
+				}
+				status := map[string]string{firewall.RulesRead: "OK", firewall.RulesNeedRoot: "INFO"}[fw.Rules]
+				if status == "" {
+					status = "WARN"
+				}
+				line(status, "fw rules", rulesLine)
+				fmt.Fprintf(out, "%-14s %s\n", "", why)
 			}
 
-			path := config.Path(d.getenv)
-			switch _, err := config.Load(path); {
+			switch err := cfgErr; {
 			case err != nil:
 				line("FAIL", "config", path+": "+err.Error())
 			case config.Loose(path):
@@ -275,6 +292,16 @@ func newRoot(d deps) *cobra.Command {
 	addFixCommands(root, d)
 	markUsageErrors(root)
 	return root
+}
+
+// firewall reads the host firewall; the Docker client, when it can, says which backend
+// Docker itself runs on.
+func (d deps) firewall(docker any) firewall.Host {
+	h := firewall.Host{ReadFile: d.readFile, Run: d.runFW, NetAdmin: d.netAdmin}
+	if fb, ok := docker.(interface{ FirewallBackend(context.Context) string }); ok {
+		h.DockerBackend = fb.FirewallBackend
+	}
+	return h
 }
 
 // verdict turns a rendered report into the scan's result: errFindings when --fail-on is hit.

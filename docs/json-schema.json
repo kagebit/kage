@@ -44,14 +44,30 @@
       "additionalProperties": false,
       "required": ["backend", "ufw_active", "bypassed"],
       "properties": {
-        "backend": { "type": "string", "enum": ["ufw", "none", "unknown"] },
+        "backend": {
+          "type": "string",
+          "enum": ["ufw", "iptables-nft", "iptables-legacy", "nftables", "none", "unknown"],
+          "description": "Detected without root: UFW's config file, `iptables --version`, Docker's FirewallBackend, /etc/nftables.conf."
+        },
         "ufw_active": { "type": "boolean" },
         "bypassed": {
           "type": ["array", "null"],
           "description": "Published ports that get past an active UFW.",
           "items": { "$ref": "#/$defs/port" }
         },
-        "unsupported": { "type": "string" }
+        "unsupported": { "type": "string" },
+        "iptables": { "type": "string", "enum": ["nf_tables", "legacy"], "description": "What the iptables command drives. Omitted when iptables is not installed." },
+        "docker_backend": { "type": "string", "description": "Docker's FirewallBackend driver (iptables or nftables); Docker 28.1 or later only." },
+        "rules": {
+          "type": "string",
+          "enum": ["read", "needs_root", "failed"],
+          "description": "Live rules are listed read-only and only with CAP_NET_ADMIN (sudo kage scan)."
+        },
+        "rule_lines": {
+          "type": "array",
+          "description": "When rules is read: `iptables -S DOCKER-USER`, or `nft list ruleset` on Docker's nftables backend.",
+          "items": { "type": "string" }
+        }
       }
     }
   },
