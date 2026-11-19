@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+test-results/
+playwright-report/
+docs/lighthouse/
+*:Zone.Identifier
+# Chrome profiles Lighthouse creates when TEMP is a Windows path
+C:*
