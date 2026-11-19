@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
@@ -99,8 +100,9 @@ func serve(t *testing.T, c *Client, hostIP string) (id, name string) {
 	created, err := c.api.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Name: name,
 		Config: &container.Config{
-			Image:        testImage,
-			Cmd:          []string{"httpd", "-f", "-p", "8080"},
+			Image: testImage,
+			// An empty directory: even while published, the server has nothing to hand out.
+			Cmd:          []string{"sh", "-c", "mkdir -p /tmp/empty && exec httpd -f -p 8080 -h /tmp/empty"},
 			ExposedPorts: network.PortSet{port: {}},
 			Labels:       map[string]string{testLabel: tag},
 		},
@@ -111,17 +113,21 @@ func serve(t *testing.T, c *Client, hostIP string) (id, name string) {
 	if err != nil {
 		t.Fatalf("create (is %s pulled?): %v", testImage, err)
 	}
-	t.Cleanup(func() { // a fresh context: the test's own may be gone by now
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if _, err := c.api.ContainerRemove(ctx, created.ID, client.ContainerRemoveOptions{Force: true}); err != nil {
-			t.Errorf("remove %s: %v", name, err)
-		}
-	})
+	t.Cleanup(func() { remove(t, c, created.ID) })
 	if _, err := c.api.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	return created.ID, name
+}
+
+// remove deletes a test container with a fresh context (the test's own may be gone by
+// now); one already removed is fine.
+func remove(t *testing.T, c *Client, id string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err := c.api.ContainerRemove(ctx, id, client.ContainerRemoveOptions{Force: true}); err != nil && !errdefs.IsNotFound(err) {
+		t.Errorf("remove %s: %v", id, err)
+	}
 }
 
 // scanOwn runs a real live scan and keeps only the services of the given containers:
@@ -163,8 +169,11 @@ func portFinding(findings []model.Finding) *model.Finding {
 
 func TestPortOnEveryInterfaceIsReported(t *testing.T) {
 	c := daemon(t)
+	// Brief, deliberate exposure: this is the unsafe case, so the container serves an empty
+	// directory on 0.0.0.0 only between its start and this scan (well under a second).
 	id, name := serve(t, c, "0.0.0.0")
 	_, own, findings := scanOwn(t, c, id)
+	remove(t, c, id)
 	if len(own) != 1 || len(own[0].Ports) == 0 || own[0].Ports[0].Exposure != model.ExposureAll {
 		t.Fatalf("service not seen as open: %+v", own)
 	}
@@ -205,6 +214,7 @@ func TestFilteringKeepsOnlyTheTestsContainers(t *testing.T) {
 	open, _ := serve(t, c, "0.0.0.0")
 	local, _ := serve(t, c, "127.0.0.1")
 	all, own, findings := scanOwn(t, c, open, local)
+	remove(t, c, open) // the 0.0.0.0 one is not kept a moment longer than the scan
 	if len(own) != 2 {
 		t.Fatalf("both test containers must be found, got %d of %d", len(own), len(all))
 	}
