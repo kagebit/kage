@@ -38,6 +38,7 @@ type EnvVar struct {
 	Key       string
 	HasValue  bool
 	Reference bool // the value is a ${VAR} reference
+	Switch    bool // the value is 0/1, true/false, yes/no or on/off: a setting, not a secret
 }
 
 // Service is the single view the rules run on, whether it comes from a compose file or a container.
@@ -77,10 +78,17 @@ type Finding struct {
 }
 
 type FirewallStatus struct {
-	Backend     string `json:"backend"` // "ufw" | "none" | "unknown"
-	UFWActive   bool   `json:"ufw_active"`
-	Bypassed    []Port `json:"bypassed"` // published by Docker past a firewall that looks closed
-	Unsupported string `json:"unsupported,omitempty"`
+	// "ufw" | "iptables-nft" | "iptables-legacy" | "nftables" | "none" | "unknown"
+	Backend       string `json:"backend"`
+	UFWActive     bool   `json:"ufw_active"`
+	Bypassed      []Port `json:"bypassed"` // published by Docker past a firewall that looks closed
+	Unsupported   string `json:"unsupported,omitempty"`
+	IPTables      string `json:"iptables,omitempty"`       // "nf_tables" | "legacy": what the iptables command drives
+	DockerBackend string `json:"docker_backend,omitempty"` // Docker's FirewallBackend (Docker >= 28.1 only)
+	Rules         string `json:"rules,omitempty"`          // "read" | "needs_root" | "failed"
+	// Rules in DOCKER-USER that Docker did not write; only when they were read with iptables.
+	// The rules themselves never leave the firewall package.
+	DockerUserRules *int `json:"docker_user_rules,omitempty"`
 }
 
 // AllowEntry marks one finding as intended. It names the compose file the service comes

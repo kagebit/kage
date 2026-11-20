@@ -262,3 +262,27 @@ func TestLogPrintsActions(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+// sudo kage guard status must report the pairing of the user who ran sudo (the one the
+// service runs as), not root's, and must not read that user's token as root.
+func TestGuardStatusUnderSudoReadsTheSudoUser(t *testing.T) {
+	userHome := t.TempDir()
+	dir := filepath.Join(userHome, ".config", "kage")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte("[telegram]\nchat_id = 42\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "secrets"), []byte("telegram_token = \"x\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g := guardDeps{
+		systemd:    service.Systemd{Euid: 0, Run: func(string, ...string) ([]byte, error) { return []byte("active"), nil }},
+		lookupHome: func(u string) (string, error) { return userHome, nil },
+	}
+	out, err := runGuard(t, t.TempDir(), map[string]string{"SUDO_USER": "alice"}, g, "guard", "status")
+	if err != nil || !strings.Contains(out, "telegram   paired") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+}

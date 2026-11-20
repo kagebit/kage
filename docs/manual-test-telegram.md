@@ -79,22 +79,23 @@ En unos segundos debe llegar **un** aviso: `HIGH R4 … kage-test-web :8080 · s
 - `docker restart kage-test-web`: no debe llegar un aviso nuevo.
 
 ### B3. Servicio de compose
+> El servicio corre con `PrivateTmp=yes`: no ve los compose que estén en `/tmp`, y entonces el aviso dice «started with docker run» y no ofrece «It's intended» ni «Fix at the root». Por eso esta prueba usa `~/kage-test`.
 ```bash
-mkdir -p /tmp/kage-test && cd /tmp/kage-test
+mkdir -p ~/kage-test && cd ~/kage-test
 printf 'services:\n  db:\n    image: mariadb:11.4\n    environment:\n      MARIADB_RANDOM_ROOT_PASSWORD: "1"\n    ports:\n      - "3306:3306"\n' > compose.yml
 docker compose up -d
 ```
-Debe llegar un aviso `CRIT R1 … db :3306 · /tmp/kage-test/compose.yml` con **tres** botones.
+Debe llegar un aviso `CRIT R1 … db :3306 · ~/kage-test/compose.yml` con **tres** botones.
 
 1. **Repetición:** pulsa **🛑 Stop**. El contenedor se para y el mensaje dice «Stopped.». Si Telegram te deja pulsar otra vez el mismo botón (por ejemplo desde una copia del mensaje), debe responder «This button was already used.» y no hacer nada.
-2. `docker compose up -d` otra vez → nuevo aviso. Pulsa **✅ It's intended**: debe añadir un bloque `[[allow]]` con `compose = "/tmp/kage-test/compose.yml"` al final de `~/.config/kage/config.toml`, sin tocar lo demás.
+2. `docker compose up -d` otra vez → nuevo aviso. Pulsa **✅ It's intended**: debe añadir un bloque `[[allow]]` con `compose = "/home/<tú>/kage-test/compose.yml"` al final de `~/.config/kage/config.toml`, sin tocar lo demás.
 3. `docker compose restart` → no debe llegar aviso. `kage scan` debe marcar R1 de `db` como permitido.
 4. **Suplantación (deuda de la v0.1):** crea otro proyecto con un servicio llamado igual:
    ```bash
-   mkdir -p /tmp/kage-test2 && cp /tmp/kage-test/compose.yml /tmp/kage-test2/ && sed -i 's/3306:3306/3307:3306/' /tmp/kage-test2/compose.yml
-   (cd /tmp/kage-test2 && docker compose up -d)
+   mkdir -p ~/kage-test2 && cp ~/kage-test/compose.yml ~/kage-test2/ && sed -i 's/3306:3306/3307:3306/' ~/kage-test2/compose.yml
+   (cd ~/kage-test2 && docker compose up -d)
    ```
-   **Debe** llegar un aviso para `db :3307`: el permiso de `/tmp/kage-test` no se hereda.
+   **Debe** llegar un aviso para `db :3307`: el permiso de `~/kage-test` no se hereda.
 
 ### B4. Botón reenviado
 Reenvía uno de los avisos con botones vigentes a otro chat (otra cuenta o un grupo donde no esté emparejado el bot) y pulsa un botón allí. No debe pasar nada: ni acción, ni respuesta. Después púlsalo en tu chat: debe funcionar (el intento ajeno no lo gastó).
@@ -111,8 +112,8 @@ Una línea por cada acción, con hora, tipo, regla, servicio y resultado. `~/.lo
 ## C. Limpieza
 ```bash
 docker rm -f kage-test-web 2>/dev/null
-(cd /tmp/kage-test && docker compose down); (cd /tmp/kage-test2 && docker compose down)
-rm -rf /tmp/kage-test /tmp/kage-test2
+(cd ~/kage-test && docker compose down); (cd ~/kage-test2 && docker compose down)
+rm -rf ~/kage-test ~/kage-test2
 ```
 Quita el bloque `[[allow]]` de prueba de `config.toml`. Si quieres invalidar el bot de pruebas: @BotFather → `/revoke`. Volver a ejecutar `kage pair telegram` genera una clave de botones nueva e invalida todos los botones pendientes.
 
@@ -143,6 +144,8 @@ Este botón solo aparece cuando el guardián corre en una terminal (`kage guard 
 3. `kage undo` restaura el archivo (el contenedor sigue con lo último que se levantó: vuelve a hacer `docker compose up -d` si quieres).
 
 ## D3. Cerrar puerta (SOLO máquina desechable)
+> **Guía completa, paso a paso, en una VM de Hyper-V:** [manual-test-vm.md](manual-test-vm.md).
+
 1. En `~/.config/kage/config.toml` añade tu red, por ejemplo:
    ```toml
    [network]

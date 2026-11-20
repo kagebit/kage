@@ -1,0 +1,47 @@
+# GoReleaser v2.20.2. Local builds only, never published from here:
+#   goreleaser check && goreleaser release --snapshot --clean
+# Homebrew and AUR files are written by hand in packaging/, not generated here.
+# darwin and linux/arm64 are compiled but untested: only linux/amd64 is tested.
+version: 2
+
+project_name: kage
+
+builds:
+  - id: kage
+    main: ./cmd/kage
+    binary: kage
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath, -buildvcs=false]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: kage
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # Same mtime for every file, so archives are reproducible (fields verified in v2.20.2:
+    # two snapshots with fixed dates gave identical checksums). Without a git remote,
+    # snapshots get no commit date and fall back to the current time.
+    builds_info:
+      mtime: "{{ .CommitDate }}"
+    files:
+      - src: LICENSE
+        info: { mtime: "{{ .CommitDate }}" }
+      - src: README.md
+        info: { mtime: "{{ .CommitDate }}" }
+      - src: README.es.md
+        info: { mtime: "{{ .CommitDate }}" }
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+changelog:
+  disable: true
+
+release:
+  disable: true

@@ -1,0 +1,30 @@
+{
+  "name": "kage-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "check": "astro check",
+    "lighthouse": "sh scripts/lighthouse.sh"
+  },
+  "dependencies": {
+    "@fontsource/geist": "5.3.0",
+    "@fontsource/geist-mono": "5.3.0",
+    "@fontsource/space-grotesk": "5.3.0",
+    "astro": "7.4.12",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "lighthouse": "13.6.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}

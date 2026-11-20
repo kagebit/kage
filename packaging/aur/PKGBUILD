@@ -1,0 +1,21 @@
+# AUR package (kage-bin), written by hand and NOT published.
+# Every URL and sha256sum below is a PLACEHOLDER until a real release exists: take them
+# from that release's checksums.txt. aarch64 is compiled but untested.
+pkgname=kage-bin
+pkgver=PLACEHOLDER
+pkgrel=1
+pkgdesc="Finds the Docker ports your firewall thinks it is blocking"
+arch=('x86_64' 'aarch64')
+url="https://PLACEHOLDER.invalid/kage"
+license=('Apache-2.0')
+provides=('kage')
+conflicts=('kage')
+source_x86_64=("https://PLACEHOLDER.invalid/kage/releases/download/v${pkgver}/kage_${pkgver}_linux_amd64.tar.gz")
+source_aarch64=("https://PLACEHOLDER.invalid/kage/releases/download/v${pkgver}/kage_${pkgver}_linux_arm64.tar.gz")
+sha256sums_x86_64=('PLACEHOLDER')
+sha256sums_aarch64=('PLACEHOLDER')
+
+package() {
+  install -Dm0755 kage "${pkgdir}/usr/bin/kage"
+  install -Dm0644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

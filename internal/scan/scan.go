@@ -102,6 +102,8 @@ func (s Scanner) Live(ctx context.Context) (model.Report, error) {
 		}
 	}
 
+	s.Rules.Sort(findings) // the compose-only findings were appended after the live ones
+
 	var fw *model.FirewallStatus
 	if s.Firewall != nil {
 		st, err := s.Firewall.Status(ctx, published)

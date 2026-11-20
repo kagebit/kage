@@ -126,7 +126,8 @@ rules:
     params:
       # Case-insensitive match on the variable NAME. The value is never printed.
       key_patterns: ["PASSWORD", "PASSWD", "SECRET", "TOKEN", "API_KEY", "APIKEY", "PRIVATE_KEY"]
-      # A value is "plaintext" when it is non-empty and is not a ${VAR} reference.
+      # A value is "plaintext" when it is non-empty, is not a ${VAR} reference and is not a
+      # switch (0/1, true/false, yes/no, on/off: MARIADB_RANDOM_ROOT_PASSWORD: "1" is a setting).
       ignore_suffixes: ["_FILE"]
     title:
       en: "Secret written in plain text"

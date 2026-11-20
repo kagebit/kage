@@ -40,6 +40,13 @@ var words = map[string]map[string]string{
 		"unparsed": "could not read this port (it uses a variable); check it by hand:", "fw_unknown": "kage could not read the firewall configuration.",
 		"fw_bypass": "UFW is active, but Docker publishes past it:", "fw_ok": "UFW is active and no published port gets past it.",
 		"fw_off": "UFW is installed but not enabled.", "fw_none": "No UFW found on this host.",
+		"fw_backend": "No UFW; the firewall is %s.",
+		"rules_root": "kage cannot read the live rules without root (CAP_NET_ADMIN). To see them: sudo kage scan",
+		"rules_du":   "DOCKER-USER has %d rule(s) of your own.",
+		"rules_nft":  "nftables ruleset read. Docker runs on its nftables backend, which has no DOCKER-USER chain.",
+		"rules_fail": "kage could not list the rules (is there a DOCKER-USER chain?).",
+		"fw_why": "Why: Docker rewrites the destination of a published port in PREROUTING (nat table), so the packet goes through FORWARD, not INPUT. " +
+			"UFW and most INPUT rules never see it, and Docker adds its own accept rules. Your own rules belong in the DOCKER-USER chain: " + dockerDocs,
 	},
 	"es": {
 		"services": "servicios", "grade": "Nota", "clean": "Todas las puertas están cerradas. Nada que contar.",
@@ -47,8 +54,19 @@ var words = map[string]map[string]string{
 		"unparsed": "no pude leer este puerto (usa una variable); revísalo a mano:", "fw_unknown": "kage no pudo leer la configuración del firewall.",
 		"fw_bypass": "UFW está activo, pero Docker publica saltándoselo:", "fw_ok": "UFW está activo y ningún puerto publicado se lo salta.",
 		"fw_off": "UFW está instalado pero no activado.", "fw_none": "No hay UFW en este host.",
+		"fw_backend": "Sin UFW; el firewall es %s.",
+		"rules_root": "kage no puede leer las reglas en vivo sin root (CAP_NET_ADMIN). Para verlas: sudo kage scan",
+		"rules_du":   "DOCKER-USER tiene %d regla(s) tuya(s).",
+		"rules_nft":  "Leído el ruleset de nftables. Docker usa su backend nftables, que no tiene cadena DOCKER-USER.",
+		"rules_fail": "kage no pudo listar las reglas (¿existe la cadena DOCKER-USER?).",
+		"fw_why": "Por qué: Docker reescribe el destino de un puerto publicado en PREROUTING (tabla nat), así que el paquete pasa por FORWARD, no por INPUT. " +
+			"UFW y la mayoría de reglas de INPUT nunca lo ven, y Docker añade sus propias reglas de aceptación. Tus reglas van en la cadena DOCKER-USER: " + dockerDocs,
 	},
 }
+
+const dockerDocs = "https://docs.docker.com/engine/network/packet-filtering-firewalls/"
+
+var backendNames = map[string]string{"iptables-nft": "iptables (nf_tables)", "iptables-legacy": "iptables (legacy)", "nftables": "nftables"}
 
 var badges = map[string]string{"critical": "CRIT", "high": "HIGH", "medium": "MED ", "low": "LOW "}
 
@@ -119,12 +137,52 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 		fmt.Fprintf(out, "%s\n", dim.Render(fmt.Sprintf("%d %s", allowed, t["allowed"])))
 	}
 	if fw := r.Firewall; fw != nil {
-		fmt.Fprintf(out, "%s\n", firewallLine(fw, t))
+		backend, rulesLine, why := FirewallText(fw, o.Lang)
+		fmt.Fprintf(out, "%s\n", backend)
+		if rulesLine != "" {
+			fmt.Fprintf(out, "%s\n", rulesLine)
+		}
 		if fw.Unsupported != "" {
 			fmt.Fprintf(out, "%s\n", dim.Render(clean(fw.Unsupported)))
 		}
+		if anyExposed(r.Services) {
+			fmt.Fprintf(out, "%s\n", dim.Render(why))
+		}
 	}
 	return nil
+}
+
+// FirewallText says, in lang, which firewall runs, what kage could read of its rules
+// ("" when it did not try) and why Docker's published ports get past INPUT rules.
+func FirewallText(fw *model.FirewallStatus, lang string) (backend, rulesLine, why string) {
+	t := words[lang]
+	if t == nil {
+		t = words["en"]
+	}
+	switch fw.Rules {
+	case "needs_root":
+		rulesLine = t["rules_root"]
+	case "failed":
+		rulesLine = t["rules_fail"]
+	case "read":
+		if fw.DockerBackend == "nftables" || fw.IPTables == "" && fw.Backend == "nftables" {
+			rulesLine = t["rules_nft"]
+		} else if fw.DockerUserRules != nil {
+			rulesLine = fmt.Sprintf(t["rules_du"], *fw.DockerUserRules)
+		}
+	}
+	return firewallLine(fw, t), rulesLine, t["fw_why"]
+}
+
+func anyExposed(services []model.Service) bool {
+	for _, svc := range services {
+		for _, p := range svc.Ports {
+			if p.Exposure != model.ExposureLoopback {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // clean drops control characters: service names and keys come from files and labels
@@ -167,6 +225,8 @@ func firewallLine(fw *model.FirewallStatus, t map[string]string) string {
 	switch {
 	case fw.Backend == "unknown":
 		return t["fw_unknown"]
+	case backendNames[fw.Backend] != "":
+		return fmt.Sprintf(t["fw_backend"], backendNames[fw.Backend])
 	case fw.Backend != "ufw":
 		return t["fw_none"]
 	case !fw.UFWActive:

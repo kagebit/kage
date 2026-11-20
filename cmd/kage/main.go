@@ -25,6 +25,7 @@ import (
 	"github.com/kagebit/kage/internal/config"
 	"github.com/kagebit/kage/internal/dockerx"
 	"github.com/kagebit/kage/internal/firewall"
+	"github.com/kagebit/kage/internal/model"
 	"github.com/kagebit/kage/internal/notify/telegram"
 	"github.com/kagebit/kage/internal/rules"
 	"github.com/kagebit/kage/internal/scan"
@@ -52,11 +53,14 @@ type deps struct {
 	readFile func(string) ([]byte, error)
 	docker   func() (scan.Docker, func(), error)
 	guard    guardDeps
+	runFW    firewall.Runner // read-only firewall commands; nil runs nothing
+	netAdmin func() bool     // whether this process may list firewall rules
 }
 
 func main() {
 	d := deps{
 		out: os.Stdout, in: os.Stdin, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
+		runFW: firewall.Trusted(firewall.ReadOutput, firewall.SystemDirs), netAdmin: hasNetAdmin,
 		docker: func() (scan.Docker, func(), error) {
 			c, err := dockerx.New()
 			if err != nil {
@@ -106,10 +110,12 @@ func main() {
 			errOut:      os.Stderr,
 			pairTimeout: 5 * time.Minute,
 			canFirewall: func() bool {
-				if _, err := exec.LookPath("iptables"); err != nil {
+				ipt, err := firewall.FindTool("iptables", firewall.SystemDirs)
+				if err != nil || !hasNetAdmin() {
 					return false
 				}
-				return hasNetAdmin()
+				out, err := exec.Command(ipt, "--version").Output()
+				return err == nil && firewall.DoorsSupported(string(out), os.Geteuid())
 			},
 			underService: func() bool { return os.Getenv("KAGE_SERVICE") == "1" },
 		},
@@ -118,7 +124,7 @@ func main() {
 	defer stop()
 	if err := newRoot(d).ExecuteContext(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, "kage:", err)
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
 }
 
@@ -132,6 +138,7 @@ func newRoot(d deps) *cobra.Command {
 		Long:          "kage finds the Docker ports your firewall thinks it is blocking.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		Args:          cobra.NoArgs, // "kage scna" is a usage error, not a silent help page
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			fmt.Fprint(d.out, ascii)
 			cmd.SetOut(d.out)
@@ -157,11 +164,16 @@ func newRoot(d deps) *cobra.Command {
 
 	var files []string
 	var asJSON bool
+	var failOn string
 	scanCmd := &cobra.Command{
 		Use:   "scan",
 		Short: "Check running containers, or compose files with --file",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			minRank, err := severityRank(failOn)
+			if err != nil {
+				return err
+			}
 			set, err := rules.Default()
 			if err != nil {
 				return err
@@ -179,14 +191,14 @@ func newRoot(d deps) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return ui.Render(d.out, report, set, opts)
+				return verdict(ui.Render(d.out, report, set, opts), report, minRank)
 			}
 
 			docker, closeDocker, err := d.docker()
 			if err == nil {
 				defer closeDocker()
 				s.Docker = docker
-				s.Firewall = firewall.UFW{ReadFile: d.readFile}
+				s.Firewall = d.firewall(docker)
 			}
 			report, liveErr := s.Live(cmd.Context())
 			if errors.Is(liveErr, scan.ErrNoDocker) {
@@ -198,11 +210,12 @@ func newRoot(d deps) *cobra.Command {
 			if liveErr != nil {
 				return liveErr
 			}
-			return ui.Render(d.out, report, set, opts)
+			return verdict(ui.Render(d.out, report, set, opts), report, minRank)
 		},
 	}
 	scanCmd.Flags().StringArrayVarP(&files, "file", "f", nil, "compose file to check without Docker (repeatable)")
-	scanCmd.Flags().BoolVar(&asJSON, "json", false, "machine-readable output")
+	scanCmd.Flags().BoolVar(&asJSON, "json", false, "machine-readable output (schema: docs/json-schema.json)")
+	scanCmd.Flags().StringVar(&failOn, "fail-on", "", "exit with code 3 if a finding is at or above: critical, high, med or low")
 
 	doctorCmd := &cobra.Command{
 		Use:   "doctor",
@@ -229,21 +242,35 @@ func newRoot(d deps) *cobra.Command {
 				}
 			}
 
-			switch fw, err := (firewall.UFW{ReadFile: d.readFile}).Status(cmd.Context(), nil); {
+			path := config.Path(d.getenv)
+			cfg, cfgErr := config.Load(path)
+			var docker any
+			if dk, closeDocker, err := d.docker(); err == nil {
+				defer closeDocker()
+				docker = dk
+			}
+			switch fw, err := d.firewall(docker).Status(cmd.Context(), nil); {
 			case err != nil:
 				line("WARN", "firewall", err.Error())
-			case fw.Unsupported != "":
-				line("WARN", "firewall", fw.Unsupported)
-			case fw.Backend == "none":
-				line("WARN", "firewall", "no UFW found")
-			case !fw.UFWActive:
-				line("WARN", "firewall", "UFW is installed but not enabled")
 			default:
-				line("OK", "firewall", "UFW is enabled")
+				backend, rulesLine, why := ui.FirewallText(&fw, lang(cfg))
+				switch {
+				case fw.Unsupported != "":
+					line("WARN", "firewall", fw.Unsupported)
+				case fw.Backend == "none" || fw.Backend == "ufw" && !fw.UFWActive:
+					line("WARN", "firewall", backend)
+				default:
+					line("OK", "firewall", backend)
+				}
+				status := map[string]string{firewall.RulesRead: "OK", firewall.RulesNeedRoot: "INFO"}[fw.Rules]
+				if status == "" {
+					status = "WARN"
+				}
+				line(status, "fw rules", rulesLine)
+				fmt.Fprintf(out, "%-14s %s\n", "", why)
 			}
 
-			path := config.Path(d.getenv)
-			switch _, err := config.Load(path); {
+			switch err := cfgErr; {
 			case err != nil:
 				line("FAIL", "config", path+": "+err.Error())
 			case config.Loose(path):
@@ -264,8 +291,30 @@ func newRoot(d deps) *cobra.Command {
 
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)
 	addGuardCommands(root, d, lang)
-	addFixCommands(root, d)
+	addFixCommands(root, d, lang)
+	markUsageErrors(root)
 	return root
+}
+
+// firewall reads the host firewall; the Docker client, when it can, says which backend
+// Docker itself runs on.
+func (d deps) firewall(docker any) firewall.Host {
+	h := firewall.Host{ReadFile: d.readFile, Run: d.runFW, NetAdmin: d.netAdmin}
+	if fb, ok := docker.(interface{ FirewallBackend(context.Context) string }); ok {
+		h.DockerBackend = fb.FirewallBackend
+	}
+	return h
+}
+
+// verdict turns a rendered report into the scan's result: errFindings when --fail-on is hit.
+func verdict(renderErr error, r model.Report, minRank int) error {
+	if renderErr != nil {
+		return renderErr
+	}
+	if failsAt(r, minRank) {
+		return errFindings
+	}
+	return nil
 }
 
 // ownerOf reports a path's owner and mode without following a symlink.

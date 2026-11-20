@@ -2,6 +2,26 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-11-20
+### Added
+- `kage scan --fail-on critical|high|med|medium|low` (live and `--file`): exit code 3 when a finding at or above the threshold exists. Allowlisted findings do not count. Without it the exit code stays 0.
+- Stable exit codes: 0 ok, 1 runtime error, 2 usage error, 3 findings at or above `--fail-on`.
+- `docs/json-schema.json` for `kage scan --json`, checked by tests against live and `--file` output.
+- Firewall without UFW: backend detected without root (ufw, iptables-nft, iptables-legacy, nftables, none, unknown); live rules read read-only only with `CAP_NET_ADMIN`; new JSON fields `iptables`, `docker_backend` (Docker 28.1 or newer), `rules` and `docker_user_rules` (a count).
+- Integration tests against a real Docker daemon (`go test -tags integration ./...`): only containers labelled `kage.test` are created and removed.
+- `scripts/install.sh` (`--system`, `--from-dir`), GoReleaser v2.20.2 snapshot config with reproducible flags, and Homebrew and AUR files in `packaging/` (PLACEHOLDER URLs and hashes, nothing published).
+- `scripts/gen-terminal.sh` and a terminal fixture with real v0.4 output.
+### Changed
+- Raw firewall rules never appear in `--json`; `iptables` and `nft` run by absolute root-owned path.
+- `install.sh` validates the version, accepts https only, one archive and a regular file.
+### Known limits
+- Close door needs iptables-nft for the guard service. With iptables-legacy, a non-root process with `CAP_NET_ADMIN` (even plus `CAP_NET_RAW`) cannot open `/run/xtables.lock` (root:root 0600), so the button is not offered there; `sudo kage undo` still works as root. Measured on a disposable VM (2026-11-20). With iptables-nft, `CAP_NET_ADMIN` alone is enough.
+- The guard service runs with `PrivateTmp=yes`, so it cannot read compose files under `/tmp`: a service started from there is reported as "started with docker run" (no allowlist or fix buttons). `kage scan` run by hand is not affected.
+- No release is published. The SHA-256 check only catches corrupted downloads, not a tampered release; signing (cosign or minisign) is pending before publishing.
+- Only linux/amd64 is tested. linux/arm64, darwin/amd64 and darwin/arm64 are compiled, untested.
+- The v0.3 "Close door" has never been run on a real machine.
+- `kage exposure` moved to v0.5 (depends on pulse).
+
 ## [0.3.0] - 2026-11-20
 ### Added
 - `kage fix -f <compose>`: binds the open ports (R1/R4 on every interface, not allowed) to 127.0.0.1, editing only those lines; shows the diff, asks, keeps a backup next to the file. Symlinks refused.
