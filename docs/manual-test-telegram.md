@@ -144,6 +144,8 @@ Este botón solo aparece cuando el guardián corre en una terminal (`kage guard 
 3. `kage undo` restaura el archivo (el contenedor sigue con lo último que se levantó: vuelve a hacer `docker compose up -d` si quieres).
 
 ## D3. Cerrar puerta (SOLO máquina desechable)
+> **Guía completa, paso a paso, en una VM de Hyper-V:** [manual-test-vm.md](manual-test-vm.md).
+
 1. En `~/.config/kage/config.toml` añade tu red, por ejemplo:
    ```toml
    [network]
