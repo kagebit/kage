@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
-## [Unreleased] — 0.4.0 (not tagged: kagebit tags it after his manual tests)
+## [0.4.0] - 2026-11-20
 ### Added
 - `kage scan --fail-on critical|high|med|medium|low` (live and `--file`): exit code 3 when a finding at or above the threshold exists. Allowlisted findings do not count. Without it the exit code stays 0.
 - Stable exit codes: 0 ok, 1 runtime error, 2 usage error, 3 findings at or above `--fail-on`.
