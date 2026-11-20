@@ -3,6 +3,7 @@
 # Runs on WSL; every firewall write happens on the VM, over ssh. Never point it at a
 # machine you care about.
 #   scripts/vm-run.sh VM_IP [LAN_CIDR]
+#   REACH_VIA_WINDOWS=1 scripts/vm-run.sh VM_IP 172.17.16.0/20   (VM on the Default Switch)
 # Needs: the VM user (VM_USER, default tester) with passwordless sudo, Docker, and the
 # key ~/.ssh/kage-vm. It drives the production DockerUser through vmtool (go build -tags
 # vmtest) in a transient systemd unit with the service's hardening, so Telegram is not
@@ -45,7 +46,15 @@ rh() { ssh "${SSH_OPTS[@]}" "$DEST" bash kage-vm/vm-helper.sh "$@" </dev/null; }
 
 # From WSL, with the Windows host's address when the VM is on the External Switch.
 # shellcheck disable=SC2016 # $1 expands in the child bash
+# REACH_VIA_WINDOWS=1: the VM is on the Default Switch (NAT), which WSL cannot route to;
+# the client is then Windows itself (its vEthernet address, e.g. 172.17.16.1).
 reach() {
+	if [ "${REACH_VIA_WINDOWS:-}" = 1 ]; then
+		/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command \
+			"if ((Test-NetConnection $VM_IP -Port 8080 -WarningAction SilentlyContinue).TcpTestSucceeded) { exit 0 } else { exit 1 }" \
+			</dev/null >/dev/null 2>&1
+		return
+	fi
 	if command -v nc >/dev/null; then nc -z -w 3 "$VM_IP" 8080 </dev/null
 	else timeout 5 bash -c ': </dev/tcp/"$1"/8080' _ "$VM_IP" 2>/dev/null; fi
 }
@@ -126,7 +135,7 @@ diff) fw 2>/dev/null | diff "snap-$1.txt" - ;;
 count) sudo iptables -w -S DOCKER-USER 2>/dev/null | grep -c -- "kage:$1" || true ;;
 rules) sudo iptables -w -S DOCKER-USER 2>/dev/null ;;
 local) curl -sf -m 5 http://127.0.0.1:8080 | grep -q "kage test OK" ;;
-egress) out=$(compose exec -T web wget -qO- -T 5 http://example.com 2>/dev/null) && [ -n "$out" ] ;;
+egress) compose exec -T web wget -S -O /dev/null -T 5 http://1.1.1.1 2>&1 | grep -q "HTTP/1.1 30[0-9]" ;; # by IP: the Default Switch DNS is unreliable
 *) echo "unknown: $cmd" >&2; exit 2 ;;
 esac
 HELPER
@@ -166,7 +175,7 @@ round() { # backend id allow expect(blocked|open) rows...
 		check 9 "$b: WSL->VM:8080 passes (allow $allow)" reach
 	fi
 	check 6 "$b: VM reaches 127.0.0.1:8080" rh local
-	check 7 "$b: container egress to example.com" rh egress
+	check 7 "$b: container egress (TCP to 1.1.1.1:80)" rh egress
 	rh tool "$caps" recover >/dev/null 2>&1 || true
 	check 10 "$b: recover keeps the $n rules of a finished door" count_is "$id" "$n"
 	if rh tool "$caps" open "$id" >/dev/null 2>&1; then

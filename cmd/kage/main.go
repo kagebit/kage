@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"os/user"
 	"path/filepath"
@@ -109,10 +110,12 @@ func main() {
 			errOut:      os.Stderr,
 			pairTimeout: 5 * time.Minute,
 			canFirewall: func() bool {
-				if _, err := firewall.FindTool("iptables", firewall.SystemDirs); err != nil {
+				ipt, err := firewall.FindTool("iptables", firewall.SystemDirs)
+				if err != nil || !hasNetAdmin() {
 					return false
 				}
-				return hasNetAdmin()
+				out, err := exec.Command(ipt, "--version").Output()
+				return err == nil && firewall.DoorsSupported(string(out), os.Geteuid())
 			},
 			underService: func() bool { return os.Getenv("KAGE_SERVICE") == "1" },
 		},

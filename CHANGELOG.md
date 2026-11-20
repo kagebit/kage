@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Raw firewall rules never appear in `--json`; `iptables` and `nft` run by absolute root-owned path.
 - `install.sh` validates the version, accepts https only, one archive and a regular file.
 ### Known limits
+- Close door needs iptables-nft for the guard service. With iptables-legacy, a non-root process with `CAP_NET_ADMIN` (even plus `CAP_NET_RAW`) cannot open `/run/xtables.lock` (root:root 0600), so the button is not offered there; `sudo kage undo` still works as root. Measured on a disposable VM (2026-11-20). With iptables-nft, `CAP_NET_ADMIN` alone is enough.
 - The guard service runs with `PrivateTmp=yes`, so it cannot read compose files under `/tmp`: a service started from there is reported as "started with docker run" (no allowlist or fix buttons). `kage scan` run by hand is not affected.
 - No release is published. The SHA-256 check only catches corrupted downloads, not a tampered release; signing (cosign or minisign) is pending before publishing.
 - Only linux/amd64 is tested. linux/arm64, darwin/amd64 and darwin/arm64 are compiled, untested.
