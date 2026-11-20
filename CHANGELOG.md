@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
-## [Unreleased] - 0.3.0 (not tagged: kagebit tags it after his manual test)
+## [0.3.0] - 2026-11-20
 ### Added
 - `kage fix -f <compose>`: binds the open ports (R1/R4 on every interface, not allowed) to 127.0.0.1, editing only those lines; shows the diff, asks, keeps a backup next to the file. Symlinks refused.
 - `kage undo`: restores the last fix (only if the file is still what the fix wrote) or reopens the last closed door.
