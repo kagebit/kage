@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+### Changed
+- R6 `ignore_values` in `rules/rules.yaml` (`0`, `1`, `true`, `false`, `yes`, `no`, `on`, `off`; trimmed, case-insensitive): the switch values that are settings, not secrets, now come from the rule file instead of Go code, so compose-city gets them through `npm run sync`. The parser still stores only a boolean, never the value.
+
 ## [0.4.0] - 2026-11-20
 ### Added
 - `kage scan --fail-on critical|high|med|medium|low` (live and `--file`): exit code 3 when a finding at or above the threshold exists. Allowlisted findings do not count. Without it the exit code stays 0.

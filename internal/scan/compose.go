@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/netip"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/kagebit/kage/internal/model"
+	"github.com/kagebit/kage/internal/rules"
 )
 
 // Bounds on what the parser accepts (THREAT_MODEL T-T5).
@@ -344,12 +346,21 @@ func buildPorts(ip, host, container, proto string) ([]model.Port, error) {
 	return out, nil
 }
 
+// switchValues is R6 ignore_values from the embedded rules.yaml. If the file
+// does not load the list is empty: R6 reports more, never less (kage then exits on rules.Default).
+var switchValues = defaultSwitchValues()
+
+func defaultSwitchValues() []string {
+	set, err := rules.Default()
+	if err != nil {
+		return nil
+	}
+	return set.SwitchValues()
+}
+
 // isSwitch reports a value that turns something on or off, such as
 // MARIADB_RANDOM_ROOT_PASSWORD: "1". It is a setting, never a secret.
 func isSwitch(s string) bool {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "0", "1", "true", "false", "yes", "no", "on", "off":
-		return true
-	}
-	return false
+	s = strings.TrimSpace(s)
+	return slices.ContainsFunc(switchValues, func(v string) bool { return strings.EqualFold(s, strings.TrimSpace(v)) })
 }

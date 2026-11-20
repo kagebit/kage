@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/kagebit/kage/internal/model"
+	"github.com/kagebit/kage/internal/rules"
+	rulesyaml "github.com/kagebit/kage/rules"
 )
 
 // Regression tests for the v0.1 code review.
@@ -111,6 +113,38 @@ func TestSwitchValuesAreNotSecrets(t *testing.T) {
 	}
 	if len(keys) != 1 || keys[0] != "DB_PASSWORD" {
 		t.Fatalf("R6 keys = %v, want only DB_PASSWORD", keys)
+	}
+}
+
+// The switch list is R6 ignore_values in rules.yaml, not code: change it in a set and the parser follows.
+func TestSwitchValuesComeFromRulesYAML(t *testing.T) {
+	if got := newScanner(t).Rules.SwitchValues(); len(got) != 8 {
+		t.Fatalf("embedded R6 ignore_values = %v, want the 8 switch values", got)
+	}
+	data := strings.Replace(string(rulesyaml.YAML), `ignore_values: ["0", "1",`, `ignore_values: [" ENABLED ", "1",`, 1)
+	set, err := rules.Load([]byte(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(set.SwitchValues()) != 8 {
+		t.Fatal("test set did not change ignore_values: rules.yaml format changed?")
+	}
+	old := switchValues
+	switchValues = set.SwitchValues()
+	t.Cleanup(func() { switchValues = old })
+
+	svcs, err := ParseCompose("c.yml", []byte("services:\n  db:\n    image: x:1\n    environment:\n      A_PASSWORD: \"0\"\n      B_PASSWORD: enabled\n      C_PASSWORD: \"1\"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	for _, f := range set.Evaluate(svcs) {
+		if f.RuleID == "R6" {
+			keys = append(keys, f.Vars["key"])
+		}
+	}
+	if len(keys) != 1 || keys[0] != "A_PASSWORD" {
+		t.Fatalf("R6 keys = %v, want only A_PASSWORD (\"0\" removed from the list, \"enabled\" added)", keys)
 	}
 }
 
