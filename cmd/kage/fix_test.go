@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kagebit/kage/internal/config"
 	"github.com/kagebit/kage/internal/scan"
 )
 
@@ -90,5 +91,50 @@ func TestFixNeedsAFileAndLeavesACleanOneAlone(t *testing.T) {
 	out, err := runIn(t, t.TempDir(), "", "fix", "-y", "-f", copyExample(t, "hardened.yml"))
 	if err != nil || !strings.Contains(out, "Nothing to bind") {
 		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+func TestFixAndUndoSpeakSpanish(t *testing.T) {
+	home := t.TempDir()
+	path := copyExample(t, "homelab.yml")
+
+	out, err := runIn(t, home, "n\n", "fix", "-f", path, "--lang", "es")
+	if err != nil || !strings.Contains(out, "\n¿Escribo este cambio? Se guarda una copia junto al archivo. [s/N] ") || !strings.Contains(out, "No he escrito nada.") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	out, err = runIn(t, home, "s\n", "fix", "-f", path, "--lang", "es")
+	if err != nil || !strings.Contains(out, "Escrito. Copia: ") || !strings.Contains(out, "\nAplícalo con: docker compose -f "+path+" up -d ") || !strings.Contains(out, "\nDeshazlo con: kage undo\n") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if out, _ := runIn(t, home, "", "fix", "-f", path, "--lang", "es"); !strings.Contains(out, "Nada que cerrar: ningún puerto de este archivo está abierto a todas las interfaces.") {
+		t.Fatalf("second fix: %s", out)
+	}
+
+	// undo takes the language from the config file when there is no flag
+	cfgPath := config.Path(func(k string) string {
+		if k == "HOME" {
+			return home
+		}
+		return ""
+	})
+	if err := os.MkdirAll(filepath.Dir(cfgPath), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfgPath, []byte("lang = \"es\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runIn(t, home, "", "undo")
+	if err != nil || !strings.Contains(out, "Restaurado "+path+" desde ") || !strings.Contains(out, "\nEl contenedor en marcha sigue con el arreglo; recréalo con: docker compose -f "+path+" up -d\n") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if out, _ := runIn(t, home, "", "undo"); out != "Nada que deshacer.\n" {
+		t.Fatalf("%q", out)
+	}
+}
+
+func TestFixUsageErrorInSpanishKeepsExitCode2(t *testing.T) {
+	out, err := runIn(t, t.TempDir(), "", "fix", "--lang", "es")
+	if exitCode(err) != exitUsage || !strings.Contains(out+err.Error(), "di qué archivo: kage fix -f docker-compose.yml") {
+		t.Fatalf("exit %d, err %v\n%s", exitCode(err), err, out)
 	}
 }

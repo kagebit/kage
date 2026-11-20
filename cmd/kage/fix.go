@@ -19,16 +19,28 @@ import (
 	"github.com/kagebit/kage/internal/scan"
 )
 
-func addFixCommands(root *cobra.Command, d deps) {
+func addFixCommands(root *cobra.Command, d deps, lang func(config.Config) string) {
 	var file string
 	var yes bool
+	// pick returns the text in the user's language (--lang, then the config, then $LANG).
+	pick := func() func(en, es string) string {
+		cfg, _ := config.Load(config.Path(d.getenv)) // a bad config only costs the language here
+		es := lang(cfg) == "es"
+		return func(en, esText string) string {
+			if es {
+				return esText
+			}
+			return en
+		}
+	}
 	fixCmd := &cobra.Command{
 		Use:   "fix",
 		Short: "Bind the open ports of a compose file to 127.0.0.1 (shows the diff, keeps a backup)",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
+			t := pick()
 			if file == "" {
-				return usageError{errors.New("say which file: kage fix -f docker-compose.yml")}
+				return usageError{errors.New(t("say which file: kage fix -f docker-compose.yml", "di qué archivo: kage fix -f docker-compose.yml"))}
 			}
 			abs, err := filepath.Abs(file)
 			if err != nil {
@@ -39,7 +51,7 @@ func addFixCommands(root *cobra.Command, d deps) {
 				return err
 			}
 			if len(ports) == 0 {
-				fmt.Fprintln(d.out, "Nothing to bind: no port of this file is open to every interface.")
+				fmt.Fprintln(d.out, t("Nothing to bind: no port of this file is open to every interface.", "Nada que cerrar: ningún puerto de este archivo está abierto a todas las interfaces."))
 				return nil
 			}
 			changes, err := actions.PreviewFix(abs, ports)
@@ -47,15 +59,15 @@ func addFixCommands(root *cobra.Command, d deps) {
 				return err
 			}
 			if len(changes) == 0 {
-				fmt.Fprintln(d.out, "The open ports use a syntax kage does not rewrite (variables or ranges); bind them to 127.0.0.1 by hand.")
+				fmt.Fprintln(d.out, t("The open ports use a syntax kage does not rewrite (variables or ranges); bind them to 127.0.0.1 by hand.", "Los puertos abiertos usan una sintaxis que kage no reescribe (variables o rangos); átalos a 127.0.0.1 a mano."))
 				return nil
 			}
 			fmt.Fprint(d.out, actions.Diff(abs, changes))
 			if !yes {
-				fmt.Fprint(d.out, "\nWrite this change? A backup is kept next to the file. [y/N] ")
+				fmt.Fprint(d.out, t("\nWrite this change? A backup is kept next to the file. [y/N] ", "\n¿Escribo este cambio? Se guarda una copia junto al archivo. [s/N] "))
 				answer, _ := bufio.NewReader(d.in).ReadString('\n')
 				if a := strings.ToLower(strings.TrimSpace(answer)); a != "y" && a != "yes" && a != "s" && a != "si" && a != "sí" {
-					fmt.Fprintln(d.out, "Nothing written.")
+					fmt.Fprintln(d.out, t("Nothing written.", "No he escrito nada."))
 					return nil
 				}
 			}
@@ -68,7 +80,7 @@ func addFixCommands(root *cobra.Command, d deps) {
 				services = append(services, s)
 			}
 			sort.Strings(services)
-			fmt.Fprintf(d.out, "Written. Backup: %s\nApply it with: docker compose -f %s up -d %s\nUndo with: kage undo\n", res.Backup, abs, strings.Join(services, " "))
+			fmt.Fprintf(d.out, t("Written. Backup: %s\nApply it with: docker compose -f %s up -d %s\nUndo with: kage undo\n", "Escrito. Copia: %s\nAplícalo con: docker compose -f %s up -d %s\nDeshazlo con: kage undo\n"), res.Backup, abs, strings.Join(services, " "))
 			return nil
 		},
 	}
@@ -80,6 +92,7 @@ func addFixCommands(root *cobra.Command, d deps) {
 		Short: "Undo the last kage fix",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
+			t := pick()
 			state := config.StateDir(d.getenv)
 			// With sudo, HOME is root's: use the log of the user who ran sudo.
 			if user := d.getenv("SUDO_USER"); user != "" && user != "root" && d.guard.lookupHome != nil {
@@ -94,17 +107,17 @@ func addFixCommands(root *cobra.Command, d deps) {
 			log := &actions.Log{Path: filepath.Join(state, "actions.log")}
 			e, err := actions.UndoLastWith(context.Background(), log, doors, "cli", time.Now)
 			if errors.Is(err, actions.ErrNothingToUndo) {
-				fmt.Fprintln(d.out, "Nothing to undo.")
+				fmt.Fprintln(d.out, t("Nothing to undo.", "Nada que deshacer."))
 				return nil
 			}
 			if err != nil {
 				return err
 			}
 			if e.Kind == "close" {
-				fmt.Fprintf(d.out, "Reopened the door of %s :%d.\n", e.Service, e.Port)
+				fmt.Fprintf(d.out, t("Reopened the door of %s :%d.\n", "Reabierta la puerta de %s :%d.\n"), e.Service, e.Port)
 				return nil
 			}
-			fmt.Fprintf(d.out, "Restored %s from %s.\nThe running container still has the fix; recreate it with: docker compose -f %s up -d\n", e.Compose, e.Backup, e.Compose)
+			fmt.Fprintf(d.out, t("Restored %s from %s.\nThe running container still has the fix; recreate it with: docker compose -f %s up -d\n", "Restaurado %s desde %s.\nEl contenedor en marcha sigue con el arreglo; recréalo con: docker compose -f %s up -d\n"), e.Compose, e.Backup, e.Compose)
 			return nil
 		},
 	}
