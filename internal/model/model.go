@@ -38,7 +38,7 @@ type EnvVar struct {
 	Key       string
 	HasValue  bool
 	Reference bool // the value is a ${VAR} reference
-	Switch    bool // the value is 0/1, true/false, yes/no or on/off: a setting, not a secret
+	Switch    bool // the value is in R6 ignore_values (0/1, true/false...): a setting, not a secret
 }
 
 // Service is the single view the rules run on, whether it comes from a compose file or a container.

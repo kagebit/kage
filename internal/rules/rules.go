@@ -24,6 +24,7 @@ type Params struct {
 	WebPorts         []int    `yaml:"web_ports"`
 	KeyPatterns      []string `yaml:"key_patterns"`
 	IgnoreSuffixes   []string `yaml:"ignore_suffixes"`
+	IgnoreValues     []string `yaml:"ignore_values"`
 	Tags             []string `yaml:"tags"`
 	MissingTagCounts bool     `yaml:"missing_tag_counts"`
 	SkipBuildOnly    bool     `yaml:"skip_build_only"`
@@ -111,6 +112,17 @@ func Load(data []byte) (*Set, error) {
 		}
 	}
 	return &s, nil
+}
+
+// SwitchValues returns ignore_values of the plaintext_secret rule: values that are
+// settings, not secrets. The parser matches them trimmed and case-insensitive.
+func (s *Set) SwitchValues() []string {
+	for _, r := range s.Rules {
+		if r.Check == "plaintext_secret" {
+			return r.Params.IgnoreValues
+		}
+	}
+	return nil
 }
 
 func (s *Set) rule(id string) (Rule, bool) {
