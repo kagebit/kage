@@ -1,5 +1,15 @@
 # Prueba manual de «Cerrar puerta» en una VM de Hyper-V (kage v0.3)
 
+## Automated run (vm-run.sh)
+
+Con una VM desechable ya preparada (Debian 13 cloud, usuario `tester` con sudo sin contraseña, Docker por cloud-init y la clave `~/.ssh/kage-vm`), desde WSL:
+```bash
+cd ~/src/kage && scripts/vm-run.sh IP_VM [RED_LAN]
+```
+**Qué cubre.** Compila `kage` y `vmtool` (`go build -tags vmtest`, el mismo `DockerUser` y el mismo ejecutor de confianza que el servicio), los copia a la VM y allí, con iptables-nft y luego iptables-legacy: cierra la puerta en una unidad transitoria de `systemd-run` con el mismo endurecimiento que `kage-guard.service` (primero solo `CAP_NET_ADMIN`; si falla, añade `CAP_NET_RAW` y lo anota), comprueba que WSL no llega al 8080 con solo Tailscale permitido, que la VM llega a 127.0.0.1 y que el contenedor sale a Internet, que `recover` (lo que hace el arranque) no quita una puerta terminada, y que al abrir `DOCKER-USER`, `FORWARD` y `nat DOCKER` quedan idénticos a la foto inicial. Con `RED_LAN`, repite permitiendo la LAN y WSL debe pasar (WSL sale con la IP de Windows en la LAN si la VM está en el External Switch). Al final deja la VM en iptables-nft, imprime la tabla de la sección 6 y la guarda en `docs/vm-results-<fecha>.md` (no se commitea).
+
+**Qué sigue siendo manual.** El móvil por Wi-Fi y por Tailscale (filas 1, 5 y la parte de móvil de 4 y 9), y todo lo de Telegram: que llegue el aviso y que el botón **Close door** y `kage undo` funcionen desde el servicio real (pasos 2.4, 3.2, 3.4 y 3.6 con el bot). Nunca lo ejecutes en tu WSL: solo escribe reglas en la VM.
+
 Guía para kagebit, pensada para leer en el móvil. Cerrar puerta escribe reglas de firewall, así que **solo se prueba aquí**, en una VM que puedes restaurar, nunca en tu WSL.
 
 Cada paso tiene tres partes:
