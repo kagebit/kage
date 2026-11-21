@@ -18,7 +18,7 @@ Por eso `ufw deny` no protege un puerto publicado, y por eso kage revisa el comp
 | `ufw` | el archivo de configuración de UFW lo marca como activo |
 | `iptables-nft` | `iptables --version` dice `nf_tables` |
 | `iptables-legacy` | `iptables --version` dice `legacy` |
-| `nftables` | la configuración guardada de nftables |
+| `nftables` | Docker con su backend nftables, o la configuración guardada de nftables |
 | `none`, `unknown` | no se reconoce nada |
 
 También informa del backend de firewall del propio Docker (`iptables` o `nftables`), solo con Docker 28.1 o posterior.

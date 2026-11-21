@@ -21,11 +21,12 @@ Solo hay dos, y ninguna ocurre si no la has configurado:
 
 - los mensajes de aviso: el nombre del equipo, la hora, el id y el título de la regla, el nombre del servicio, el puerto, la ruta del compose (acortada si es muy larga) y la explicación de la regla;
 - el intercambio de emparejado (el código que envías, un mensaje de confirmación) y tus pulsaciones de botón, como datos de callback que solo llevan un token corto firmado;
+- cuando pulsas **Arreglar de raíz**: las líneas del compose que cambiarían, antes y después (un mapeo de puerto como `"5432:5432"` → `"127.0.0.1:5432:5432"`);
 - las ediciones que se hacen a un mensaje tras pulsar un botón.
 
 El token de tu bot se guarda en local, y la API de Telegram lo lleva en la dirección de la petición, como exige la API de bots; kagectl lo quita de todos los mensajes de error. El tratamiento que Telegram hace de tus datos lo cubren las políticas de Telegram, no esta página. Telegram no cifra de extremo a extremo los chats con bots.
 
-**2. pulse** (solo `kagectl exposure`, solo con un `[pulse] endpoint` que hayas configurado, y tras confirmar salvo que pases `--yes`). Lo que sale de la máquina: la lista de puertos. pulse además ve tu IP pública, porque la petición sale de ella. Una primera petición (`/whoami`) con cuerpo vacío pregunta qué dirección ve pulse. Los nombres de servicio se quedan en local. No hay endpoint por defecto.
+**2. pulse** (solo `kagectl exposure`, solo con un `[pulse] endpoint` que hayas configurado, y tras confirmar salvo que pases `--yes`). Lo que sale de la máquina: la lista de puertos. pulse además ve tu IP pública, porque la petición sale de ella. Una primera petición (`/whoami`, cuerpo `{}`) pregunta qué dirección ve pulse. Los nombres de servicio se quedan en local. No hay endpoint por defecto.
 
 ### Archivos que escribe
 

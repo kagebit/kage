@@ -18,7 +18,7 @@ That is why `ufw deny` does not protect a published port, and why kage checks th
 | `ufw` | UFW's own config file reports it enabled |
 | `iptables-nft` | `iptables --version` says `nf_tables` |
 | `iptables-legacy` | `iptables --version` says `legacy` |
-| `nftables` | the saved nftables config |
+| `nftables` | Docker running on its nftables backend, or the saved nftables config |
 | `none`, `unknown` | nothing recognised |
 
 It also reports Docker's own firewall backend (`iptables` or `nftables`), only with Docker 28.1 or newer.

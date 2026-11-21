@@ -162,7 +162,6 @@ func changelogPage(changelog, lang string) string {
 	if i := strings.Index(body, "\n## "); i >= 0 {
 		body = body[i+1:] // drop the file's own "# Changelog" title and format note
 	}
-	body = strings.ReplaceAll(body, "\n## ", "\n## ") // versions stay h2
 	if lang == "es" {
 		return frontmatter("Cambios", "Historial de versiones de kage, desde CHANGELOG.md.") +
 			"El historial se mantiene en inglés en `CHANGELOG.md`; esta página lo reproduce tal cual.\n\n" + body

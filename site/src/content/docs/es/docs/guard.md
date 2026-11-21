@@ -3,7 +3,7 @@ title: Guardián y Telegram
 description: El servicio systemd kage-guard, los botones del aviso, cómo se firman, la allowlist, el registro de acciones y deshacer.
 ---
 
-El guardián vigila Docker y te avisa por Telegram cuando un contenedor abre un puerto a todas las interfaces (reglas R1 y R4). Usas tu propio bot. kage solo hace peticiones salientes (long polling), así que nunca abre un puerto. Los eventos de arranque de Docker se leen como flujo, sin sondeo.
+El guardián vigila Docker y te avisa por Telegram cuando un contenedor abre un puerto a todas las interfaces (reglas R1 y R4). Usas tu propio bot. kage solo hace peticiones salientes (long polling), así que nunca abre un puerto. Los eventos de arranque de Docker se leen como flujo; en cada reconexión y cada 5 minutos el guardián vuelve a revisar los contenedores en marcha.
 
 ## Activarlo
 
@@ -30,7 +30,7 @@ La unidad corre como **tu usuario**, no como root, con el grupo `docker` añadid
 | `NoNewPrivileges` | yes |
 | `ProtectSystem` | strict |
 | `ProtectHome` | read-only |
-| `ReadWritePaths` | `~/.config/kage`, `~/.local/state/kage` y `/run/xtables.lock` |
+| `ReadWritePaths` | `~/.config/kage`, `~/.local/state/kage` y, si existe, `/run/xtables.lock` |
 | `CapabilityBoundingSet` / `AmbientCapabilities` | solo `CAP_NET_ADMIN` |
 | `PrivateTmp` | yes |
 

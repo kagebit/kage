@@ -30,7 +30,10 @@ export function policy(page) {
   // Starlight and Expressive Code set CSS variables in style="" attributes (--depth, --sl-icon-size,
   // token colours). 'unsafe-hashes' lets exactly those values through, each by its hash; any other
   // inline style stays blocked. The attribute values are HTML-unescaped before hashing.
-  const unescape = (s) => s.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+  const unescape = (s) => s
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
   const attrs = [...page.matchAll(/\sstyle="([^"]*)"/g)].map((m) => sha(unescape(m[1])));
   const uniq = (a) => [...new Set(a)].join(' ');
   return [

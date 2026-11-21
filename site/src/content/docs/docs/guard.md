@@ -3,7 +3,7 @@ title: Guard and Telegram
 description: The kage-guard systemd service, the alert buttons, how buttons are signed, the allowlist, the action log and undo.
 ---
 
-The guard watches Docker and messages you on Telegram when a container opens a port to every interface (rules R1 and R4). You use your own bot. kage only makes outgoing requests (long polling), so it never opens a port. Docker start events are read as a stream, with no polling.
+The guard watches Docker and messages you on Telegram when a container opens a port to every interface (rules R1 and R4). You use your own bot. kage only makes outgoing requests (long polling), so it never opens a port. Docker start events are read as a stream; on every reconnection and every 5 minutes the guard also re-checks the running containers.
 
 ## Turn it on
 
@@ -30,7 +30,7 @@ The unit runs as **your user**, not as root, with the `docker` group added. It i
 | `NoNewPrivileges` | yes |
 | `ProtectSystem` | strict |
 | `ProtectHome` | read-only |
-| `ReadWritePaths` | `~/.config/kage`, `~/.local/state/kage` and `/run/xtables.lock` |
+| `ReadWritePaths` | `~/.config/kage`, `~/.local/state/kage` and, if it exists, `/run/xtables.lock` |
 | `CapabilityBoundingSet` / `AmbientCapabilities` | only `CAP_NET_ADMIN` |
 | `PrivateTmp` | yes |
 

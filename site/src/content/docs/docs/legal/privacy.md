@@ -21,11 +21,12 @@ There are only two, and neither happens unless you set it up:
 
 - alert messages: the host name, the time, the rule id and title, the service name, the port, the compose file path (shortened if very long) and the rule's explanation;
 - the pairing exchange (the code you send, a confirmation message) and your button presses, as callback data that holds only a short signed token;
+- when you press **Fix at the root**: the lines of the compose file that would change, before and after (a port mapping such as `"5432:5432"` → `"127.0.0.1:5432:5432"`);
 - the edits made to a message after you press a button.
 
 Your bot token is stored locally, and the Telegram API carries it in the request address, as the Bot API requires; kagectl removes it from every error message. Telegram's own handling of your data is covered by Telegram's policies, not by this page. Telegram does not end-to-end encrypt bot chats.
 
-**2. pulse** (only `kagectl exposure`, only with a `[pulse] endpoint` you configured, and after you confirm unless you pass `--yes`). What leaves the machine: the list of ports. pulse also sees your public IP, because the request comes from it. A first request (`/whoami`) with an empty body asks which address pulse sees. Service names stay local. There is no default endpoint.
+**2. pulse** (only `kagectl exposure`, only with a `[pulse] endpoint` you configured, and after you confirm unless you pass `--yes`). What leaves the machine: the list of ports. pulse also sees your public IP, because the request comes from it. A first request (`/whoami`, body `{}`) asks which address pulse sees. Service names stay local. There is no default endpoint.
 
 ### Files it writes
 
