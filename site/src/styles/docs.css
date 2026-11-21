@@ -54,7 +54,35 @@ h1#_top,
   text-underline-offset: 0.2em;
   text-decoration-color: color-mix(in srgb, var(--kage-scarf) 70%, transparent);
 }
-nav.sidebar a[aria-current='page'] { box-shadow: inset 3px 0 0 var(--kage-scarf); }
+/* Current page: no stock lavender pill, just the scarf bar and bold text. */
+nav.sidebar a[aria-current='page'],
+nav.sidebar a[aria-current='page']:hover,
+nav.sidebar a[aria-current='page']:focus {
+  background: transparent;
+  color: var(--sl-color-white);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--kage-scarf);
+}
+
+/* Code in headings (the generated reference) reads as part of the title, not as a badge. */
+.sl-markdown-content :is(h2, h3, h4) code {
+  background: none; padding: 0; font-size: 0.9em; color: inherit;
+}
+
+/* Code surfaces: one step off the page in each theme. */
+:root, :root[data-theme='dark'] { --kage-code-bg: #0d1230; }
+:root[data-theme='light'] { --kage-code-bg: #fbf8f2; }
+
+/* Phone menu button: a quiet night/paper square instead of the stock bright circle. */
+.sl-menu-button {
+  background: var(--sl-color-gray-6) !important;
+  color: var(--sl-color-white) !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
+
+/* Header and sidebar separate a little more in the night theme. */
+.header { border-bottom-color: var(--sl-color-gray-5); }
 
 code, pre { font-variant-ligatures: none; }
 

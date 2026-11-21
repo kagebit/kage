@@ -9,7 +9,7 @@ export default defineConfig({
   vite: { build: { assetsInlineLimit: 0 } },
   integrations: [
     starlight({
-      title: { en: 'kage docs', es: 'Documentación de kage' },
+      title: { en: 'kage docs', es: 'Docs de kage' },
       description: 'Documentation of kage, the Docker port guardian.',
       defaultLocale: 'root',
       locales: {
@@ -30,6 +30,23 @@ export default defineConfig({
         Footer: './src/components/docs/Footer.astro',
       },
       sidebar,
+      // Code blocks wear the brand: night/paper surfaces, long lines wrap instead of being clipped.
+      expressiveCode: {
+        themes: ['night-owl', 'github-light'],
+        defaultProps: { wrap: true },
+        styleOverrides: {
+          borderRadius: '8px',
+          borderColor: 'var(--sl-color-gray-5)',
+          codeBackground: 'var(--kage-code-bg)',
+          frames: {
+            editorBackground: 'var(--kage-code-bg)',
+            terminalBackground: 'var(--kage-code-bg)',
+            terminalTitlebarBackground: 'var(--sl-color-gray-6)',
+            terminalTitlebarBorderBottomColor: 'var(--sl-color-gray-5)',
+            frameBoxShadowCssValue: 'none',
+          },
+        },
+      },
       lastUpdated: false,
       pagination: true,
     }),

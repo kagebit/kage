@@ -5,6 +5,8 @@ description: What kage is, the problem it solves, what it checks and how far the
 
 **Kage** finds the Docker ports your firewall thinks it is blocking. Its command is `kagectl`, a Go command-line tool (linux/amd64).
 
+**Start here:** [Install](/docs/install/) → [Quickstart](/docs/quickstart/) → [Rules R1–R10](/docs/rules/).
+
 ## The problem
 
 Docker publishes ports in its own firewall chain, ahead of the rules UFW manages. A line like `"3306:3306"` in a compose file puts your database on every interface even when UFW says "deny incoming". `ufw deny` does not protect a published port. See [Firewall](/docs/firewall/) for the why.

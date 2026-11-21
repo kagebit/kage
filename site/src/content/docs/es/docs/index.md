@@ -5,6 +5,8 @@ description: Qué es kage, qué problema resuelve, qué comprueba y en qué punt
 
 **Kage** encuentra los puertos de Docker que tu firewall cree estar bloqueando. Su comando es `kagectl`, una herramienta de línea de comandos en Go (linux/amd64).
 
+**Empieza aquí:** [Instalación](/es/docs/install/) → [Primeros pasos](/es/docs/quickstart/) → [Reglas R1–R10](/es/docs/rules/).
+
 ## El problema
 
 Docker publica los puertos en su propia cadena del firewall, por delante de las reglas que gestiona UFW. Una línea como `"3306:3306"` en un compose deja tu base de datos en todas las interfaces aunque UFW diga «deny incoming». `ufw deny` no protege un puerto publicado. El porqué está en [Firewall](/es/docs/firewall/).
