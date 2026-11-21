@@ -8,3 +8,12 @@
 !.env.example
 *:Zone.Identifier
 .DS_Store
+
+# Pre-publication (2026-11-21): keys, local agent settings, Windows leftovers
+*.pem
+*.key
+.claude/settings.local.json
+*:Zone.Identifier
+Thumbs.db
+# Chrome profiles Lighthouse creates when TEMP is a Windows path
+C:*
