@@ -1,8 +1,15 @@
 # Security
 
-kage is not published yet and has no public issue tracker. Until it is, report problems directly to the maintainer.
+## Reporting a vulnerability
+Use GitHub's private vulnerability reporting on this repository: **Security → Report a vulnerability**
+(`https://github.com/kagebit/kage/security/advisories/new`). Please don't open a public issue. There is no
+security email address. The same contact is in `/.well-known/security.txt` on the docs site.
 
-What matters most:
+GitHub offers private reporting on public repositories; while this repository is still private, the form is not
+available to outside reporters.
+
+## What matters most
+
 - any way to make kage print or store a secret value;
 - any way to make kage change the system (v0.1 is meant to be read-only);
 - wrong "all clear" results: a port that is exposed and not reported.
