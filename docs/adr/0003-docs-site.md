@@ -1,6 +1,6 @@
 # ADR 0003 · Documentation site: Astro Starlight inside `site/`
 
-Status: **proposed** (2026-11-21), waiting for the owner's OK. Nothing built yet.
+Status: **accepted** (2026-11-21, owner's OK; phase 1 built on branch `feat/docs`). Starlight took the brand: own sun/moon toggle, footer, tokens and fonts; no fallback to option 2 was needed.
 
 ## Context
 kage needs full documentation (overview, install, quickstart, `kagectl` reference, config, rules,
