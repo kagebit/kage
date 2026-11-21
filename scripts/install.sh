@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs kage. Short on purpose: read it before you run it.
+# Installs kagectl. Short on purpose: read it before you run it.
 #
 # It downloads the archive for this OS and CPU plus checksums.txt, checks the SHA-256 and
 # copies one regular file. Limitation: checksums.txt comes from the same place as the
@@ -10,9 +10,9 @@ set -eu
 usage() {
   cat <<'EOF'
 Usage: sh install.sh [--system] [--from-dir DIR]
-  (default)        install to ~/.local/bin/kage
-  --system         install to /usr/local/bin/kage owned by root (run with sudo);
-                   sudo kage guard on refuses a binary root does not own
+  (default)        install to ~/.local/bin/kagectl
+  --system         install to /usr/local/bin/kagectl owned by root (run with sudo);
+                   sudo kagectl guard on refuses a binary root does not own
   --from-dir DIR   install from a local `goreleaser release --snapshot` build. Its
                    checksums.txt sits next to the archive, so it only catches corruption:
                    it adds no trust beyond that directory's own.
@@ -55,8 +55,8 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 
 if [ -n "$from_dir" ]; then
-  set -- "$from_dir"/kage_*_"${os}_${arch}".tar.gz
-  { [ $# = 1 ] && [ -f "$1" ]; } || fail "need exactly one kage_*_${os}_${arch}.tar.gz in $from_dir"
+  set -- "$from_dir"/kagectl_*_"${os}_${arch}".tar.gz
+  { [ $# = 1 ] && [ -f "$1" ]; } || fail "need exactly one kagectl_*_${os}_${arch}.tar.gz in $from_dir"
   archive=$(basename "$1")
   cp "$1" "$from_dir/checksums.txt" "$tmp/"
 else
@@ -68,7 +68,7 @@ else
     https://*) ;;
     *) fail "KAGE_BASE_URL must be https" ;;
   esac
-  archive="kage_${KAGE_VERSION}_${os}_${arch}.tar.gz"
+  archive="kagectl_${KAGE_VERSION}_${os}_${arch}.tar.gz"
   curl -fsSL --proto '=https' --tlsv1.2 -o "$tmp/$archive" "$KAGE_BASE_URL/$archive"
   curl -fsSL --proto '=https' --tlsv1.2 -o "$tmp/checksums.txt" "$KAGE_BASE_URL/checksums.txt"
 fi
@@ -82,16 +82,16 @@ else
   (cd "$tmp" && echo "$line" | shasum -a 256 -c -) || fail "SHA-256 mismatch: nothing installed"
 fi
 mkdir "$tmp/x"
-tar -xzf "$tmp/$archive" -C "$tmp/x" kage
-{ [ -f "$tmp/x/kage" ] && [ ! -L "$tmp/x/kage" ]; } || fail "the archive's kage is not a regular file"
+tar -xzf "$tmp/$archive" -C "$tmp/x" kagectl
+{ [ -f "$tmp/x/kagectl" ] && [ ! -L "$tmp/x/kagectl" ]; } || fail "the archive's kagectl is not a regular file"
 
 if [ "$system" = 1 ]; then
-  dest=/usr/local/bin/kage
-  install -o 0 -g 0 -m 0755 "$tmp/x/kage" "$dest"
+  dest=/usr/local/bin/kagectl
+  install -o 0 -g 0 -m 0755 "$tmp/x/kagectl" "$dest"
 else
-  dest="$HOME/.local/bin/kage"
+  dest="$HOME/.local/bin/kagectl"
   mkdir -p "$HOME/.local/bin"
-  install -m 0755 "$tmp/x/kage" "$dest"
+  install -m 0755 "$tmp/x/kagectl" "$dest"
   case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "Add ~/.local/bin to your PATH." ;; esac
 fi
 echo "Installed $("$dest" version) to $dest"

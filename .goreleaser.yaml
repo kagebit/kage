@@ -4,12 +4,12 @@
 # darwin and linux/arm64 are compiled but untested: only linux/amd64 is tested.
 version: 2
 
-project_name: kage
+project_name: kagectl
 
 builds:
-  - id: kage
-    main: ./cmd/kage
-    binary: kage
+  - id: kagectl
+    main: ./cmd/kagectl
+    binary: kagectl
     env:
       - CGO_ENABLED=0
     goos: [linux, darwin]
@@ -20,7 +20,7 @@ builds:
     mod_timestamp: "{{ .CommitTimestamp }}"
 
 archives:
-  - id: kage
+  - id: kagectl
     formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     # Same mtime for every file, so archives are reproducible (fields verified in v2.20.2:

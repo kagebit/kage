@@ -74,10 +74,10 @@ check() { # row note command...
 }
 count_is() { [ "$(rh count "$1" 2>/dev/null || echo x)" = "$2" ]; }
 
-echo "== building kage and vmtool (linux/amd64)"
+echo "== building kagectl and vmtool (linux/amd64)"
 export GOOS=linux GOARCH=amd64 CGO_ENABLED=0
 version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)
-go build -trimpath -ldflags "-X main.version=$version" -o "$work/kage" ./cmd/kage </dev/null
+go build -trimpath -ldflags "-X main.version=$version" -o "$work/kagectl" ./cmd/kagectl </dev/null
 go build -trimpath -tags vmtest -o "$work/vmtool" ./internal/firewall/vmtool </dev/null
 
 cat >"$work/vm-helper.sh" <<'HELPER'
@@ -98,11 +98,11 @@ case $cmd in
 setup)
 	st=0; cloud-init status --wait >/dev/null 2>&1 || st=$?
 	[ "$st" = 0 ] || [ "$st" = 2 ] || { echo "cloud-init failed ($st)" >&2; exit 1; }
-	sudo install -o root -g root -m 0755 kage vmtool /usr/local/bin/
+	sudo install -o root -g root -m 0755 kagectl vmtool /usr/local/bin/
 	mkdir -p www "$STATE" && chmod 700 "$STATE"
 	echo "kage test OK" >www/index.html
 	printf 'services:\n  web:\n    image: busybox:1.37.0\n    command: ["httpd", "-f", "-p", "80", "-h", "/www"]\n    volumes:\n      - ./www:/www:ro\n    ports:\n      - "8080:80"\n' >compose.yml
-	/usr/local/bin/kage version ;;
+	/usr/local/bin/kagectl version ;;
 backend) # nft | legacy
 	[ -x "/usr/sbin/iptables-$1" ] || { echo "no /usr/sbin/iptables-$1" >&2; exit 1; }
 	sudo update-alternatives --set iptables "/usr/sbin/iptables-$1" >/dev/null
@@ -147,7 +147,7 @@ for i in $(seq 30); do
 	sleep 5
 done
 ssh "${SSH_OPTS[@]}" "$DEST" mkdir -p kage-vm </dev/null
-scp -q "${SSH_OPTS[@]}" "$work/kage" "$work/vmtool" "$work/vm-helper.sh" "$DEST:kage-vm/"
+scp -q "${SSH_OPTS[@]}" "$work/kagectl" "$work/vmtool" "$work/vm-helper.sh" "$DEST:kage-vm/"
 echo "== cloud-init, install, compose"
 setup_out=$(rh setup)
 kage_version=$(printf '%s\n' "$setup_out" | tail -n 1)

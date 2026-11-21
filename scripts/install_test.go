@@ -16,7 +16,7 @@ import (
 	"testing"
 )
 
-const goodKage = "#!/bin/sh\necho kage test\n"
+const goodKage = "#!/bin/sh\necho kagectl test\n"
 
 var archName = map[string]string{"amd64": "amd64", "arm64": "arm64"}[runtime.GOARCH]
 
@@ -40,7 +40,7 @@ func release(t *testing.T, dir, version string, entry *tar.Header, body string) 
 	if err := gz.Close(); err != nil {
 		t.Fatal(err)
 	}
-	name := fmt.Sprintf("kage_%s_%s_%s.tar.gz", version, runtime.GOOS, archName)
+	name := fmt.Sprintf("kagectl_%s_%s_%s.tar.gz", version, runtime.GOOS, archName)
 	if err := os.WriteFile(filepath.Join(dir, name), buf.Bytes(), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func release(t *testing.T, dir, version string, entry *tar.Header, body string) 
 }
 
 func regular() *tar.Header {
-	return &tar.Header{Name: "kage", Mode: 0o755, Size: int64(len(goodKage)), Typeflag: tar.TypeReg}
+	return &tar.Header{Name: "kagectl", Mode: 0o755, Size: int64(len(goodKage)), Typeflag: tar.TypeReg}
 }
 
 func install(t *testing.T, env []string, args ...string) (string, string, error) {
@@ -66,7 +66,7 @@ func install(t *testing.T, env []string, args ...string) (string, string, error)
 	cmd := exec.Command("sh", append([]string{"install.sh"}, args...)...)
 	cmd.Env = append([]string{"HOME=" + home, "PATH=" + os.Getenv("PATH")}, env...)
 	out, err := cmd.CombinedOutput()
-	return string(out), filepath.Join(home, ".local", "bin", "kage"), err
+	return string(out), filepath.Join(home, ".local", "bin", "kagectl"), err
 }
 
 func skipUnlessUnix(t *testing.T) {
@@ -80,7 +80,7 @@ func TestInstallFromALocalSnapshot(t *testing.T) {
 	dir := t.TempDir()
 	release(t, dir, "1.2.3", regular(), goodKage)
 	out, bin, err := install(t, nil, "--from-dir", dir)
-	if err != nil || !strings.Contains(out, "Installed kage test") {
+	if err != nil || !strings.Contains(out, "Installed kagectl test") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if info, err := os.Lstat(bin); err != nil || !info.Mode().IsRegular() || info.Mode().Perm() != 0o755 {
@@ -112,7 +112,7 @@ func TestInstallRefusesACorruptArchive(t *testing.T) {
 func TestInstallRefusesASymlinkInTheArchive(t *testing.T) {
 	skipUnlessUnix(t)
 	dir := t.TempDir()
-	release(t, dir, "1.2.3", &tar.Header{Name: "kage", Linkname: "/bin/sh", Typeflag: tar.TypeSymlink, Mode: 0o777}, "")
+	release(t, dir, "1.2.3", &tar.Header{Name: "kagectl", Linkname: "/bin/sh", Typeflag: tar.TypeSymlink, Mode: 0o777}, "")
 	if out, _, err := install(t, nil, "--from-dir", dir); err == nil {
 		t.Fatalf("a symlink was installed:\n%s", out)
 	}
