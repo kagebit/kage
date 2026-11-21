@@ -123,7 +123,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := newRoot(d).ExecuteContext(ctx); err != nil {
-		fmt.Fprintln(os.Stderr, "kage:", err)
+		fmt.Fprintln(os.Stderr, "kagectl:", err)
 		os.Exit(exitCode(err))
 	}
 }
@@ -133,12 +133,12 @@ func newRoot(d deps) *cobra.Command {
 	var langFlag string
 
 	root := &cobra.Command{
-		Use:           "kage",
+		Use:           "kagectl",
 		Short:         "Your Docker port guardian",
 		Long:          "kage finds the Docker ports your firewall thinks it is blocking.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Args:          cobra.NoArgs, // "kage scna" is a usage error, not a silent help page
+		Args:          cobra.NoArgs, // "kagectl scna" is a usage error, not a silent help page
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			fmt.Fprint(d.out, ascii)
 			cmd.SetOut(d.out)
@@ -203,9 +203,9 @@ func newRoot(d deps) *cobra.Command {
 			report, liveErr := s.Live(cmd.Context())
 			if errors.Is(liveErr, scan.ErrNoDocker) {
 				if opts.Lang == "es" {
-					return errors.New("no llego a Docker. Para revisar un compose sin Docker: kage scan --file docker-compose.yml")
+					return errors.New("no llego a Docker. Para revisar un compose sin Docker: kagectl scan --file docker-compose.yml")
 				}
-				return errors.New("cannot reach Docker. To check a compose file without it: kage scan --file docker-compose.yml")
+				return errors.New("cannot reach Docker. To check a compose file without it: kagectl scan --file docker-compose.yml")
 			}
 			if liveErr != nil {
 				return liveErr
@@ -286,7 +286,7 @@ func newRoot(d deps) *cobra.Command {
 		Use:   "version",
 		Short: "Print the version",
 		Args:  cobra.NoArgs,
-		Run:   func(*cobra.Command, []string) { fmt.Fprintln(d.out, "kage", d.version) },
+		Run:   func(*cobra.Command, []string) { fmt.Fprintln(d.out, "kagectl", d.version) },
 	}
 
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)

@@ -140,7 +140,7 @@ func TestLanguageComesFromTheEnvironmentWhenNoFlag(t *testing.T) {
 
 func TestVersion(t *testing.T) {
 	out, err := run(t, nil, "version")
-	if err != nil || !strings.Contains(out, "kage test") {
+	if err != nil || !strings.Contains(out, "kagectl test") {
 		t.Fatalf("got %q, %v", out, err)
 	}
 }

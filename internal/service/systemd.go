@@ -1,4 +1,4 @@
-// Package service installs and removes the kage guard as a systemd system service.
+// Package service installs and removes the Kage guard as a systemd system service.
 // It runs as the user who paired Telegram, never as root (ADR 0002).
 package service
 
@@ -30,9 +30,9 @@ func Unit(user, home, exe string) (string, error) {
 	}
 	cfg := filepath.Join(home, ".config", "kage")
 	state := filepath.Join(home, ".local", "state", "kage")
-	return `# Installed by kage guard on. Remove with: sudo kage guard off
+	return `# Installed by kagectl guard on. Remove with: sudo kagectl guard off
 [Unit]
-Description=kage guard: Docker port alerts on Telegram
+Description=Kage guard: Docker port alerts on Telegram
 Documentation=https://github.com/kagebit/kage
 After=network-online.target docker.service
 Wants=network-online.target
@@ -117,8 +117,8 @@ func (s Systemd) rootOwned(exe string) error {
 		}
 		if uid != 0 || mode&0o022 != 0 {
 			return fmt.Errorf("%s can be changed by a user other than root, and the guard would run it with access to Docker.\n"+
-				"Install kage root-owned first, for example:\n  sudo install -o root -g root -m 0755 %s /usr/local/bin/kage\n"+
-				"then run: sudo /usr/local/bin/kage guard on", p, exe)
+				"Install kagectl root-owned first, for example:\n  sudo install -o root -g root -m 0755 %s /usr/local/bin/kagectl\n"+
+				"then run: sudo /usr/local/bin/kagectl guard on", p, exe)
 		}
 		if p == "/" {
 			return nil

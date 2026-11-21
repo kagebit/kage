@@ -85,7 +85,7 @@ func (t *Tokens) mac(kind Kind, nonce string, chat int64, expires time.Time) str
 // Issue stores the action and returns the callback data for its button.
 func (t *Tokens) Issue(chat int64, p Pending) (string, error) {
 	if len(t.Key) < minKeyLen {
-		return "", errors.New("button key missing or too short; run kage pair telegram")
+		return "", errors.New("button key missing or too short; run kagectl pair telegram")
 	}
 	if !p.Kind.valid() {
 		return "", fmt.Errorf("unknown action %q", p.Kind)

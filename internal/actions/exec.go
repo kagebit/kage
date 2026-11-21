@@ -118,7 +118,7 @@ func (e *Executor) Do(ctx context.Context, p Pending) (string, error) {
 	return result, err
 }
 
-// Name is the word used in the log and in `kage log`.
+// Name is the word used in the log and in `kagectl log`.
 func (k Kind) Name() string {
 	return map[Kind]string{KindStop: "stop", KindAllow: "allow", KindSnooze: "snooze", KindClose: "close", KindFix: "fix-proposed", KindFixOK: "fix"}[k]
 }

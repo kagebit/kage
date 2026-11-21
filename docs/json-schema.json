@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/kagebit/kage/docs/json-schema.json",
-  "title": "kage scan --json",
-  "description": "Output of `kage scan --json` (live and --file). Stable from v0.4: fields may be added, never renamed or removed without a major version. Exit codes: 0 ok, 1 runtime error, 2 usage error, 3 findings at or above --fail-on.",
+  "title": "kagectl scan --json",
+  "description": "Output of `kagectl scan --json` (live and --file). Stable from v0.4: fields may be added, never renamed or removed without a major version. Exit codes: 0 ok, 1 runtime error, 2 usage error, 3 findings at or above --fail-on.",
   "type": "object",
   "additionalProperties": false,
   "required": ["host", "at", "score", "grade", "services", "findings"],
@@ -61,7 +61,7 @@
         "rules": {
           "type": "string",
           "enum": ["read", "needs_root", "failed"],
-          "description": "Live rules are listed read-only and only with CAP_NET_ADMIN (sudo kage scan)."
+          "description": "Live rules are listed read-only and only with CAP_NET_ADMIN (sudo kagectl scan)."
         },
         "docker_user_rules": {
           "type": "integer",

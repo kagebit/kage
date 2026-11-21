@@ -103,7 +103,7 @@ func TestFixAndUndoSpeakSpanish(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	out, err = runIn(t, home, "s\n", "fix", "-f", path, "--lang", "es")
-	if err != nil || !strings.Contains(out, "Escrito. Copia: ") || !strings.Contains(out, "\nAplícalo con: docker compose -f "+path+" up -d ") || !strings.Contains(out, "\nDeshazlo con: kage undo\n") {
+	if err != nil || !strings.Contains(out, "Escrito. Copia: ") || !strings.Contains(out, "\nAplícalo con: docker compose -f "+path+" up -d ") || !strings.Contains(out, "\nDeshazlo con: kagectl undo\n") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if out, _ := runIn(t, home, "", "fix", "-f", path, "--lang", "es"); !strings.Contains(out, "Nada que cerrar: ningún puerto de este archivo está abierto a todas las interfaces.") {
@@ -134,7 +134,7 @@ func TestFixAndUndoSpeakSpanish(t *testing.T) {
 
 func TestFixUsageErrorInSpanishKeepsExitCode2(t *testing.T) {
 	out, err := runIn(t, t.TempDir(), "", "fix", "--lang", "es")
-	if exitCode(err) != exitUsage || !strings.Contains(out+err.Error(), "di qué archivo: kage fix -f docker-compose.yml") {
+	if exitCode(err) != exitUsage || !strings.Contains(out+err.Error(), "di qué archivo: kagectl fix -f docker-compose.yml") {
 		t.Fatalf("exit %d, err %v\n%s", exitCode(err), err, out)
 	}
 }

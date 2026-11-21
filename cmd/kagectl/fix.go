@@ -40,7 +40,7 @@ func addFixCommands(root *cobra.Command, d deps, lang func(config.Config) string
 		RunE: func(*cobra.Command, []string) error {
 			t := pick()
 			if file == "" {
-				return usageError{errors.New(t("say which file: kage fix -f docker-compose.yml", "di qué archivo: kage fix -f docker-compose.yml"))}
+				return usageError{errors.New(t("say which file: kagectl fix -f docker-compose.yml", "di qué archivo: kagectl fix -f docker-compose.yml"))}
 			}
 			abs, err := filepath.Abs(file)
 			if err != nil {
@@ -80,7 +80,7 @@ func addFixCommands(root *cobra.Command, d deps, lang func(config.Config) string
 				services = append(services, s)
 			}
 			sort.Strings(services)
-			fmt.Fprintf(d.out, t("Written. Backup: %s\nApply it with: docker compose -f %s up -d %s\nUndo with: kage undo\n", "Escrito. Copia: %s\nAplícalo con: docker compose -f %s up -d %s\nDeshazlo con: kage undo\n"), res.Backup, abs, strings.Join(services, " "))
+			fmt.Fprintf(d.out, t("Written. Backup: %s\nApply it with: docker compose -f %s up -d %s\nUndo with: kagectl undo\n", "Escrito. Copia: %s\nAplícalo con: docker compose -f %s up -d %s\nDeshazlo con: kagectl undo\n"), res.Backup, abs, strings.Join(services, " "))
 			return nil
 		},
 	}
@@ -89,7 +89,7 @@ func addFixCommands(root *cobra.Command, d deps, lang func(config.Config) string
 
 	undoCmd := &cobra.Command{
 		Use:   "undo",
-		Short: "Undo the last kage fix",
+		Short: "Undo the last kagectl fix",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			t := pick()

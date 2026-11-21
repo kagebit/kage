@@ -1,4 +1,4 @@
-// Package guard is the loop behind `kage guard run`: Docker start events become Telegram
+// Package guard is the loop behind `kagectl guard run`: Docker start events become Telegram
 // alerts with signed buttons, and pressed buttons become actions from the closed menu.
 // It keeps no state of its own beyond what it has already sent in this run.
 package guard
@@ -68,7 +68,7 @@ var alerting = map[string]bool{"R1": true, "R4": true}
 // Run blocks until ctx ends. The Docker stream and the Telegram poll reconnect on their own.
 func (g *Guard) Run(ctx context.Context) error {
 	if g.ChatID == 0 {
-		return errors.New("no paired chat; run kage pair telegram first")
+		return errors.New("no paired chat; run kagectl pair telegram first")
 	}
 	g.sent = map[string]bool{}
 	var wg sync.WaitGroup
@@ -399,8 +399,8 @@ var texts = map[string]strs{
 		button: map[actions.Kind]string{actions.KindStop: "🛑 Stop", actions.KindAllow: "✅ It's intended", actions.KindSnooze: "⏰ Tomorrow",
 			actions.KindClose: "🔒 Close door", actions.KindFix: "🛠 Fix at the root", actions.KindFixOK: "✍ Write the fix"},
 		done: map[actions.Kind]string{actions.KindStop: "Stopped.", actions.KindAllow: "Added to the allowlist. kage will not warn about it again.", actions.KindSnooze: "Snoozed until tomorrow.",
-			actions.KindClose: "Door closed for IPv4: only this machine and your allowed networks reach it (IPv6 is not changed). Undo with sudo kage undo.",
-			actions.KindFixOK: "Fixed: the port is bound to 127.0.0.1, a backup is next to the file and the service was recreated. Undo with kage undo."},
+			actions.KindClose: "Door closed for IPv4: only this machine and your allowed networks reach it (IPv6 is not changed). Undo with sudo kagectl undo.",
+			actions.KindFixOK: "Fixed: the port is bound to 127.0.0.1, a backup is next to the file and the service was recreated. Undo with kagectl undo."},
 		noFix:     "the compose file has no port line kage can rewrite",
 		fixAsk:    "This is the change to the compose file:",
 		fixThen:   "Writing it keeps a backup and recreates",
@@ -408,7 +408,7 @@ var texts = map[string]strs{
 		dockerRun: "started with docker run",
 		expires:   "Buttons work for 10 minutes.",
 		bad:       "Button not recognised.",
-		expired:   "This button expired. Run kage scan for the current state.",
+		expired:   "This button expired. Run kagectl scan for the current state.",
 		used:      "This button was already used.",
 		retry:     "Could not record the press. Nothing was done; try again.",
 		failed:    "Failed",
@@ -418,8 +418,8 @@ var texts = map[string]strs{
 		button: map[actions.Kind]string{actions.KindStop: "🛑 Apagar", actions.KindAllow: "✅ Es intencionado", actions.KindSnooze: "⏰ Mañana",
 			actions.KindClose: "🔒 Cerrar puerta", actions.KindFix: "🛠 Arreglar de raíz", actions.KindFixOK: "✍ Escribir el arreglo"},
 		done: map[actions.Kind]string{actions.KindStop: "Apagado.", actions.KindAllow: "Añadido a la allowlist. kage no volverá a avisar de esto.", actions.KindSnooze: "Pospuesto hasta mañana.",
-			actions.KindClose: "Puerta cerrada en IPv4: solo llegan esta máquina y tus redes permitidas (IPv6 no se toca). Deshazlo con sudo kage undo.",
-			actions.KindFixOK: "Arreglado: el puerto está atado a 127.0.0.1, hay una copia junto al archivo y el servicio se ha recreado. Deshazlo con kage undo."},
+			actions.KindClose: "Puerta cerrada en IPv4: solo llegan esta máquina y tus redes permitidas (IPv6 no se toca). Deshazlo con sudo kagectl undo.",
+			actions.KindFixOK: "Arreglado: el puerto está atado a 127.0.0.1, hay una copia junto al archivo y el servicio se ha recreado. Deshazlo con kagectl undo."},
 		noFix:     "el compose no tiene una línea de puerto que kage sepa reescribir",
 		fixAsk:    "Este es el cambio en el compose:",
 		fixThen:   "Al escribirlo se guarda una copia y se recrea",
@@ -427,7 +427,7 @@ var texts = map[string]strs{
 		dockerRun: "arrancado con docker run",
 		expires:   "Los botones funcionan durante 10 minutos.",
 		bad:       "Botón no reconocido.",
-		expired:   "Este botón ha caducado. Ejecuta kage scan para ver el estado actual.",
+		expired:   "Este botón ha caducado. Ejecuta kagectl scan para ver el estado actual.",
 		used:      "Este botón ya se usó.",
 		retry:     "No pude registrar la pulsación. No se hizo nada; prueba otra vez.",
 		failed:    "Falló",

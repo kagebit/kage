@@ -100,7 +100,7 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			chat, err := guard.WaitForPair(cmd.Context(), bot, code, g.pairTimeout)
 			if err != nil && strings.Contains(err.Error(), "Conflict") {
 				// Telegram allows one reader per bot; the guard is it.
-				return errors.New("the guard is reading this bot right now; run sudo kage guard off, pair, then sudo kage guard on")
+				return errors.New("the guard is reading this bot right now; run sudo kagectl guard off, pair, then sudo kagectl guard on")
 			}
 			if err != nil {
 				return err
@@ -122,8 +122,8 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			if _, err := bot.SendMessage(cmd.Context(), chat, hello, nil); err != nil {
 				return err
 			}
-			say("Paired. The token is in "+secPath+" (mode 600). Next: sudo kage guard on",
-				"Emparejado. El token está en "+secPath+" (permisos 600). Siguiente: sudo kage guard on")
+			say("Paired. The token is in "+secPath+" (mode 600). Next: sudo kagectl guard on",
+				"Emparejado. El token está en "+secPath+" (permisos 600). Siguiente: sudo kagectl guard on")
 			return nil
 		},
 	}
@@ -147,7 +147,7 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			if err := g.systemd.On(user, home, exe); err != nil {
 				return err
 			}
-			fmt.Fprintln(d.out, "kage guard is on. It runs as "+user+" and alerts the paired Telegram chat.")
+			fmt.Fprintln(d.out, "kagectl guard is on. It runs as "+user+" and alerts the paired Telegram chat.")
 			return nil
 		},
 	}
@@ -159,7 +159,7 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			if err := g.systemd.Off(); err != nil {
 				return err
 			}
-			fmt.Fprintln(d.out, "kage guard is off. Your config, pairing and action log are kept.")
+			fmt.Fprintln(d.out, "kagectl guard is off. Your config, pairing and action log are kept.")
 			return nil
 		},
 	}
@@ -203,7 +203,7 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			case secErr != nil:
 				fmt.Fprintf(d.out, "telegram   %v\n", secErr)
 			case cfg.Telegram.ChatID == 0 || sec.TelegramToken == "":
-				fmt.Fprintln(d.out, "telegram   not paired (kage pair telegram)")
+				fmt.Fprintln(d.out, "telegram   not paired (kagectl pair telegram)")
 			default:
 				fmt.Fprintln(d.out, "telegram   paired") // never print the token or the chat ID
 			}
@@ -235,7 +235,7 @@ func addGuardCommands(root *cobra.Command, d deps, lang func(config.Config) stri
 			if err != nil {
 				return err
 			}
-			fmt.Fprintln(g.errOut, "kage guard: watching Docker")
+			fmt.Fprintln(g.errOut, "kagectl guard: watching Docker")
 			return gu.Run(cmd.Context())
 		},
 	}
@@ -279,11 +279,11 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 		return nil, err
 	}
 	if cfg.Telegram.ChatID == 0 || sec.TelegramToken == "" {
-		return nil, errors.New("not paired; run kage pair telegram first")
+		return nil, errors.New("not paired; run kagectl pair telegram first")
 	}
 	key, err := hex.DecodeString(sec.ButtonKey)
 	if err != nil || len(key) < 32 {
-		return nil, errors.New("the button key in the secrets file is missing or damaged; run kage pair telegram again")
+		return nil, errors.New("the button key in the secrets file is missing or damaged; run kagectl pair telegram again")
 	}
 	state := config.StateDir(d.getenv)
 	if state == "" {
@@ -308,9 +308,9 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 	doors := firewallDoors(d, state)
 	if doors != nil {
 		if n, err := doors.(*firewall.DockerUser).Recover(context.Background()); err != nil {
-			fmt.Fprintf(d.guard.errOut, "kage guard: firewall recovery: %v\n", err)
+			fmt.Fprintf(d.guard.errOut, "kagectl guard: firewall recovery: %v\n", err)
 		} else if n > 0 {
-			fmt.Fprintf(d.guard.errOut, "kage guard: restored the firewall after %d unfinished change(s)\n", n)
+			fmt.Fprintf(d.guard.errOut, "kagectl guard: restored the firewall after %d unfinished change(s)\n", n)
 		}
 	}
 	host, _ := os.Hostname()
@@ -318,7 +318,7 @@ func buildGuard(d deps, lang func(config.Config) string, gd guardDocker) (*guard
 		sync.Mutex
 		v []model.AllowEntry
 	}{v: cfg.Allow}
-	logf := func(format string, args ...any) { fmt.Fprintf(d.guard.errOut, "kage guard: "+format+"\n", args...) }
+	logf := func(format string, args ...any) { fmt.Fprintf(d.guard.errOut, "kagectl guard: "+format+"\n", args...) }
 	return &guard.Guard{
 		Docker: gd,
 		Bot:    d.guard.bot(sec.TelegramToken),
@@ -390,7 +390,7 @@ func (composeCLI) Up(ctx context.Context, t actions.ComposeTarget) error {
 
 // composerUnlessService offers "Fix at the root" only when the guard runs in a terminal:
 // under the systemd unit the home directory is read-only (ProtectHome), so a fix from
-// Telegram could not write the compose file. kage fix in a terminal does it there.
+// Telegram could not write the compose file. kagectl fix in a terminal does it there.
 func composerUnlessService(d deps) actions.Composer {
 	if d.guard.underService != nil && d.guard.underService() {
 		return nil

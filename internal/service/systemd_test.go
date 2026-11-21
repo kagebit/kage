@@ -8,12 +8,12 @@ import (
 )
 
 func TestUnitIsHardenedAndRunsAsTheUser(t *testing.T) {
-	u, err := Unit("alice", "/home/alice", "/home/alice/.local/bin/kage")
+	u, err := Unit("alice", "/home/alice", "/home/alice/.local/bin/kagectl")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"User=alice", "SupplementaryGroups=docker", "ExecStart=/home/alice/.local/bin/kage guard run",
+		"User=alice", "SupplementaryGroups=docker", "ExecStart=/home/alice/.local/bin/kagectl guard run",
 		"NoNewPrivileges=yes", "ProtectSystem=strict", "CapabilityBoundingSet=CAP_NET_ADMIN",
 		"ReadWritePaths=/home/alice/.config/kage /home/alice/.local/state/kage -/run/xtables.lock", "ProtectHome=read-only",
 		"AmbientCapabilities=CAP_NET_ADMIN",
@@ -30,11 +30,11 @@ func TestUnitIsHardenedAndRunsAsTheUser(t *testing.T) {
 
 func TestUnitRefusesValuesThatCouldInjectDirectives(t *testing.T) {
 	for _, c := range [][3]string{
-		{"alice\nUser=root", "/home/alice", "/usr/bin/kage"},
-		{"alice", "/home/alice", "/usr/bin/kage\nExecStartPre=/bin/sh"},
-		{"alice", "relative", "/usr/bin/kage"},
+		{"alice\nUser=root", "/home/alice", "/usr/bin/kagectl"},
+		{"alice", "/home/alice", "/usr/bin/kagectl\nExecStartPre=/bin/sh"},
+		{"alice", "relative", "/usr/bin/kagectl"},
 		{"alice", "/home/alice", "/usr/bin/ka ge"},
-		{"", "/home/alice", "/usr/bin/kage"},
+		{"", "/home/alice", "/usr/bin/kagectl"},
 	} {
 		if _, err := Unit(c[0], c[1], c[2]); err == nil {
 			t.Errorf("accepted %q", c)
@@ -79,7 +79,7 @@ func (r *recorder) sd(euid int) Systemd {
 
 func TestOnInstallsEnablesAndStarts(t *testing.T) {
 	r := &recorder{}
-	if err := r.sd(0).On("alice", "/home/alice", "/usr/local/bin/kage"); err != nil {
+	if err := r.sd(0).On("alice", "/home/alice", "/usr/local/bin/kagectl"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(r.written[UnitPath], "User=alice") {
@@ -99,10 +99,10 @@ func TestOnInstallsEnablesAndStarts(t *testing.T) {
 
 func TestOnNeedsRootAndARealUser(t *testing.T) {
 	r := &recorder{}
-	if err := r.sd(1000).On("alice", "/home/alice", "/usr/bin/kage"); !errors.Is(err, ErrNeedRoot) {
+	if err := r.sd(1000).On("alice", "/home/alice", "/usr/bin/kagectl"); !errors.Is(err, ErrNeedRoot) {
 		t.Fatalf("got %v", err)
 	}
-	if err := r.sd(0).On("root", "/root", "/usr/bin/kage"); err == nil {
+	if err := r.sd(0).On("root", "/root", "/usr/bin/kagectl"); err == nil {
 		t.Fatal("the guard must not be installed for root")
 	}
 	if len(r.written) != 0 {
@@ -112,7 +112,7 @@ func TestOnNeedsRootAndARealUser(t *testing.T) {
 
 func TestOnReportsSystemctlFailures(t *testing.T) {
 	r := &recorder{fail: "enable"}
-	err := r.sd(0).On("alice", "/home/alice", "/usr/bin/kage")
+	err := r.sd(0).On("alice", "/home/alice", "/usr/bin/kagectl")
 	if err == nil || !strings.Contains(err.Error(), "boom") {
 		t.Fatalf("got %v", err)
 	}
@@ -140,7 +140,7 @@ func TestStatus(t *testing.T) {
 
 func TestOnRefusesABinaryTheUserCanRewrite(t *testing.T) {
 	r := &recorder{}
-	err := r.sd(0).On("alice", "/home/alice", "/home/alice/go/bin/kage")
+	err := r.sd(0).On("alice", "/home/alice", "/home/alice/go/bin/kagectl")
 	if err == nil || !strings.Contains(err.Error(), "sudo install") {
 		t.Fatalf("got %v", err)
 	}
@@ -149,14 +149,14 @@ func TestOnRefusesABinaryTheUserCanRewrite(t *testing.T) {
 	}
 	sd := r.sd(0)
 	sd.Owner = func(string) (int, fs.FileMode, error) { return 0, 0o777, nil } // world-writable
-	if err := sd.On("alice", "/home/alice", "/usr/local/bin/kage"); err == nil {
+	if err := sd.On("alice", "/home/alice", "/usr/local/bin/kagectl"); err == nil {
 		t.Fatal("a world-writable binary or directory must be refused")
 	}
 }
 
 func TestUnitRefusesTabsAndCarriageReturns(t *testing.T) {
 	for _, bad := range []string{"no\tx", "no\rx"} {
-		if _, err := Unit(bad, "/home/alice", "/usr/bin/kage"); err == nil {
+		if _, err := Unit(bad, "/home/alice", "/usr/bin/kagectl"); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
 	}

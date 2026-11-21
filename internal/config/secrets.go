@@ -66,7 +66,7 @@ func LoadSecrets(path string, getenv func(string) string) (Secrets, error) {
 				return s, fmt.Errorf("%s can be read by other users; run: chmod 600 %s", path, path)
 			}
 			if !ownedByMe(info) {
-				return s, fmt.Errorf("%s belongs to another user; delete it and run kage pair telegram again", path)
+				return s, fmt.Errorf("%s belongs to another user; delete it and run kagectl pair telegram again", path)
 			}
 			if _, err := toml.NewDecoder(io.LimitReader(f, 64<<10)).Decode(&s); err != nil {
 				return Secrets{}, fmt.Errorf("%s: the file is not valid TOML", path) // no detail: it could quote the token

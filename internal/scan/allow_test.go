@@ -61,7 +61,7 @@ func TestAllowEntryMatchesARelativeScanPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !r.Findings[0].Allowed {
-		t.Fatal("kage scan -f compose.yml must match the absolute path in the allowlist")
+		t.Fatal("kagectl scan -f compose.yml must match the absolute path in the allowlist")
 	}
 }
 

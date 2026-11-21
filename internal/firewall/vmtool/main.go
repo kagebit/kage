@@ -34,7 +34,7 @@ func run(ctx context.Context, state string, args []string) error {
 	if state == "" {
 		return errors.New("-state or VMTOOL_STATE is required")
 	}
-	// Exactly what cmd/kage/guard.go builds for the service.
+	// Exactly what cmd/kagectl/guard.go builds for the service.
 	d := &firewall.DockerUser{Run: firewall.Trusted(firewall.ExecRunner, firewall.SystemDirs), StateDir: state}
 	switch {
 	case len(args) == 5 && args[0] == "close":

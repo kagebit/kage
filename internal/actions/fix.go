@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// FixResult is what kage fix did to one compose file.
+// FixResult is what kagectl fix did to one compose file.
 type FixResult struct {
 	Changes []Change
 	Backup  string

@@ -60,7 +60,7 @@ var open = fakeDocker{services: []model.Service{{Name: "web", Source: model.Sour
 
 func TestScanNamesTheBackendAndSaysRulesNeedRoot(t *testing.T) {
 	out, calls := runFirewall(t, open, false, "scan", "--no-color")
-	for _, want := range []string{"iptables (nf_tables)", "sudo kage scan", "FORWARD, not INPUT"} {
+	for _, want := range []string{"iptables (nf_tables)", "sudo kagectl scan", "FORWARD, not INPUT"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
@@ -86,7 +86,7 @@ func TestScanReadsNftablesWhenDockerUsesIt(t *testing.T) {
 
 func TestDoctorShowsTheFirewallAndTheBypass(t *testing.T) {
 	out, _ := runFirewall(t, open, false, "doctor", "--no-color", "--lang", "es")
-	for _, want := range []string{"iptables (nf_tables)", "sudo kage scan", "FORWARD, no por INPUT", "DOCKER-USER"} {
+	for _, want := range []string{"iptables (nf_tables)", "sudo kagectl scan", "FORWARD, no por INPUT", "DOCKER-USER"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}

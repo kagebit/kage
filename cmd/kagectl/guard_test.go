@@ -224,7 +224,7 @@ func TestGuardOnOffStatus(t *testing.T) {
 	g := guardDeps{
 		systemd:    sd,
 		lookupHome: func(u string) (string, error) { return "/home/" + u, nil },
-		executable: func() (string, error) { return "/usr/local/bin/kage", nil },
+		executable: func() (string, error) { return "/usr/local/bin/kagectl", nil },
 	}
 	out, err := runGuard(t, "/root", map[string]string{"SUDO_USER": "alice"}, g, "guard", "on")
 	if err != nil || !strings.Contains(out, "runs as alice") {
@@ -263,7 +263,7 @@ func TestLogPrintsActions(t *testing.T) {
 	}
 }
 
-// sudo kage guard status must report the pairing of the user who ran sudo (the one the
+// sudo kagectl guard status must report the pairing of the user who ran sudo (the one the
 // service runs as), not root's, and must not read that user's token as root.
 func TestGuardStatusUnderSudoReadsTheSudoUser(t *testing.T) {
 	userHome := t.TempDir()
