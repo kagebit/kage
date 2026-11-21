@@ -1,0 +1,28 @@
+{
+  "description": "Examples of the contract in exposure.schema.json. Each entry names the $defs schema it must match. 203.0.113.7 is a documentation address (RFC 5737).",
+  "examples": [
+    { "name": "whoami request", "schema": "whoami_request", "status": 0, "body": {} },
+    { "name": "whoami response", "schema": "whoami_response", "status": 200, "body": { "region": "eu-south-2", "ip": "203.0.113.7" } },
+    { "name": "exposure request", "schema": "exposure_request", "status": 0, "body": { "ports": [22, 80, 443, 5432] } },
+    {
+      "name": "exposure response",
+      "schema": "exposure_response",
+      "status": 200,
+      "body": {
+        "region": "eu-south-2",
+        "ip": "203.0.113.7",
+        "results": [
+          { "port": 22, "state": "closed" },
+          { "port": 80, "state": "open" },
+          { "port": 443, "state": "filtered" },
+          { "port": 5432, "state": "unreachable" }
+        ]
+      }
+    },
+    { "name": "per-client limit", "schema": "error", "status": 429, "body": { "error": "rate_limited", "message": "Too many requests. Try again later." } },
+    { "name": "daily cap of the region", "schema": "error", "status": 429, "body": { "error": "daily_limit", "message": "This region has used its exposure checks for today. Try again tomorrow." } },
+    { "name": "IPv6 caller", "schema": "error", "status": 501, "body": { "error": "ipv6_unsupported", "message": "IPv6 is not supported yet: connect over IPv4 to use /exposure." } },
+    { "name": "private caller", "schema": "error", "status": 403, "body": { "error": "private_source", "message": "We don't probe private addresses." } },
+    { "name": "bad ports", "schema": "error", "status": 400, "body": { "error": "invalid_ports", "message": "Send 1 to 16 ports between 1 and 65535." } }
+  ]
+}

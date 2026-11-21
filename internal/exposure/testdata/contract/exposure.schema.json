@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kagebit/pulse/contract/exposure.schema.json",
+  "title": "pulse POST /whoami and POST /exposure (the API behind kagectl exposure)",
+  "description": "Contract version 1. Source of truth: pulse/contract/. kage keeps a byte-identical copy in internal/exposure/testdata/contract/ (scripts/sync-pulse-contract.sh); the tests of both repositories validate against it. Fields may be added; renaming or removing one needs version 2. IPv4 only: an IPv6 caller gets 501 ipv6_unsupported from /exposure.",
+  "$defs": {
+    "whoami_request": {
+      "description": "POST /whoami with Content-Type: application/json and an empty object. Nothing is probed.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "whoami_response": {
+      "description": "The source address pulse sees for this request: the address /exposure would probe.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "ip"],
+      "properties": {
+        "region": { "type": "string" },
+        "ip": { "type": "string" }
+      }
+    },
+    "exposure_request": {
+      "description": "POST /exposure. The body carries only ports; the address is always the caller's own source address.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ports"],
+      "properties": {
+        "ports": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": 1, "maximum": 65535 }
+        }
+      }
+    },
+    "exposure_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "ip", "results"],
+      "properties": {
+        "region": { "type": "string" },
+        "ip": { "type": "string", "description": "The probed address: the caller's IPv4 source address." },
+        "results": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "One entry per distinct requested port, sorted by port.",
+          "items": { "$ref": "#/$defs/port_result" }
+        }
+      }
+    },
+    "port_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port", "state"],
+      "properties": {
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "state": {
+          "type": "string",
+          "enum": ["open", "closed", "filtered", "unreachable"],
+          "description": "open: connected. closed: refused. filtered: no answer before the timeout. unreachable: any other error, no conclusion."
+        }
+      }
+    },
+    "error": {
+      "description": "Every non-2xx answer. 429 rate_limited and daily_limit carry a Retry-After header in seconds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error", "message"],
+      "properties": {
+        "error": {
+          "type": "string",
+          "enum": ["not_found", "method_not_allowed", "bad_request", "too_large", "private_source", "ipv6_unsupported", "unsupported_media_type", "invalid_target", "invalid_ports", "rate_limited", "daily_limit", "turnstile_failed", "unavailable", "internal"]
+        },
+        "message": { "type": "string" }
+      }
+    }
+  }
+}
