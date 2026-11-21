@@ -28,7 +28,7 @@ test('the terminal is the first thing on screen at 375 px', async ({ page }) => 
   await expect(term).toBeInViewport();
   const box = (await term.boundingBox())!;
   expect(box.y).toBeLessThan(812 / 2);
-  await expect(layer(page, 'scan').locator('.ln.cmd')).toHaveText('$ kage scan --file compose.yml');
+  await expect(layer(page, 'scan').locator('.ln.cmd')).toHaveText('$ kagectl scan --file compose.yml');
   await expect(layer(page, 'scan').locator('.ln.cmd')).toBeInViewport();
   // Nothing from the later sections sits above it.
   expect((await page.locator('#rules').boundingBox())!.y).toBeGreaterThan(box.y);

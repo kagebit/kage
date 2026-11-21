@@ -130,7 +130,7 @@ const ticks = (s: string) => s.split('`');
       <div>
         <h3>{t.how.ciH}</h3>
         <p class="code-label" id="ci-label">{t.how.ciLabel}</p>
-        <pre class="code" tabindex="0" aria-labelledby="ci-label"><code>- run: kage scan --file docker-compose.yml --fail-on high</code></pre>
+        <pre class="code" tabindex="0" aria-labelledby="ci-label"><code>- run: kagectl scan --file docker-compose.yml --fail-on high</code></pre>
         <p class="note">{t.how.json} <RepoPath path="docs/json-schema.json" /></p>
       </div>
     </div>

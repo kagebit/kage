@@ -26,7 +26,7 @@ describe('rules generated from rules/rules.yaml', () => {
     expect(set.rules.map((r) => r.id)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10']);
   });
 
-  it('marks only the rules kage fix can rewrite', () => {
+  it('marks only the rules kagectl fix can rewrite', () => {
     expect(set.rules.filter((r) => r.autofix).map((r) => r.id)).toEqual(['R1', 'R4']);
   });
 

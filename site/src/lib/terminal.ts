@@ -16,8 +16,8 @@ const DETAIL: Kind[] = ['tgt', 'why', 'hint'];
 
 export function parseFixture(raw: string): Fixture {
   const rows = raw.replace(/\r\n/g, '\n').split('\n');
-  const version = /^# kage (\S+) /.exec(rows[0] ?? '')?.[1];
-  if (!version) throw new Error('terminal fixture: first line must be "# kage <version> ..."');
+  const version = /^# kage(?:ctl)? (\S+) /.exec(rows[0] ?? '')?.[1];
+  if (!version) throw new Error('terminal fixture: first line must be "# kagectl <version> ..."');
   const sessions: Session[] = [];
   let cur: Session | undefined;
   let detail = -1; // index into DETAIL after a finding header, -1 outside a finding

@@ -25,7 +25,7 @@ describe('terminal fixture parser', () => {
     const i = scan.lines.indexOf(sev[0]);
     expect(scan.lines.slice(i + 1, i + 4).map((l) => l.kind)).toEqual(['tgt', 'why', 'hint']);
     expect(scan.lines.find((l) => l.kind === 'grade')?.text).toBe('Grade F  0/100');
-    expect(scan.lines[0]).toEqual({ kind: 'cmd', text: 'kage scan --file compose.yml' });
+    expect(scan.lines[0]).toEqual({ kind: 'cmd', text: 'kagectl scan --file compose.yml' });
   });
 
   it('picks the scan in the page language and keeps fix, undo, close door in order', () => {
