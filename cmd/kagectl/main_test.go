@@ -145,6 +145,25 @@ func TestVersion(t *testing.T) {
 	}
 }
 
+func TestVersionFlag(t *testing.T) {
+	out, err := run(t, nil, "--version")
+	if err != nil || out != "kagectl test\n" {
+		t.Fatalf("got %q, %v", out, err)
+	}
+}
+
+func TestVersionString(t *testing.T) {
+	for _, c := range []struct{ v, commit, date, want string }{
+		{"0.4.1", "abc1234", "2026-11-21T10:00:00Z", "0.4.1 (commit abc1234, built 2026-11-21T10:00:00Z)"},
+		{"dev", "", "", "dev"},
+		{"0.4.1", "abc1234", "", "0.4.1 (commit abc1234)"},
+	} {
+		if got := versionString(c.v, c.commit, c.date); got != c.want {
+			t.Errorf("versionString(%q, %q, %q) = %q, want %q", c.v, c.commit, c.date, got, c.want)
+		}
+	}
+}
+
 func TestRootShowsKageAndHelp(t *testing.T) {
 	out, err := run(t, nil)
 	if err != nil {

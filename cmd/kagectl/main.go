@@ -33,8 +33,27 @@ import (
 	"github.com/kagebit/kage/internal/ui"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
-var version = "dev"
+// Set at build time with -ldflags "-X main.version=... -X main.commit=... -X main.date=..." (GoReleaser).
+var (
+	version = "dev"
+	commit  = ""
+	date    = ""
+)
+
+// versionString is what `kagectl version` and `kagectl --version` print after "kagectl ".
+func versionString(v, commit, date string) string {
+	var extra []string
+	if commit != "" {
+		extra = append(extra, "commit "+commit)
+	}
+	if date != "" {
+		extra = append(extra, "built "+date)
+	}
+	if len(extra) == 0 {
+		return v
+	}
+	return v + " (" + strings.Join(extra, ", ") + ")"
+}
 
 const ascii = `       .
      ,' \
@@ -59,7 +78,7 @@ type deps struct {
 
 func main() {
 	d := deps{
-		out: os.Stdout, in: os.Stdin, version: version, getenv: os.Getenv, readFile: scan.ReadRegular,
+		out: os.Stdout, in: os.Stdin, version: versionString(version, commit, date), getenv: os.Getenv, readFile: scan.ReadRegular,
 		runFW: firewall.Trusted(firewall.ReadOutput, firewall.SystemDirs), netAdmin: hasNetAdmin,
 		docker: func() (scan.Docker, func(), error) {
 			c, err := dockerx.New()
@@ -144,7 +163,9 @@ func newRoot(d deps) *cobra.Command {
 			cmd.SetOut(d.out)
 			return cmd.Help()
 		},
+		Version: d.version, // adds --version (and -v); prints the same line as `kagectl version`
 	}
+	root.SetVersionTemplate("kagectl {{.Version}}\n")
 	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "plain output without colours")
 	root.PersistentFlags().StringVar(&langFlag, "lang", "", "language: en or es (default: config, then $LANG)")
 

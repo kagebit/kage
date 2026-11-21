@@ -46,7 +46,7 @@ kagectl scan --file docker-compose.yml   # check a compose file; needs no Docker
 kagectl scan                             # check running containers and the firewall
 kagectl scan --file compose.yml --json   # for scripts and CI
 kagectl doctor                           # what kage can see on this machine
-kagectl version
+kagectl --version                        # version, commit and build date (same as `kagectl version`)
 ```
 Flags: `--no-color`, `--lang en|es` (default: config file, then `$LANG`), `--file` can be repeated.
 
