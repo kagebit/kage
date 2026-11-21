@@ -23,7 +23,7 @@ Fuera de alcance: un atacante que ya es root o ya está en el grupo docker (ya t
 |---|---|---|---|
 | T-S1 | Otra persona encuentra el bot y le envía órdenes | Solo se atiende al `chat_id` emparejado; lo demás se descarta sin responder. No hay órdenes de texto: solo botones | `guard`: `TestAButtonFromAnotherChatIsRefused` |
 | T-S2 | **Botón reenviado** o copiado a otro chat | El MAC cubre el `chat_id` y la acción guardada también lo lleva; una pulsación desde otro chat no ejecuta nada, no recibe respuesta y **no gasta** el botón real | `actions`: `TestTokenIsBoundToThePairedChat`; `guard`: `TestAButtonFromAnotherChatIsRefused` |
-| T-S3 | Emparejamiento secuestrado: otro escribe al bot durante `kage pair telegram` | Código de 6 cifras (crypto/rand) mostrado solo en la terminal; solo chats privados; ventana de 5 min | `guard`: `TestPairAcceptsOnlyTheRightCodeInAPrivateChat`, `TestPairTimesOut` |
+| T-S3 | Emparejamiento secuestrado: otro escribe al bot durante `kagectl pair telegram` | Código de 6 cifras (crypto/rand) mostrado solo en la terminal; solo chats privados; ventana de 5 min | `guard`: `TestPairAcceptsOnlyTheRightCodeInAPrivateChat`, `TestPairTimesOut` |
 
 ### T — Manipulación
 | Id | Amenaza | Mitigación | Se comprueba con |
@@ -45,7 +45,7 @@ Fuera de alcance: un atacante que ya es root o ya está en el grupo docker (ya t
 | Id | Amenaza | Mitigación | Se comprueba con |
 |---|---|---|---|
 | T-I1 | **Fuga del token del bot** por logs o errores: la API de Telegram lleva el token **en la ruta de la URL**, y los errores de `net/http` incluyen la URL | El cliente envuelve todos los errores y elimina la URL; el tipo que guarda el token no implementa `String` útil ni se serializa; nunca se pasa como argumento de línea de comandos | Test que provoca cada error del cliente y afirma que el token no aparece |
-| T-I2 | El token acaba en el repo, en tests o en `HANDOFF.md` | Solo entra por el prompt oculto de `kage pair telegram` o por `KAGE_TELEGRAM_TOKEN`; archivo `~/.config/kage/secrets` 0600; tests con `httptest` y un token falso evidente; gitleaks en pre-commit | gitleaks; revisión de `security-auditor` |
+| T-I2 | El token acaba en el repo, en tests o en `HANDOFF.md` | Solo entra por el prompt oculto de `kagectl pair telegram` o por `KAGE_TELEGRAM_TOKEN`; archivo `~/.config/kage/secrets` 0600; tests con `httptest` y un token falso evidente; gitleaks en pre-commit | gitleaks; revisión de `security-auditor` |
 | T-I3 | Los avisos o `--json` filtran secretos de los contenedores | Kage no lee las variables de entorno de contenedores en marcha; del compose solo guarda el nombre de la variable, nunca el valor (`model.EnvVar`) | Test: informe JSON de un compose con secretos no contiene los valores |
 | T-I4 | El aviso de Telegram revela la topología del host a terceros | El aviso lleva host, servicio y puerto: es su función. Se documenta que el chat debe ser privado y que Telegram no es cifrado de extremo a extremo para bots | README y `docs/manual-test-telegram.md` |
 
@@ -53,15 +53,15 @@ Fuera de alcance: un atacante que ya es root o ya está en el grupo docker (ya t
 | Id | Amenaza | Mitigación | Se comprueba con |
 |---|---|---|---|
 | T-D1 | Tormenta de arranques de contenedores → cientos de avisos | Un aviso por (regla, servicio, puerto) hasta que se resuelva; agrupación en ventana corta; límite de mensajes por minuto | Test del guardián con ráfaga de eventos |
-| T-D2 | Telegram caído o sin red: el guardián se cuelga o pierde avisos | Timeouts en todas las llamadas; reintento con espera creciente; cola acotada en memoria; el estado se ve en `kage guard status` | Tests con servidor que no responde |
+| T-D2 | Telegram caído o sin red: el guardián se cuelga o pierde avisos | Timeouts en todas las llamadas; reintento con espera creciente; cola acotada en memoria; el estado se ve en `kagectl guard status` | Tests con servidor que no responde |
 | T-D3 | Se pierde el stream de eventos de Docker y Kage calla sin saberlo | Reconexión + `scan` completo al reconectar; `guard status` muestra la hora del último evento | Test: el canal se cierra y se reabre |
-| T-D4 | "Apagar" pulsado por error sobre un servicio crítico | Queda en el log y el mensaje se edita diciendo qué se hizo. En v0.2 se deshace a mano (`docker start`); `kage undo` llega en v0.3 | Test del log de `stop` |
+| T-D4 | "Apagar" pulsado por error sobre un servicio crítico | Queda en el log y el mensaje se edita diciendo qué se hizo. En v0.2 se deshace a mano (`docker start`); `kagectl undo` llega en v0.3 | Test del log de `stop` |
 
 ### E — Elevación de privilegios
 | Id | Amenaza | Mitigación | Se comprueba con |
 |---|---|---|---|
 | T-E1 | **Escalada por el socket de Docker**: si alguien controla el guardián, controla el host | Menú cerrado de acciones (`ActionKind`); ningún texto de Telegram llega jamás a un comando; `Runner` sin shell y con argumentos fijos; la superficie de `Docker` que usa kage se limita a listar, inspeccionar, eventos, parar y `compose up` de un servicio conocido | Test de arquitectura (solo `actions` llama a operaciones que cambian); revisión de `security-auditor` |
-| T-E2 | **Abuso del token del bot** robado: el atacante envía pulsaciones | Sin la clave HMAC local no puede fabricar tokens válidos; con el token solo podría pulsar botones vigentes de avisos reales desde el chat emparejado, que no controla. Aun así: rotación documentada (`kage pair telegram` de nuevo invalida la clave y los pendientes) | Test: tras re-emparejar, los tokens antiguos fallan |
+| T-E2 | **Abuso del token del bot** robado: el atacante envía pulsaciones | Sin la clave HMAC local no puede fabricar tokens válidos; con el token solo podría pulsar botones vigentes de avisos reales desde el chat emparejado, que no controla. Aun así: rotación documentada (`kagectl pair telegram` de nuevo invalida la clave y los pendientes) | Test: tras re-emparejar, los tokens antiguos fallan |
 | T-E3 | Inyección por nombres de contenedor, servicio o imagen (en comandos o en el formato del mensaje) | Los nombres nunca se interpolan en un shell; en mensajes se escapan según el modo de formato de Telegram; ids de contenedor validados como hexadecimales | Tests con nombres hostiles |
 | T-E4 | El servicio systemd tiene más permisos de los que necesita | Unidad con `NoNewPrivileges`, `ProtectSystem=strict`, `CapabilityBoundingSet=CAP_NET_ADMIN`, acceso al socket solo por el grupo docker, rutas de escritura explícitas. Se documenta sin rodeos que el grupo docker equivale a root | `systemd-analyze security` sobre la unidad (por verificar en F4) |
 | T-E5 | `install.sh` descarga un binario manipulado | Verifica SHA-256 contra el archivo de checksums de la release e instala en `~/.local/bin` sin `sudo`. No se publica en este plan | shellcheck + test del script con checksum malo |
@@ -79,7 +79,7 @@ Fuera de alcance: un atacante que ya es root o ya está en el grupo docker (ya t
 
 ## Estado en v0.2.0 (2026-11-16)
 
-Implementado: guardián (`kage guard run`), Telegram con botones, allowlist, log. No implementado aún: cierre por `DOCKER-USER` (T-T3) y `fix` (T-T4), que son de v0.3.
+Implementado: guardián (`kagectl guard run`), Telegram con botones, allowlist, log. No implementado aún: cierre por `DOCKER-USER` (T-T3) y `fix` (T-T4), que son de v0.3.
 
 ### Vectores nuevos de v0.2, con su prueba
 | Vector | Qué podría pasar | Mitigación en el código | Test |
@@ -89,7 +89,7 @@ Implementado: guardián (`kage guard run`), Telegram con botones, allowlist, log
 | **Botón reenviado** | Otro chat pulsa un botón vigente | Ver T-S2 | Ver T-S2 |
 | **Replay** | La misma pulsación llega dos veces (reintento de Telegram, copia del mensaje) | Ver T-T2 | Ver T-T2 |
 | Botón falsificado | Alguien con el token del bot fabrica `callback_data` | Sin la clave HMAC local (32 bytes, `secrets`) no hay MAC válido; el objetivo vive en `pending.json` (0600), no en el botón | `TestTamperedTokensAreRejected`, `TestAnotherKeyCannotForgeTokens` |
-| Clave HMAC robada o vieja | Botones de un emparejado anterior siguen valiendo | `kage pair telegram` genera clave nueva cada vez: los pendientes dejan de verificar | `TestAnotherKeyCannotForgeTokens` |
+| Clave HMAC robada o vieja | Botones de un emparejado anterior siguen valiendo | `kagectl pair telegram` genera clave nueva cada vez: los pendientes dejan de verificar | `TestAnotherKeyCannotForgeTokens` |
 | Allowlist suplantada (deuda de v0.1) | Otro proyecto o contenedor con el mismo nombre de servicio hereda el permiso | La entrada exige la ruta absoluta del compose; un contenedor de `docker run` nunca queda cubierto; las entradas de v0.1 se rechazan con un mensaje que dice cómo arreglarlas | `scan`: `TestAllowEntryCoversOnlyItsOwnComposeFile`, `TestLiveAllowNeedsTheSameComposeFile`; `config`: `TestAllowEntriesMustNameAnAbsoluteComposeFile` |
 | Inyección en la unidad systemd | Un usuario o ruta con saltos de línea añade directivas (`ExecStartPre=`) | `service.Unit` rechaza saltos de línea, espacios, comillas, `%`, `$`, `;` y rutas relativas | `TestUnitRefusesValuesThatCouldInjectDirectives` |
 | Inundación de avisos | Una ráfaga de arranques llena el móvil | Un aviso por contenedor, regla y puerto por arranque; máximo 20 por minuto; lo que se salta se reintenta en el siguiente arranque o reconexión | `TestABurstOfStartsIsRateLimited`, duplicados en `TestAStartWithAnOpenDoorSendsOneAlertWithButtons` |
@@ -98,7 +98,7 @@ Implementado: guardián (`kage guard run`), Telegram con botones, allowlist, log
 | Hallazgo | Corrección | Test |
 |---|---|---|
 | `guard on` hacía `mkdir` y `chown` como root en rutas del HOME: con `~/.config` como symlink a `/etc`, el usuario se quedaba `/etc` | Las carpetas se crean **como el usuario** (`runuser -u <user> -- mkdir -p -m 700`); root no hace `chown` de nada | `TestOnInstallsEnablesAndStarts` (sin `chown`) |
-| El servicio ejecutaba un binario que el usuario podía reescribir (`~/go/bin/kage`) con el grupo docker | `guard on` exige que el binario y todas sus carpetas sean de root y no escribibles por grupo u otros; si no, dice cómo instalarlo con `install -o root` | `TestOnRefusesABinaryTheUserCanRewrite` |
+| El servicio ejecutaba un binario que el usuario podía reescribir (`~/go/bin/kagectl`) con el grupo docker | `guard on` exige que el binario y todas sus carpetas sean de root y no escribibles por grupo u otros; si no, dice cómo instalarlo con `install -o root` | `TestOnRefusesABinaryTheUserCanRewrite` |
 | La allowlist se podía suplantar con etiquetas `com.docker.compose.*` traídas por la imagen | Si la imagen trae etiquetas de compose, el contenedor se trata como `docker run`; además el compose debe existir, leerse y definir ese servicio con ese puerto | `TestComposeLabelsThatComeFromTheImageAreNotTrusted`, `TestLiveAllowNeedsTheFileToDefineThatServiceAndPort` |
 | Un nombre o una ruta enormes en etiquetas hacían que ningún aviso se pudiera enviar | Cada campo de etiquetas se recorta a 200 caracteres en el mensaje | revisión de código (`clip`) |
 | Un carácter de control en la ruta dejaba `config.toml` inválido al pulsar «Es intencionado» | `validAllow` rechaza caracteres de control y UTF-8 inválido | `TestAllowEntriesWithControlCharactersAreRefused` |
@@ -122,7 +122,7 @@ Implementado: guardián (`kage guard run`), Telegram con botones, allowlist, log
 | Inyección en la línea de iptables o de compose | `Runner` sin shell; id hexadecimal, puerto > 0, protocolo tcp/udp, redes parseadas con `netip` (y `/0` rechazado); nombre de servicio con la gramática de compose y `--` antes de él en `docker compose up` | `TestCloseDoorValidatesItsInput`, `TestAllowNets` |
 | T-T4 `fix` escribe donde no debe | Solo archivos regulares (sin symlinks) de hasta 1 MiB; el compose de un contenedor solo cuenta si la imagen no trae etiquetas de compose y el archivo define ese servicio y puerto (v0.2); edición línea a línea; copia junto al archivo; desde Telegram, **doble confirmación** con el diff a la vista | `actions`: `TestFixRefusesSymlinksAndDoesNothingWithoutChanges`; `guard`: `TestFixAsksTwiceAndOnlyTheSecondPressWrites` |
 | `undo` pisa cambios del usuario | Solo restaura si el archivo sigue siendo exactamente el que escribió el arreglo (sha256 en el log) | `TestUndoRefusesWhenTheFileChangedSinceTheFix` |
-| Cierre que deja fuera al propio usuario | El tráfico local no pasa por `DOCKER-USER`; `[network] allow` deja pasar LAN y Tailscale; `kage undo` reabre | Prueba manual de kagebit |
+| Cierre que deja fuera al propio usuario | El tráfico local no pasa por `DOCKER-USER`; `[network] allow` deja pasar LAN y Tailscale; `kagectl undo` reabre | Prueba manual de kagebit |
 
 ### Riesgos aceptados y pendientes de v0.3
 - **`CAP_NET_ADMIN` ambiental:** el servicio ya puede cambiar el firewall. El binario solo puede ser de root (v0.2) y las órdenes están en un menú cerrado, pero es más poder que en v0.2.
@@ -133,12 +133,12 @@ Implementado: guardián (`kage guard run`), Telegram con botones, allowlist, log
 |---|---|
 | `iptables -S` entrecomilla `kage:<id>`, así que releer la salida nunca casaba | kage ya no lee la salida: guarda en disco la spec exacta de cada regla y usa `-C` para verificar y `-D` con esa spec para borrar |
 | El rollback restauraba la tabla entera (`iptables-restore`) y podía deshacer cambios de Docker o, tras un reinicio, reponer DNAT viejos | Nunca se restaura ni se vacía la tabla: el rollback y `Recover` borran solo las reglas propias que llegaron a insertarse |
-| Bajo la unidad no funcionaban iptables-nft (sin `AF_NETLINK`) ni el arreglo (home en solo lectura) | `AF_NETLINK` permitido; «Arreglar de raíz» solo se ofrece cuando el guardián corre en una terminal (`KAGE_SERVICE` lo marca la unidad); en el servicio se usa `kage fix` |
+| Bajo la unidad no funcionaban iptables-nft (sin `AF_NETLINK`) ni el arreglo (home en solo lectura) | `AF_NETLINK` permitido; «Arreglar de raíz» solo se ofrece cuando el guardián corre en una terminal (`KAGE_SERVICE` lo marca la unidad); en el servicio se usa `kagectl fix` |
 | `compose up` sin proyecto ni overrides podía crear otro proyecto con volúmenes vacíos | Se pasan `-p`, `--project-directory` y todos los `-f` de las etiquetas |
 | El parcheador escribía YAML roto en casos raros (columnas en runas, mappings flow, tags, plegados) | Columnas convertidas a bytes; flow, tags y escalares de bloque se dejan al usuario; el resultado se vuelve a parsear y se comprueba que no queda ningún puerto pedido abierto; CRLF respetado; `0.0.0.0:` explícito se reescribe |
 | La regla también cortaba la salida de los contenedores hacia ese puerto | `--ctstate DNAT` en todas las reglas |
 | IPv6 seguía abierto con un mensaje engañoso | El mensaje dice «cerrada en IPv4 (IPv6 no se toca)» |
-| `sudo kage undo` leía el log de root | Usa el de `SUDO_USER` |
+| `sudo kagectl undo` leía el log de root | Usa el de `SUDO_USER` |
 | Carpeta padre cambiada por un symlink entre la lectura y la escritura | Copia y reemplazo dentro de un `os.Root` de la carpeta |
 | `canFirewall` por variable de entorno | Lee `CapEff` de `/proc/self/status` (bit 12, `CAP_NET_ADMIN`) |
 | Sin `-w`, iptables fallaba si Docker tenía el lock | Todas las llamadas con `-w` |

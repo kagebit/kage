@@ -10,7 +10,7 @@ Antes: `v0.2.0`. Hecho: v0.1 + `guard run|on|off|status`, `pair telegram`, `log`
 
 ## Arquitectura (ver `docs/architecture.md`)
 ```
-cmd/kage          cobra; cablea dependencias (struct deps, sustituible en tests)
+cmd/kagectl       cobra; cablea dependencias (struct deps, sustituible en tests)
 internal/model    tipos compartidos, sin dependencias
 internal/rules    carga rules.yaml (embebido desde /rules), 10 checks, puntuación, textos EN/ES
 internal/scan     parser de compose + Scanner (Files estático, Live con Docker)
@@ -25,15 +25,16 @@ internal/ui       salida bonita (Lip Gloss v2) y JSON
 ```
 
 ## Comandos
-`go test ./... -cover` · `gofmt -l . && go vet ./...` · `go build -o kage ./cmd/kage` · `govulncheck ./...` · `go test -tags integration ./...` · `goreleaser release --snapshot --clean`
+`go test ./... -cover` · `gofmt -l . && go vet ./...` · `go build -o kagectl ./cmd/kagectl` · `govulncheck ./...` · `go test -tags integration ./...` · `goreleaser release --snapshot --clean`
 
 ## Decisiones locales (respecto a `_hq/arch/kage/`)
 - **Firewall sin `Runner`:** `ufw status` exige root; se lee `ufw.conf` (`ENABLED=yes`), que no lo exige. El `Runner` llegará en v0.3 con las reglas de `DOCKER-USER`.
-- **Sin Bubble Tea ni Huh en v0.1:** no hay nada interactivo; solo Lip Gloss. Huh entra con `kage pair telegram`.
+- **Sin Bubble Tea ni Huh en v0.1:** no hay nada interactivo; solo Lip Gloss. Huh entra con `kagectl pair telegram`.
 - **Escaneo en vivo + compose:** las reglas que solo aplican a compose (hoy R6) se evalúan sobre el archivo del que salió cada contenedor; el resto, sobre el contenedor.
 - **`model.Service.Build`** añadido para que R7 pueda saltarse servicios solo con `build:`.
 - **Un bloque por regla** en la salida: el arreglo se muestra con los datos del primer aviso del grupo.
 - Commits por paquete, no uno por regla como decía el plan de arranque.
+- **El comando es `kagectl`** (desde v0.4.1 sin etiquetar): la marca sigue siendo Kage; módulo, rutas `~/.config/kage` y `~/.local/state/kage`, unidad `kage-guard`, variables `KAGE_*`, ids de reglas y la etiqueta `kage:<id>` no cambian.
 
 ## Deuda técnica y límites conocidos (v0.1.0)
 - ~~Sin probar contra un Docker real~~: tests `integration` en v0.4 (busybox:1.37.0, etiqueta `kage.test`).

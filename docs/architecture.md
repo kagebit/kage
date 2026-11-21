@@ -9,7 +9,7 @@ Un compose y un contenedor en marcha se convierten en el mismo tipo (`model.Serv
 
 ## Paquetes
 ```
-cmd/kage/                 cobra: un archivo por comando. Solo cablea dependencias y elige Renderer.
+cmd/kagectl/                 cobra: un archivo por comando. Solo cablea dependencias y elige Renderer.
 internal/model/           tipos compartidos (Service, Port, Finding, Report). Cero dependencias.
 internal/rules/           carga y valida rules.yaml (embebido con go:embed), 10 checks, puntuación.
 internal/scan/            parser de compose -> []Service; orquesta dockerx + rules + firewall -> Report.
@@ -30,7 +30,7 @@ packaging/{systemd,homebrew,aur}/ · scripts/install.sh · docs/
 
 ### Quién puede importar a quién
 ```
-cmd/kage -> ui, scan, guard, actions, config, (todas las implementaciones para cablear)
+cmd/kagectl -> ui, scan, guard, actions, config, (todas las implementaciones para cablear)
 guard    -> model, rules, notify, actions, config        (solo interfaces)
 scan     -> model, rules, dockerx (interfaz), firewall (interfaz), config
 actions  -> model, dockerx (interfaz), firewall (interfaz), config
@@ -38,12 +38,12 @@ rules    -> model
 dockerx, firewall, notify/telegram, config, ui -> model
 model    -> nada
 ```
-Prohibido: que `rules` o `model` importen algo con E/S; que `ui` se importe fuera de `cmd/kage`; que algo distinto de `actions` llame a `Docker.Stop`, `Firewall.CloseDoor` o escriba un compose. Un test de arquitectura (`go list -deps` sobre cada paquete) lo comprueba en CI local.
+Prohibido: que `rules` o `model` importen algo con E/S; que `ui` se importe fuera de `cmd/kagectl`; que algo distinto de `actions` llame a `Docker.Stop`, `Firewall.CloseDoor` o escriba un compose. Un test de arquitectura (`go list -deps` sobre cada paquete) lo comprueba en CI local.
 
 ## Flujos
-**`kage scan`**: `dockerx.ListServices` → por cada contenedor con labels de compose, leer su archivo y `ComposeParser.Parse` → unir (el contenedor manda en puertos; el compose aporta lo que no se ve en runtime: variables y línea) → `rules.Evaluate` → marcar allowlist → `rules.Score` → `firewall.Status(publicados)` → `Renderer`.
+**`kagectl scan`**: `dockerx.ListServices` → por cada contenedor con labels de compose, leer su archivo y `ComposeParser.Parse` → unir (el contenedor manda en puertos; el compose aporta lo que no se ve en runtime: variables y línea) → `rules.Evaluate` → marcar allowlist → `rules.Score` → `firewall.Status(publicados)` → `Renderer`.
 
-**`kage scan --file`**: `ComposeParser.Parse` → `Evaluate` → `Score` → `Renderer`. Sin Docker, sin firewall, sin red. Es el camino que comparte casos con compose-city.
+**`kagectl scan --file`**: `ComposeParser.Parse` → `Evaluate` → `Score` → `Renderer`. Sin Docker, sin firewall, sin red. Es el camino que comparte casos con compose-city.
 
 **Guardián (v0.2)**: `Docker.Events` (stream, sin polling) → al `start`, esperar 2 s y `Inspect` → `Evaluate` → descartar lo ya permitido, pospuesto o avisado → `Tokens.Issue` por botón → `Notifier.Send`. En paralelo: `Notifier.Presses` → `Tokens.Verify` (firma, caducidad, nonce, chat) → `Executor.Do` → `ActionLog.Append` → `Notifier.Update` con el resultado. Reconexión del stream con espera creciente y un `scan` completo al reconectar para no perder arranques.
 
@@ -56,7 +56,7 @@ Prohibido: que `rules` o `model` importen algo con E/S; que `ui` se importe fuer
 4. **Parser de compose propio y pequeño** sobre el subconjunto que usan las reglas (ports corto y largo con rangos, volumes, environment en lista y mapa, privileged, network_mode, mem_limit y deploy.resources, healthcheck, restart, image). Sin interpolación ni lectura de `.env`: `${VAR}` se trata como referencia. Motivo: la misma gramática debe existir en JS. Alternativa a evaluar por `researcher` antes de implementar: la librería oficial de compose-spec para Go (ruta y licencia sin verificar).
 5. **Variables de entorno solo desde el compose.** En runtime no se lee `Config.Env` del contenedor: evita tener secretos en memoria y en informes. R6 es solo estática.
 6. **Cliente de Telegram propio** (`getUpdates`, `sendMessage`, `editMessageText`, `answerCallbackQuery`) sobre `net/http`. Motivo: cuatro llamadas, tests con `httptest`, cero dependencias y control total de que el token no salga en errores. Alternativa: una librería de bots (ninguna verificada).
-7. **Botones con estado en el servidor.** `callback_data` admite 64 bytes como máximo, así que el token es `v1.<kind>.<nonce>.<mac>`: nonce de 8 bytes y HMAC-SHA256 truncado a 16 bytes, ambos en base64url (unos 40 bytes). El MAC cubre kind, nonce, chat_id y caducidad; la acción pendiente (contenedor, hallazgo, caducidad) se guarda en disco por nonce y se borra al usarla. La clave HMAC se genera en `kage pair telegram`.
+7. **Botones con estado en el servidor.** `callback_data` admite 64 bytes como máximo, así que el token es `v1.<kind>.<nonce>.<mac>`: nonce de 8 bytes y HMAC-SHA256 truncado a 16 bytes, ambos en base64url (unos 40 bytes). El MAC cubre kind, nonce, chat_id y caducidad; la acción pendiente (contenedor, hallazgo, caducidad) se guarda en disco por nonce y se borra al usarla. La clave HMAC se genera en `kagectl pair telegram`.
 8. **Firewall: solo UFW sobre Debian/Ubuntu en v1.** En otras distros `Status` devuelve `Unsupported` con el motivo y las acciones de cierre se desactivan. Lectura de reglas con los binarios del sistema mediante `Runner` (sin shell). Sin librería de netlink.
 9. **Cierre de puerta = regla propia en `DOCKER-USER`** con comentario `kage:<id>`, aplicada con respaldo previo (`iptables-save` a un archivo de estado) y verificación posterior; si la verificación falla o el proceso muere a mitad, `iptables-restore` del respaldo al arrancar. Los flags exactos se verifican en F4 contra `iptables --help` y la documentación de Docker.
 10. **Puntuación en `rules.yaml`**, no en código, y **fijada** (decisión de kagebit, 2026-11-15): penalizaciones 25/12/6/2, nota = 100 menos la suma con suelo en 0, grados A–F con E. Los 3 ejemplos y su resultado esperado están en `testdata/` y son la prueba de paridad con compose-city.
@@ -78,7 +78,7 @@ Go: la última estable es **1.27.4** (go.dev, 2026-11-15), instalada en `~/.loca
 ## Qué entra en cada hito
 | Hito | Paquetes que se tocan | Queda fuera |
 |---|---|---|
-| **v0.1.0** | model, rules, scan, dockerx (list/inspect/ping), firewall (solo `Status`), config (leer), ui, cmd: `kage`, `scan`, `scan --file`, `doctor`, `version` | guard, notify, actions |
+| **v0.1.0** | model, rules, scan, dockerx (list/inspect/ping), firewall (solo `Status`), config (leer), ui, cmd: `kagectl`, `scan`, `scan --file`, `doctor`, `version` | guard, notify, actions |
 | **v0.2.0** | guard, notify/telegram, actions (tokens, log, `stop`, `allow`, `snooze`), config (secretos, allowlist), systemd, cmd: `guard`, `pair telegram`, `log` | cierre por firewall, fix |
 | **v0.3.0** | actions (parcheador, `fix`, `undo`), firewall (`CloseDoor`/`OpenDoor` con rollback), cmd: `fix`, `undo` | exposure |
 | **v0.4.0** | `Prober` contra pulse | — |
@@ -98,7 +98,7 @@ Go: la última estable es **1.27.4** (go.dev, 2026-11-15), instalada en `~/.loca
 3. `internal/rules`: carga y validación de `rules.yaml` + puntuación, con tests primero.
 4. `internal/scan`: parser de compose con su tabla de tests; luego los 10 checks uno a uno (un commit por regla).
 5. Copiar `arch/kage/testdata/` (3 ejemplos + `cases/expected.json`) a `testdata/` y hacer que el test de casos pase.
-6. `cmd/kage scan --file` + `ui` + `--json` + `--no-color`. Aquí ya hay algo que enseñar.
+6. `cmd/kagectl scan --file` + `ui` + `--json` + `--no-color`. Aquí ya hay algo que enseñar.
 7. `dockerx` + `scan` en vivo + `firewall.Status` + `doctor`.
 8. Revisión (`reviewer`, `security-auditor`), DoD y tag `v0.1.0`.
 

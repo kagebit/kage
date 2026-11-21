@@ -8,7 +8,7 @@ cd ~/src/kage && scripts/vm-run.sh IP_VM [RED_LAN]
 ```
 **Qué cubre.** Compila `kage` y `vmtool` (`go build -tags vmtest`, el mismo `DockerUser` y el mismo ejecutor de confianza que el servicio), los copia a la VM y allí, con iptables-nft y luego iptables-legacy: cierra la puerta en una unidad transitoria de `systemd-run` con el mismo endurecimiento que `kage-guard.service` (primero solo `CAP_NET_ADMIN`; si falla, añade `CAP_NET_RAW` y lo anota), comprueba que WSL no llega al 8080 con solo Tailscale permitido, que la VM llega a 127.0.0.1 y que el contenedor sale a Internet, que `recover` (lo que hace el arranque) no quita una puerta terminada, y que al abrir `DOCKER-USER`, `FORWARD` y `nat DOCKER` quedan idénticos a la foto inicial. Con `RED_LAN`, repite permitiendo la LAN y WSL debe pasar (WSL sale con la IP de Windows en la LAN si la VM está en el External Switch). Al final deja la VM en iptables-nft, imprime la tabla de la sección 6 y la guarda en `docs/vm-results-<fecha>.md` (no se commitea).
 
-**Qué sigue siendo manual.** El móvil por Wi-Fi y por Tailscale (filas 1, 5 y la parte de móvil de 4 y 9), y todo lo de Telegram: que llegue el aviso y que el botón **Close door** y `kage undo` funcionen desde el servicio real (pasos 2.4, 3.2, 3.4 y 3.6 con el bot). Nunca lo ejecutes en tu WSL: solo escribe reglas en la VM.
+**Qué sigue siendo manual.** El móvil por Wi-Fi y por Tailscale (filas 1, 5 y la parte de móvil de 4 y 9), y todo lo de Telegram: que llegue el aviso y que el botón **Close door** y `kagectl undo` funcionen desde el servicio real (pasos 2.4, 3.2, 3.4 y 3.6 con el bot). Nunca lo ejecutes en tu WSL: solo escribe reglas en la VM.
 
 Guía para kagebit, pensada para leer en el móvil. Cerrar puerta escribe reglas de firewall, así que **solo se prueba aquí**, en una VM que puedes restaurar, nunca en tu WSL.
 
@@ -18,7 +18,7 @@ Cada paso tiene tres partes:
 - **✖ Si falla, cópiame**: lo que me tienes que mandar.
 
 **Reglas que no cambian**
-- El token del bot solo se teclea en el prompt oculto de `kage pair telegram`. Nunca en un comando, un archivo ni un mensaje. Si lo ves en pantalla, para y avísame.
+- El token del bot solo se teclea en el prompt oculto de `kagectl pair telegram`. Nunca en un comando, un archivo ni un mensaje. Si lo ves en pantalla, para y avísame.
 - Nunca `tailscale funnel`.
 - No pegues contraseñas, claves ni el contenido de `~/.config/kage/secrets`.
 - La v0.3.0 la etiquetas tú al final.
@@ -187,7 +187,7 @@ En PowerShell:
 Checkpoint-VM -Name kage-test -SnapshotName "02-con-docker"
 ```
 
-### 2.3 Copiar kage a la VM
+### 2.3 Copiar kagectl a la VM
 Primero, en tu **WSL**, genera el paquete:
 ▶
 ```bash
@@ -205,23 +205,23 @@ scp "$d\dist\kage_0.0.0-SNAPSHOT-none_linux_amd64.tar.gz" "$d\dist\checksums.txt
 En la VM:
 ▶
 ```bash
-mkdir -p dist && mv kage_*.tar.gz checksums.txt dist/ && sudo sh install.sh --system --from-dir dist && kage version
+mkdir -p dist && mv kagectl_*.tar.gz checksums.txt dist/ && sudo sh install.sh --system --from-dir dist && kagectl version
 ```
-✔ `…tar.gz: OK`, `Installed kage … to /usr/local/bin/kage` y la versión.
+✔ `…tar.gz: OK`, `Installed kagectl … to /usr/local/bin/kagectl` y la versión.
 ✖ Cópiame la salida.
 
 ### 2.4 Mover el bot de pruebas a la VM
 Telegram solo deja a **un** lector por bot. Primero apaga el guardián de tu **WSL**:
 ▶ (en WSL)
 ```bash
-sudo kage guard off
+sudo kagectl guard off
 ```
-✔ `kage guard is off…`
+✔ `kagectl guard is off…`
 
 En la VM:
 ▶
 ```bash
-kage pair telegram
+kagectl pair telegram
 ```
 Pega el token **en el prompt oculto** y envía a tu bot el `/start` con las 6 cifras.
 ✔ `Paired.`
@@ -267,7 +267,7 @@ mkdir -p ~/.config/kage && printf '[network]\nallow = ["100.64.0.0/10"]\n' >> ~/
 Arranca el guardián:
 ▶
 ```bash
-sudo kage guard on && sudo kage guard status
+sudo kagectl guard on && sudo kagectl guard status
 ```
 ✔ `service active` y `telegram paired`.
 
@@ -277,7 +277,7 @@ Levanta la web:
 cd ~/kage-vm && docker compose up -d
 ```
 ✔ En el móvil llega un aviso **R4 … web :8080** con los botones Stop, Close door, It's intended y Tomorrow.
-✖ Si no sale **Close door**, cópiame `sudo kage guard status` y la salida de:
+✖ Si no sale **Close door**, cópiame `sudo kagectl guard status` y la salida de:
 ```bash
 sudo journalctl -u kage-guard -n 30 --no-pager
 ```
@@ -335,7 +335,7 @@ docker compose exec web wget -qO- -T 5 http://example.com | head -c 60
 ### 3.6 Deshacer (reabrir la puerta)
 ▶
 ```bash
-sudo kage undo
+sudo kagectl undo
 ```
 ✔ `Reopened the door of web :8080.`
 ▶
@@ -371,7 +371,7 @@ sudo systemctl restart kage-guard && sudo iptables -S DOCKER-USER | grep -c kage
 ✔ `3`: las mismas reglas siguen ahí. Al arrancar, kage solo limpia los cierres que quedaron a medias.
 ▶
 ```bash
-sudo kage undo && sudo iptables -S DOCKER-USER | grep -c kage:
+sudo kagectl undo && sudo iptables -S DOCKER-USER | grep -c kage:
 ```
 ✔ `Reopened…` y `0`.
 
@@ -443,7 +443,7 @@ sudo tailscale logout
 Luego borra la máquina en el panel de administración de Tailscale.
 2. Vuelve a encender el guardián en tu **WSL**:
 ```bash
-sudo kage guard on
+sudo kagectl guard on
 ```
 ✔ Los avisos vuelven a llegar desde WSL.
 3. Si quieres, restaura la instantánea `01-debian-limpio` o borra la VM:
@@ -465,7 +465,7 @@ Borra también `C:\VMs\kage-test.vhdx` si ya no la necesitas.
 | 5 | 3.5 Móvil por **Tailscale** pasa | | |
 | 6 | 3.5 La VM llega a sí misma (127.0.0.1) | | |
 | 7 | 3.5 El contenedor sigue saliendo a Internet | | |
-| 8 | 3.6 `sudo kage undo` reabre y los `diff` dicen **IGUAL** | | |
+| 8 | 3.6 `sudo kagectl undo` reabre y los `diff` dicen **IGUAL** | | |
 | 9 | 3.7 Con la LAN permitida, el móvil por Wi-Fi pasa | | |
 | 10 | 3.8 Reiniciar el servicio mantiene las reglas; undo las quita todas | | |
 | 11 | 4.2 nft: basta `CAP_NET_ADMIN` (capsh) | | |

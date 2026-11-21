@@ -2,6 +2,8 @@
 
 > Tu guardián de puertos Docker. · [English](README.md)
 
+> Kage / `kagectl` no tiene relación con tamnd/kage, una herramienta para clonar sitios web.
+
 **Estado: v0.4 en desarrollo en la rama `feat/v0.4`. Sin etiquetar y sin publicar.** El mantenedor etiqueta v0.3.0 y v0.4.0 tras las pruebas manuales.
 
 Docker publica los puertos en su propia cadena del firewall, antes que las reglas que gestiona UFW. Una línea como
@@ -18,17 +20,17 @@ Aún no hay versión publicada, así que no hay descarga. Hoy valen dos vías.
 
 Compilar desde el código (Go 1.27 o superior):
 ```
-go build -o kage ./cmd/kage
+go build -o kagectl ./cmd/kagectl
 ```
 O compilar un snapshot local e instalarlo con el script (GoReleaser v2.20.2: `go install github.com/goreleaser/goreleaser/v2@v2.20.2`):
 ```
 goreleaser release --snapshot --clean
-sh scripts/install.sh --from-dir dist                # a ~/.local/bin/kage
-sudo sh scripts/install.sh --system --from-dir dist  # a /usr/local/bin/kage, root:root 0755
+sh scripts/install.sh --from-dir dist                # a ~/.local/bin/kagectl
+sudo sh scripts/install.sh --system --from-dir dist  # a /usr/local/bin/kagectl, root:root 0755
 ```
 `scripts/install.sh` es corto: léelo antes de ejecutarlo. Cuál usar:
 - **Solo escanear:** el de por defecto, `~/.local/bin`.
-- **Usar el guardián:** `--system`. `sudo kage guard on` rechaza un binario que no sea de root, y `/usr/local/bin/kage` lo es.
+- **Usar el guardián:** `--system`. `sudo kagectl guard on` rechaza un binario que no sea de root, y `/usr/local/bin/kagectl` lo es.
 
 Sin `--from-dir` el script descarga de una URL que es un PLACEHOLDER hasta que exista una versión pública, y se niega a usarla.
 
@@ -36,15 +38,15 @@ Sin `--from-dir` el script descarga de una URL que es un PLACEHOLDER hasta que e
 
 **Plataformas.** Solo linux/amd64 está probada. linux/arm64, darwin/amd64 y darwin/arm64 compilan, sin probar.
 
-**Paquetes.** Hay una fórmula de Homebrew (`packaging/homebrew/kage.rb`) y un PKGBUILD de AUR (`packaging/aur/PKGBUILD`) preparados con URLs y hashes PLACEHOLDER. No se ha publicado nada.
+**Paquetes.** Hay una fórmula de Homebrew (`packaging/homebrew/kagectl.rb`) y un PKGBUILD de AUR (`packaging/aur/PKGBUILD`) preparados con URLs y hashes PLACEHOLDER. No se ha publicado nada.
 
 ## Uso
 ```
-kage scan --file docker-compose.yml   # revisa un compose; no necesita Docker
-kage scan                             # revisa los contenedores en marcha y el firewall
-kage scan --file compose.yml --json   # para scripts y CI
-kage doctor                           # qué ve kage en esta máquina
-kage version
+kagectl scan --file docker-compose.yml   # revisa un compose; no necesita Docker
+kagectl scan                             # revisa los contenedores en marcha y el firewall
+kagectl scan --file compose.yml --json   # para scripts y CI
+kagectl doctor                           # qué ve kage en esta máquina
+kagectl version
 ```
 Opciones: `--no-color`, `--lang en|es` (por defecto: archivo de configuración y después `$LANG`); `--file` se puede repetir.
 
@@ -82,21 +84,21 @@ note = "público a propósito"
 |---|---|
 | 0 | Hecho |
 | 1 | Error en ejecución |
-| 2 | Error de uso: opción, valor, argumento o comando desconocido; `kage fix` sin `-f` |
+| 2 | Error de uso: opción, valor, argumento o comando desconocido; `kagectl fix` sin `-f` |
 | 3 | Avisos iguales o superiores a `--fail-on` |
 
-`--fail-on critical|high|med|medium|low` funciona con `kage scan` en vivo y con `--file`. Sin él, la salida es 0 aunque haya avisos. Los avisos de la allowlist no cuentan.
+`--fail-on critical|high|med|medium|low` funciona con `kagectl scan` en vivo y con `--file`. Sin él, la salida es 0 aunque haya avisos. Los avisos de la allowlist no cuentan.
 
 ```yaml
 # Paso de GitHub Actions: falla el job con un aviso alto o crítico
-- run: kage scan --file docker-compose.yml --fail-on high
+- run: kagectl scan --file docker-compose.yml --fail-on high
 ```
 
 `--json` sigue [`docs/json-schema.json`](docs/json-schema.json). En los escaneos en vivo, el objeto `firewall` tiene: `backend` (`ufw`, `iptables-nft`, `iptables-legacy`, `nftables`, `none`, `unknown`), `iptables`, `docker_backend` (solo con Docker 28.1 o superior), `rules` (`read`, `needs_root`, `failed`) y `docker_user_rules` (un número; las reglas en bruto nunca se imprimen).
 
 ## Firewall sin UFW
 - kage detecta el backend sin root.
-- Lee las reglas en vivo (solo lectura) únicamente con `CAP_NET_ADMIN`, es decir, con `sudo kage scan`. Si no, `rules` es `needs_root`.
+- Lee las reglas en vivo (solo lectura) únicamente con `CAP_NET_ADMIN`, es decir, con `sudo kagectl scan`. Si no, `rules` es `needs_root`.
 - `iptables` y `nft` se ejecutan por ruta absoluta, solo desde directorios del sistema que son de root.
 
 Por qué Docker se salta el firewall: Docker publica un puerto con una regla DNAT en `PREROUTING`. Después el paquete pasa por la cadena `FORWARD`, no por `INPUT`, y Docker añade ahí sus propias reglas de aceptación. Tus reglas de `INPUT`, y las de UFW, nunca lo ven. Las reglas que deban valer para puertos publicados van en la cadena `DOCKER-USER`. Fuente: <https://docs.docker.com/engine/network/packet-filtering-firewalls/>.
@@ -110,20 +112,20 @@ goreleaser release --snapshot --clean
 - Los tests de integración solo crean contenedores con la etiqueta `kage.test` y solo borran esos. Uno publica un momento un `httpd` de busybox (directorio vacío) en 0.0.0.0 de la máquina donde corre.
 - El snapshot usa `-trimpath`, `-buildvcs=false` y fechas fijas en los archivos, así que los archivos son reproducibles.
 
-`kage exposure` pasa a v0.5, porque depende de pulse.
+`kagectl exposure` pasa a v0.5, porque depende de pulse.
 
 ## Guardián y avisos por Telegram (v0.2)
 kage puede vigilar Docker y escribirte por Telegram cuando un contenedor abre un puerto a todas las interfaces. Usas tu propio bot; kage solo hace peticiones salientes (long polling), así que nunca abre un puerto.
 
 ```bash
-kage pair telegram     # pide el token del bot (oculto) y luego un código que envías al bot
-sudo install -o root -g root -m 0755 ./kage /usr/local/bin/kage   # el servicio solo ejecuta un binario de root
-sudo /usr/local/bin/kage guard on     # instala un servicio systemd que corre como tú, no como root
-kage guard status
-kage log               # lo que se ha hecho desde Telegram
-kage fix -f compose.yml   # ata los puertos abiertos a 127.0.0.1 (diff, confirmación, copia)
-kage undo              # deshace el último arreglo o puerta cerrada
-sudo kage guard off
+kagectl pair telegram     # pide el token del bot (oculto) y luego un código que envías al bot
+sudo install -o root -g root -m 0755 ./kagectl /usr/local/bin/kagectl   # el servicio solo ejecuta un binario de root
+sudo /usr/local/bin/kagectl guard on     # instala un servicio systemd que corre como tú, no como root
+kagectl guard status
+kagectl log               # lo que se ha hecho desde Telegram
+kagectl fix -f compose.yml   # ata los puertos abiertos a 127.0.0.1 (diff, confirmación, copia)
+kagectl undo              # deshace el último arreglo o puerta cerrada
+sudo kagectl guard off
 ```
 
 Cada aviso trae botones: **Apagar** (`docker stop`), **Es intencionado** (añade a la allowlist una entrada atada al compose) y **Mañana** (silencio 24 h). Los botones van firmados, duran 10 minutos, sirven una vez y solo en el chat emparejado. Nada de lo que se escriba en Telegram se ejecuta. El token vive en `~/.config/kage/secrets` (permisos 600) o en `KAGE_TELEGRAM_TOKEN`.
@@ -143,7 +145,7 @@ Detalle: [`docs/architecture.md`](docs/architecture.md). Solo `internal/dockerx`
 - Los compose se leen en local. Sin servicio en la nube ni telemetría. La única llamada de red propia es la del guardián a la API de Telegram, saliente y solo si lo emparejas.
 - kage nunca lee el entorno de un contenedor en marcha, ni imprime el valor de una variable: solo su nombre. Los errores de lectura tampoco citan el archivo.
 - El escaneo en vivo necesita acceso al socket de Docker. Pertenecer al grupo `docker` equivale a ser root.
-- `kage scan` solo lee. `kage fix` edita el compose que le indicas, tras mostrar el diff y pedir confirmación. El guardián actúa solo desde un botón firmado: parar un contenedor, añadir a `config.toml`, añadir reglas propias etiquetadas en `DOCKER-USER` (Cerrar puerta) o escribir un arreglo (Arreglar de raíz).
+- `kagectl scan` solo lee. `kagectl fix` edita el compose que le indicas, tras mostrar el diff y pedir confirmación. El guardián actúa solo desde un botón firmado: parar un contenedor, añadir a `config.toml`, añadir reglas propias etiquetadas en `DOCKER-USER` (Cerrar puerta) o escribir un arreglo (Arreglar de raíz).
 - El servicio del guardián corre como tu usuario en el grupo `docker`, con `NoNewPrivileges`, `ProtectSystem=strict` y `CAP_NET_ADMIN` como única capacidad (ambiental, desde v0.3).
 - Modelo de amenazas: [`THREAT_MODEL.md`](THREAT_MODEL.md). Cómo avisar de un problema: [`SECURITY.md`](SECURITY.md).
 
