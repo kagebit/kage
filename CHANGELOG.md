@@ -3,6 +3,8 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.4.1] - 2026-11-21
 ### Changed
 - Renamed the command to `kagectl`: binary and `go build ./cmd/kagectl`, archives `kagectl_<version>_<os>_<arch>`, `install.sh` targets `~/.local/bin/kagectl` and (`--system`) `/usr/local/bin/kagectl`, Homebrew formula `kagectl`, AUR package `kagectl-bin`, help, version output, every hint and the Telegram texts (EN and ES). Unchanged: the Kage name and mascot, the Go module `github.com/kagebit/kage`, `~/.config/kage` and `~/.local/state/kage`, the `kage-guard` service name, the `KAGE_*` environment variables, rule ids and the `kage:<id>` iptables tag, so no migration is needed. A guard installed with 0.4.0 still runs `/usr/local/bin/kage`: install `kagectl`, then run `sudo kagectl guard off` and `sudo kagectl guard on` so the unit points at it and restarts.
 - R6 `ignore_values` in `rules/rules.yaml` (`0`, `1`, `true`, `false`, `yes`, `no`, `on`, `off`; trimmed, case-insensitive): the switch values that are settings, not secrets, now come from the rule file instead of Go code, so compose-city gets them through `npm run sync`. The parser still stores only a boolean, never the value.
