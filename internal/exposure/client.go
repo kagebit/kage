@@ -205,7 +205,7 @@ func (c Client) post(ctx context.Context, path string, in, out any) error {
 		}
 		return fmt.Errorf("cannot reach pulse at %s", c.Base.Host)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	if err != nil {
 		return errors.New("cannot read pulse's answer")
