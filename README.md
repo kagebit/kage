@@ -4,7 +4,7 @@
 
 > Kage / `kagectl` is not related to tamnd/kage, a tool to clone websites.
 
-**Status: v0.4.1, tagged locally, not published.** No release archives exist yet; build from source (`go build ./cmd/kagectl`).
+**Status: v0.4.2, tagged locally, not published.** No release archives exist yet; build from source (`go build ./cmd/kagectl`).
 
 Docker publishes ports in its own firewall chain, ahead of the rules UFW manages. A line like
 `"3306:3306"` in a compose file puts your database on every interface even when UFW says "deny incoming".
