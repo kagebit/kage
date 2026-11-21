@@ -4,7 +4,7 @@
 
 > Kage / `kagectl` no tiene relación con tamnd/kage, una herramienta para clonar sitios web.
 
-**Estado: v0.4.2, etiquetada en local, sin publicar.** Aún no hay archivos de release; compila desde el código (`go build ./cmd/kagectl`).
+**Estado: v0.5.0, etiquetada en local, sin publicar. `kagectl exposure` está probado con mocks, sin probar en vivo.** Aún no hay archivos de release; compila desde el código (`go build ./cmd/kagectl`).
 
 Docker publica los puertos en su propia cadena del firewall, antes que las reglas que gestiona UFW. Una línea como
 `"3306:3306"` en un compose deja tu base de datos en todas las interfaces aunque UFW diga "deny incoming".
@@ -46,8 +46,22 @@ kagectl scan --file docker-compose.yml   # revisa un compose; no necesita Docker
 kagectl scan                             # revisa los contenedores en marcha y el firewall
 kagectl scan --file compose.yml --json   # para scripts y CI
 kagectl doctor                           # qué ve kage en esta máquina
+kagectl exposure --ports 22,80,443       # qué puertos de la IPv4 pública de esta máquina responden desde Internet (necesita pulse)
 kagectl --version                        # versión, commit y fecha de compilación (igual que `kagectl version`)
 ```
+
+### `kagectl exposure` (v0.5: probado con mocks, sin probar en vivo)
+Pide a [pulse](https://github.com/kagebit/pulse) que se conecte desde Internet a puertos de **la IPv4 pública de
+esta máquina**. Sin `--ports` prueba los puertos TCP que los contenedores en marcha publican fuera de esta máquina (como mucho 16).
+- **Sin endpoint por defecto:** pulse aún no está desplegado. Cuando lo esté, pon `[pulse] endpoint = "https://…"`
+  en `config.toml` (solo https). Hasta entonces el comando lo dice y no envía nada.
+- **Antes de sondear nada** pregunta a pulse qué dirección ve (`/whoami`), enseña esa IP, los puertos y qué sale
+  de la máquina (solo la lista de puertos), y pregunta. `--yes` se salta la pregunta; `--json` necesita `--yes`.
+- **El resultado habla de la IP pública tal como la ve pulse.** Una VPN, un nodo de salida de Tailscale o una red
+  distinta a la de tu servidor hacen que hable de otra dirección. Detrás de un NAT compartido, habla de todos los de esa IP.
+- **Solo IPv4.** Una conexión solo IPv6 recibe un error.
+- **Probado solo con mocks:** un pulse falso que sigue el contrato compartido (`internal/exposure/testdata/contract`,
+  copia idéntica de `pulse/contract`; `scripts/sync-pulse-contract.sh`). Nunca se ha ejecutado contra un pulse real.
 Opciones: `--no-color`, `--lang en|es` (por defecto: archivo de configuración y después `$LANG`); `--file` se puede repetir.
 
 Cada aviso resta puntos (crítico 25, alto 12, medio 6, bajo 2). La nota empieza en 100 y se traduce a una letra

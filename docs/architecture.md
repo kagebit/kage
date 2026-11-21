@@ -81,7 +81,8 @@ Go: la última estable es **1.27.4** (go.dev, 2026-11-15), instalada en `~/.loca
 | **v0.1.0** | model, rules, scan, dockerx (list/inspect/ping), firewall (solo `Status`), config (leer), ui, cmd: `kagectl`, `scan`, `scan --file`, `doctor`, `version` | guard, notify, actions |
 | **v0.2.0** | guard, notify/telegram, actions (tokens, log, `stop`, `allow`, `snooze`), config (secretos, allowlist), systemd, cmd: `guard`, `pair telegram`, `log` | cierre por firewall, fix |
 | **v0.3.0** | actions (parcheador, `fix`, `undo`), firewall (`CloseDoor`/`OpenDoor` con rollback), cmd: `fix`, `undo` | exposure |
-| **v0.4.0** | `Prober` contra pulse | — |
+| **v0.4.0** | firewall sin UFW, instalación, empaquetado | — |
+| **v0.5.0** | `kagectl exposure`: cliente de pulse (`internal/exposure`) con contrato compartido; probado solo con mocks | — |
 
 ## Tests (qué prueba cada cosa)
 - `rules`: una tabla por check + los casos compartidos de `testdata/cases`. Cobertura objetivo ≥ 80 % (DoD).

@@ -4,7 +4,7 @@
 
 > Kage / `kagectl` is not related to tamnd/kage, a tool to clone websites.
 
-**Status: v0.4.2, tagged locally, not published.** No release archives exist yet; build from source (`go build ./cmd/kagectl`).
+**Status: v0.5.0, tagged locally, not published. `kagectl exposure` is tested with mocks, not tested live.** No release archives exist yet; build from source (`go build ./cmd/kagectl`).
 
 Docker publishes ports in its own firewall chain, ahead of the rules UFW manages. A line like
 `"3306:3306"` in a compose file puts your database on every interface even when UFW says "deny incoming".
@@ -46,8 +46,22 @@ kagectl scan --file docker-compose.yml   # check a compose file; needs no Docker
 kagectl scan                             # check running containers and the firewall
 kagectl scan --file compose.yml --json   # for scripts and CI
 kagectl doctor                           # what kage can see on this machine
+kagectl exposure --ports 22,80,443       # which ports of this machine's public IPv4 answer from the internet (needs pulse)
 kagectl --version                        # version, commit and build date (same as `kagectl version`)
 ```
+
+### `kagectl exposure` (v0.5: tested with mocks, not tested live)
+Asks [pulse](https://github.com/kagebit/pulse) to connect from the internet to ports of **this machine's public
+IPv4 address**. Without `--ports` it tests the TCP ports running containers publish beyond this machine (at most 16).
+- **No default endpoint:** pulse is not deployed yet. Once it is, set `[pulse] endpoint = "https://…"` in
+  `config.toml` (https only). Until then the command says so and sends nothing.
+- **Before anything is probed** it asks pulse which address it sees (`/whoami`), shows that IP, the ports and
+  what leaves the machine (only the list of ports), and asks. `--yes` skips the question; `--json` needs `--yes`.
+- **The result is about the public IP as pulse sees it.** A VPN, a Tailscale exit node or a network different
+  from your server's make it describe another address. Behind a shared NAT it describes everyone on that IP.
+- **IPv4 only.** An IPv6-only connection gets an error.
+- **Tested with mocks only:** a fake pulse that follows the shared contract (`internal/exposure/testdata/contract`,
+  a byte-identical copy of `pulse/contract`; `scripts/sync-pulse-contract.sh`). It has never run against a real pulse.
 Flags: `--no-color`, `--lang en|es` (default: config file, then `$LANG`), `--file` can be repeated.
 
 Each finding carries a penalty (critical 25, high 12, medium 6, low 2). The score starts at 100 and maps to a

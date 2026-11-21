@@ -4,6 +4,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-21
+**`kagectl exposure` is tested with mocks, not tested live:** pulse is not deployed, so it has only run
+against a fake pulse that follows the shared contract.
+### Added
+- `kagectl exposure [--ports 22,80] [--json] [--yes]`: asks pulse to connect from the internet to ports of
+  this machine's public IPv4 address. Without `--ports`, the TCP ports running containers publish beyond
+  this machine (at most 16). It first asks pulse which address it sees (`POST /whoami`) and shows that IP,
+  the ports and what leaves the machine (only the port list), warns that a VPN, a Tailscale exit node or
+  another network change the answer, and asks; `--json` needs `--yes`. IPv4 only, said in the prompt, the
+  output and the README. A probed IP different from the confirmed one is reported.
+- `[pulse] endpoint` in `config.toml`: https only (plain http only for loopback), no credentials, path or
+  query; redirects are never followed. **No default** until pulse is deployed: the command says so and sends nothing.
+- `internal/exposure`: the pulse client. Strict decoding (unknown fields, unknown states, unasked or repeated
+  ports, IPv6 or invalid addresses are refused), 64 KiB answer limit, 20 s timeout, `Retry-After` for 429
+  (`rate_limited`, `daily_limit`).
+- Shared contract with pulse in `internal/exposure/testdata/contract/` (JSON Schema plus examples, byte-identical
+  to `pulse/contract`, `scripts/sync-pulse-contract.sh`); the tests parse every example and validate the `--json`
+  output against it, and fail if the copy drifts from a pulse checkout next to this one.
+
 ## [0.4.2] - 2026-11-21
 ### Added
 - `kagectl --version` (and `-v`): prints the same line as `kagectl version`. Release builds add the commit and the commit date through GoReleaser ldflags (`main.commit`, `main.date`), e.g. `kagectl 0.4.1 (commit 8ce6b99, built 2026-11-21T00:00:00Z)`; a plain `go build` still prints `kagectl dev`.
