@@ -1,0 +1,51 @@
+---
+// Starlight's footer (pagination) plus a four-column site footer. Every link points to a page that
+// exists in this site; nothing external, nothing invented (test: e2e/docs.spec.ts checks every link).
+import Pagination from '@astrojs/starlight/components/Pagination.astro';
+
+const es = Astro.currentLocale === 'es';
+const d = (slug: string) => (es ? `/es/docs/${slug}` : `/docs/${slug}`);
+const columns = es
+  ? [
+      { title: 'Proyecto', links: [['Inicio', '/es/'], ['Introducción', d('')], ['Instalación', d('install/')], ['Cambios', d('changelog/')]] },
+      { title: 'Ayuda y seguridad', links: [['Solución de problemas', d('troubleshooting/')], ['Preguntas frecuentes', d('faq/')], ['Seguridad', d('security/')]] },
+      { title: 'Aprender', links: [['Primeros pasos', d('quickstart/')], ['Reglas R1–R10', d('rules/')], ['Firewall', d('firewall/')], ['Referencia de kagectl', d('reference/kagectl/')]] },
+      { title: 'Políticas', links: [['Privacidad', d('legal/privacy/')], ['Términos y licencia', d('legal/terms/')], ['Marcas', d('legal/trademarks/')], ['Avisos de terceros', d('legal/third-party/')], ['Cookies y almacenamiento', d('legal/cookies/')]] },
+    ]
+  : [
+      { title: 'Project', links: [['Home', '/'], ['Overview', d('')], ['Install', d('install/')], ['Changelog', d('changelog/')]] },
+      { title: 'Help and security', links: [['Troubleshooting', d('troubleshooting/')], ['FAQ', d('faq/')], ['Security', d('security/')]] },
+      { title: 'Learn', links: [['Quickstart', d('quickstart/')], ['Rules R1–R10', d('rules/')], ['Firewall', d('firewall/')], ['kagectl reference', d('reference/kagectl/')]] },
+      { title: 'Policies', links: [['Privacy', d('legal/privacy/')], ['Terms and license', d('legal/terms/')], ['Trademarks', d('legal/trademarks/')], ['Third-party notices', d('legal/third-party/')], ['Cookies and storage', d('legal/cookies/')]] },
+    ];
+const note = es
+  ? 'kage es software libre bajo Apache-2.0. Kage y kagebit son marcas no cubiertas por la licencia.'
+  : 'kage is free software under Apache-2.0. Kage and kagebit are names not covered by the license.';
+---
+
+<footer class="kf">
+  <Pagination />
+  <nav class="kf-cols" aria-label={es ? 'Pie de página' : 'Footer'}>
+    {columns.map((c) => (
+      <div>
+        <p class="kf-title">{c.title}</p>
+        <ul>{c.links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+      </div>
+    ))}
+  </nav>
+  <p class="kf-note">{note}</p>
+</footer>
+
+<style>
+  .kf { display: flex; flex-direction: column; gap: 2rem; margin-top: 3rem; }
+  .kf-cols {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem;
+    padding-top: 2rem; border-top: 1px solid var(--sl-color-hairline);
+  }
+  @media (max-width: 50rem) { .kf-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kf-title { margin: 0 0 0.5rem; font: 500 var(--sl-text-sm)/1.4 var(--kage-display); color: var(--sl-color-white); }
+  .kf ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+  .kf a { display: inline-block; padding: 0.25rem 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); text-decoration: none; }
+  .kf a:hover { color: var(--sl-color-white); text-decoration: underline; text-decoration-color: var(--kage-scarf); }
+  .kf-note { margin: 0; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+</style>

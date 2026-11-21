@@ -1,0 +1,53 @@
+---
+// Sun/moon toggle in place of Starlight's three-way select. Same storage key as Starlight
+// ("starlight-theme"), so its inline ThemeProvider script applies the choice before first paint.
+const es = Astro.currentLocale === 'es';
+const label = es ? 'Tema oscuro' : 'Dark theme';
+---
+
+<kage-theme-toggle>
+  <button type="button" class="kt" aria-label={label} aria-pressed="true">
+    <svg class="kt-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor" />
+    </svg>
+    <svg class="kt-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+      <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+  </button>
+</kage-theme-toggle>
+
+<script>
+  const key = 'starlight-theme';
+  class KageThemeToggle extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button');
+      if (!button) return;
+      const sync = () => button.setAttribute('aria-pressed', String(document.documentElement.dataset.theme !== 'light'));
+      sync();
+      button.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem(key, next);
+        } catch {
+          // storage blocked: the choice lasts for this page only
+        }
+        sync();
+      });
+    }
+  }
+  if (!customElements.get('kage-theme-toggle')) customElements.define('kage-theme-toggle', KageThemeToggle);
+</script>
+
+<style>
+  .kt {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px;
+    background: transparent; color: var(--sl-color-gray-2); cursor: pointer;
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+  .kt:hover { color: var(--sl-color-white); background: var(--sl-color-gray-6); }
+  .kt:focus-visible { outline: 2px solid var(--sl-color-accent-high); outline-offset: 2px; }
+  :global([data-theme='light']) .kt-moon, :global([data-theme='dark']) .kt-sun { display: none; }
+</style>
