@@ -34,7 +34,7 @@ internal/ui       salida bonita (Lip Gloss v2) y JSON
 - **`model.Service.Build`** añadido para que R7 pueda saltarse servicios solo con `build:`.
 - **Un bloque por regla** en la salida: el arreglo se muestra con los datos del primer aviso del grupo.
 - Commits por paquete, no uno por regla como decía el plan de arranque.
-- **El comando es `kagectl`** (desde v0.4.1 sin etiquetar): la marca sigue siendo Kage; módulo, rutas `~/.config/kage` y `~/.local/state/kage`, unidad `kage-guard`, variables `KAGE_*`, ids de reglas y la etiqueta `kage:<id>` no cambian.
+- **El comando es `kagectl`** (cambio sin publicar en una versión): la marca sigue siendo Kage; módulo, rutas `~/.config/kage` y `~/.local/state/kage`, unidad `kage-guard`, variables `KAGE_*`, ids de reglas y la etiqueta `kage:<id>` no cambian.
 
 ## Deuda técnica y límites conocidos (v0.1.0)
 - ~~Sin probar contra un Docker real~~: tests `integration` en v0.4 (busybox:1.37.0, etiqueta `kage.test`).
