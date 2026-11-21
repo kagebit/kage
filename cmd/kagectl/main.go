@@ -313,6 +313,7 @@ func newRoot(d deps) *cobra.Command {
 	root.AddCommand(scanCmd, doctorCmd, versionCmd)
 	addGuardCommands(root, d, lang)
 	addFixCommands(root, d, lang)
+	addExposureCommand(root, d, lang)
 	markUsageErrors(root)
 	return root
 }

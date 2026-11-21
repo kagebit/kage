@@ -60,6 +60,12 @@ func validate(root, s map[string]any, v any, at string) error {
 			}
 		}
 	case []any:
+		if lo, ok := s["minItems"].(float64); ok && float64(len(v)) < lo {
+			return fmt.Errorf("%s: %d items < %v", at, len(v), lo)
+		}
+		if hi, ok := s["maxItems"].(float64); ok && float64(len(v)) > hi {
+			return fmt.Errorf("%s: %d items > %v", at, len(v), hi)
+		}
 		if items, ok := s["items"].(map[string]any); ok {
 			for i, item := range v {
 				if err := validate(root, items, item, fmt.Sprintf("%s[%d]", at, i)); err != nil {

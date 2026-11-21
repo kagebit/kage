@@ -29,6 +29,11 @@ type Config struct {
 	Network struct {
 		Allow []string `toml:"allow"`
 	} `toml:"network"`
+	// Pulse is the deployment `kagectl exposure` asks, for example "https://….lambda-url.eu-south-2.on.aws".
+	// No default: pulse is not deployed yet.
+	Pulse struct {
+		Endpoint string `toml:"endpoint"`
+	} `toml:"pulse"`
 }
 
 // AllowNets parses [network] allow. A bad entry is an error, never silently dropped.
