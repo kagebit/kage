@@ -479,3 +479,93 @@ Con esta tabla actualizo STATUS.md y OPEN_QUESTIONS.md. Si todo sale OK, la v0.3
 ```bash
 git -C ~/src/kage tag -a v0.3.0 -m "kage 0.3.0"
 ```
+
+---
+
+## 7. Pasada corta tras el rename (`kage` → `kagectl`, v0.4.1)
+
+Unos 20 minutos. Comprueba que el binario renombrado se instala, que el servicio apunta a él y que «Cerrar puerta» sigue funcionando igual. Parte de la VM ya preparada en las secciones 1 y 2 (Docker, Tailscale, bot emparejado y el servicio de prueba de 2.6). Las reglas de siempre siguen valiendo: token solo en el prompt oculto, nunca `tailscale funnel`.
+
+**Atajo:** `scripts/vm-run.sh IP_VM` ya compila `kagectl` y comprueba solo, sin Telegram ni móvil, lo de 7.4 y 7.7 (cerrar puerta y `diff` idéntico). El resto es a mano.
+
+### 7.1 Instalar con `install.sh --system`
+En tu **WSL**:
+▶
+```bash
+cd ~/src/kage && goreleaser release --snapshot --clean
+```
+En **PowerShell normal**:
+▶
+```powershell
+$d = "\\wsl.localhost\Debian\home\USUARIO\src\kage"
+scp (Get-Item "$d\dist\kagectl_*_linux_amd64.tar.gz").FullName "$d\dist\checksums.txt" "$d\scripts\install.sh" tester@IP_VM:~/
+```
+En la **VM**:
+▶
+```bash
+rm -rf dist && mkdir dist && mv kagectl_*.tar.gz checksums.txt dist/ && sudo sh install.sh --system --from-dir dist && kagectl --version && command -v kage
+```
+✔ `…tar.gz: OK`, `Installed kagectl … to /usr/local/bin/kagectl` y `kagectl <versión> (commit …, built …)`. Si `command -v kage` imprime una ruta, es el binario viejo: bórralo con `sudo rm /usr/local/bin/kage`.
+✖ Cópiame la salida.
+
+### 7.2 Foto del firewall
+▶
+```bash
+sudo iptables -S DOCKER-USER > ~/antes-user.txt; sudo iptables -S FORWARD > ~/antes-fwd.txt; sudo iptables -t nat -S DOCKER > ~/antes-nat.txt; iptables -V
+```
+✔ `iptables v1.8.… (nf_tables)`. Si sale `legacy`, vuelve a nft (4.4, al revés) o restaura la instantánea `02-con-docker`.
+
+### 7.3 `kagectl guard on`
+▶
+```bash
+sudo kagectl guard off; sudo kagectl guard on && sudo kagectl guard status && systemctl cat kage-guard | grep ExecStart
+```
+✔ `service active`, `telegram paired` y `ExecStart=/usr/local/bin/kagectl …` (no `/usr/local/bin/kage`).
+✖ Cópiame la salida y `sudo journalctl -u kage-guard -n 30 --no-pager`.
+
+### 7.4 Cerrar puerta
+Deja en `~/.config/kage/config.toml` solo Tailscale permitido (`allow = ["100.64.0.0/10"]`, como en 3.2) y provoca un aviso:
+▶
+```bash
+grep '^allow' ~/.config/kage/config.toml && cd ~/kage-vm && docker compose down && docker compose up -d
+```
+Pulsa **🔒 Close door** en el aviso.
+▶
+```bash
+sudo iptables -S DOCKER-USER | grep -c kage:
+```
+✔ El mensaje cambia a «Door closed for IPv4…» y el número es `2` (un RETURN para 100.64.0.0/10 y un DROP).
+
+### 7.5 El tailnet sigue pasando
+1. Móvil con **datos móviles y Tailscale**: `http://IP_TS:8080`. ✔ Carga «kage test OK».
+2. Móvil en **la misma Wi-Fi**: `http://IP_VM:8080`. ✔ No carga (en Plan B: `Test-NetConnection IP_VM -Port 8080` da `False`).
+
+### 7.6 Deshacer
+▶
+```bash
+sudo kagectl undo
+```
+✔ `Reopened the door of web :8080.`
+
+### 7.7 Reglas de Docker idénticas
+▶
+```bash
+sudo iptables -S DOCKER-USER > ~/despues-user.txt; sudo iptables -S FORWARD > ~/despues-fwd.txt; sudo iptables -t nat -S DOCKER > ~/despues-nat.txt; diff ~/antes-user.txt ~/despues-user.txt && diff ~/antes-fwd.txt ~/despues-fwd.txt && diff ~/antes-nat.txt ~/despues-nat.txt && echo IGUAL
+```
+✔ `IGUAL`.
+✖ Cópiame la salida de `diff` (solo reglas de iptables, no secretos).
+
+Al terminar, apaga el guardián de la VM (`sudo kagectl guard off`) y vuelve a encender el de tu WSL (sección 5, paso 2).
+
+### 7.8 Resultados de la pasada corta (rellénala y mándamela)
+
+| # | Prueba | Resultado (OK / FALLO / sin probar) | Nota |
+|---|---|---|---|
+| 1 | 7.1 `install.sh --system` instala `/usr/local/bin/kagectl` con checksum OK | | |
+| 2 | 7.1 `kagectl --version` muestra versión, commit y fecha | | |
+| 3 | 7.1 No queda el binario viejo `kage` (o lo borraste) | | |
+| 4 | 7.3 `kagectl guard on`: servicio activo, bot emparejado, `ExecStart` apunta a `kagectl` | | |
+| 5 | 7.4 Close door crea las 2 reglas `kage:` | | |
+| 6 | 7.5 Móvil por Tailscale pasa; por Wi-Fi no | | |
+| 7 | 7.6 `sudo kagectl undo` reabre la puerta | | |
+| 8 | 7.7 `diff` de `DOCKER-USER`, `FORWARD` y `nat DOCKER` dice **IGUAL** | | |
