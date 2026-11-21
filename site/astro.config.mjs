@@ -18,13 +18,13 @@ export default defineConfig({
       },
       logo: { src: './src/assets/kage.svg', alt: 'Kage' },
       favicon: '/icon.svg',
-      customCss: [
-        '@fontsource/geist/400.css',
-        '@fontsource/geist/600.css',
-        '@fontsource/geist-mono/400.css',
-        '@fontsource/space-grotesk/500.css',
-        './src/styles/docs.css',
-      ],
+      // Fonts: latin files copied from @fontsource into public/fonts (OFL-1.1) and preloaded, so the
+      // first paint already uses them (a late swap shifted the first paragraph: CLS 0.23).
+      head: ['geist-latin-400-normal', 'geist-latin-600-normal', 'space-grotesk-latin-500-normal'].map((f) => ({
+        tag: 'link',
+        attrs: { rel: 'preload', href: `/fonts/${f}.woff2`, as: 'font', type: 'font/woff2', crossorigin: '' },
+      })),
+      customCss: ['./src/styles/docs.css'],
       components: {
         ThemeSelect: './src/components/docs/ThemeSelect.astro',
         Footer: './src/components/docs/Footer.astro',
