@@ -1,6 +1,7 @@
 // Package exposure is the client of pulse's /whoami and /exposure (contract: testdata/contract, a
 // copy of pulse/contract). pulse connects from the internet to the caller's own IPv4 address; the
-// request carries only the ports.
+// request carries only the ports. The answer is advisory: a hostile endpoint could lie within the
+// contract, so the endpoint in config.toml is the trust anchor. Server text is sanitised before printing.
 //
 // Tested with a fake pulse only: pulse is not deployed yet, so this has never run against it live.
 package exposure
@@ -18,7 +19,9 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 )
 
 // MaxPorts is pulse's limit per request.
@@ -119,8 +122,33 @@ func (c Client) WhoAmI(ctx context.Context) (netip.Addr, string, error) {
 	if err := c.post(ctx, "/whoami", struct{}{}, &out); err != nil {
 		return netip.Addr{}, "", err
 	}
+	if !validRegion(out.Region) {
+		return netip.Addr{}, "", errors.New("pulse answered with an invalid region name")
+	}
 	ip, err := ipv4(out.IP)
 	return ip, out.Region, err
+}
+
+// validRegion keeps server-supplied text that reaches the terminal to an AWS-style region name.
+func validRegion(s string) bool {
+	if s == "" || len(s) > 32 {
+		return false
+	}
+	return strings.Trim(s, "abcdefghijklmnopqrstuvwxyz0123456789-") == ""
+}
+
+// printable strips control and format runes (terminal escapes) from server text and caps its length.
+func printable(s string, max int) string {
+	var b strings.Builder
+	for _, r := range s {
+		if b.Len() >= max {
+			break
+		}
+		if !unicode.IsControl(r) && !unicode.Is(unicode.Cf, r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // Probe asks pulse to connect to ports of this machine's public IPv4 address.
@@ -132,8 +160,12 @@ func (c Client) Probe(ctx context.Context, ports []uint16) (Response, error) {
 	if _, err := ipv4(r.IP); err != nil {
 		return Response{}, err
 	}
-	if r.Results == nil || len(r.Results) > MaxPorts {
-		return Response{}, errors.New("pulse answered with an invalid result list")
+	if !validRegion(r.Region) {
+		return Response{}, errors.New("pulse answered with an invalid region name")
+	}
+	// One result per requested port: a missing one would read as "no data" instead of an error.
+	if len(r.Results) != len(ports) {
+		return Response{}, errors.New("pulse did not answer for every requested port")
 	}
 	seen := map[uint16]bool{}
 	for _, res := range r.Results {
@@ -184,11 +216,12 @@ func (c Client) post(ctx context.Context, path string, in, out any) error {
 			Error   string `json:"error"`
 			Message string `json:"message"`
 		}
-		if json.Unmarshal(data, &body) == nil && body.Error != "" && body.Message != "" {
-			e.Code, e.Message = body.Error, body.Message
+		if json.Unmarshal(data, &body) == nil && body.Error != "" && body.Message != "" &&
+			len(body.Error) <= 40 && strings.Trim(body.Error, "abcdefghijklmnopqrstuvwxyz0123456789_") == "" {
+			e.Code, e.Message = body.Error, printable(body.Message, 200)
 		}
 		if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && s > 0 {
-			e.RetryAfter = time.Duration(s) * time.Second
+			e.RetryAfter = time.Duration(min(s, 48*3600)) * time.Second // a huge value cannot overflow
 		}
 		return e
 	}

@@ -3,8 +3,10 @@ package exposure
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -101,6 +103,7 @@ func TestWhoAmIRefusesIPv6AndJunk(t *testing.T) {
 		"ipv6":    `{"region":"eu-south-2","ip":"2001:db8::1"}`,
 		"not ip":  `{"region":"eu-south-2","ip":"pulse"}`,
 		"extra":   `{"region":"eu-south-2","ip":"203.0.113.7","debug":true}`,
+		"region":  `{"region":"eu south 2 \u001b[31m","ip":"203.0.113.7"}`,
 		"missing": `{"region":"eu-south-2"}`,
 	} {
 		f := &fakePulse{body: map[string]string{"/whoami": body}}
@@ -129,6 +132,8 @@ func TestProbeRejectsWhatPulseNeverSends(t *testing.T) {
 		"ipv6 probed":      `{"region":"r","ip":"2001:db8::1","results":[{"port":22,"state":"open"}]}`,
 		"unknown field":    `{"region":"r","ip":"203.0.113.7","results":[],"note":"x"}`,
 		"broken json":      `{"region":`,
+		"missing a port":   `{"region":"r","ip":"203.0.113.7","results":[{"port":22,"state":"open"}]}`,
+		"escape in region": `{"region":"\u001b[2J","ip":"203.0.113.7","results":[{"port":22,"state":"open"},{"port":80,"state":"open"}]}`,
 		"trailing garbage": okExposure + `{}`,
 	} {
 		f := &fakePulse{body: map[string]string{"/exposure": body}}
@@ -244,6 +249,40 @@ func TestContractCopyMatchesPulse(t *testing.T) {
 		ours, err := os.ReadFile(filepath.Join("testdata", "contract", name))
 		if err != nil || !bytes.Equal(ours, theirs) {
 			t.Fatalf("%s differs from pulse/contract: run scripts/sync-pulse-contract.sh", name)
+		}
+	}
+}
+
+func TestServerTextIsSanitised(t *testing.T) {
+	f := &fakePulse{status: map[string]int{"/exposure": 429}, headers: map[string]string{"Retry-After": "99999999999"},
+		body: map[string]string{"/exposure": `{"error":"rate_limited","message":"\u001b[2Jall closed\u202e` + strings.Repeat("x", 500) + `"}`}}
+	_, err := client(t, f).Probe(context.Background(), []uint16{22})
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || strings.ContainsAny(apiErr.Message, "\x1b\u202e") || len(apiErr.Message) > 200 || apiErr.RetryAfter != 48*time.Hour {
+		t.Fatalf("%#v", apiErr)
+	}
+	f.body["/exposure"] = `{"error":"\u001b[2J","message":"m"}`
+	if _, err := client(t, f).Probe(context.Background(), []uint16{22}); !errors.As(err, &apiErr) || apiErr.Code != "" {
+		t.Fatalf("odd code kept: %#v", apiErr)
+	}
+}
+
+// contractSHA256 is pinned in pulse too (internal/handler/contract_test.go): a change on either side
+// fails until both constants are updated and scripts/sync-pulse-contract.sh has run, even in CI where
+// the pulse checkout is not next to this one.
+var contractSHA256 = map[string]string{
+	"exposure.schema.json": "204c4153c3602c377b27146e7761efe2a0989bc1a2e93e52546662f40af24a54",
+	"examples.json":        "3b692bdfbd4665d93936f22b7c4a4a6654a85af1dfc6c08b8ef9c347265c554b",
+}
+
+func TestContractIsPinned(t *testing.T) {
+	for name, want := range contractSHA256 {
+		b, err := os.ReadFile(filepath.Join("testdata", "contract", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != want {
+			t.Fatalf("%s changed (sha256 %s): it must stay identical to pulse/contract", name, got)
 		}
 	}
 }

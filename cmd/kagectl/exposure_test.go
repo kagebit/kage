@@ -112,7 +112,7 @@ func TestExposureShowsWhatLeavesAndWhichIPBeforeAsking(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"203.0.113.7", "IPv4 only", "22, 8080", "the list of ports", "VPN", "Tailscale exit node", "Nothing sent."} {
+	for _, want := range []string{"203.0.113.7", "IPv4 only", "22, 8080", "the list of ports", "already asked pulse", "VPN", "Tailscale exit node", "Nothing probed."} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
@@ -139,7 +139,7 @@ func TestExposureAfterYesPrintsTheTable(t *testing.T) {
 func TestExposureSpanish(t *testing.T) {
 	_, url := newPulse(t)
 	out, err := runExposure(t, url, "n\n", nil, "exposure", "--ports", "22", "--lang", "es")
-	if err != nil || !strings.Contains(out, "solo IPv4") || !strings.Contains(out, "No he enviado nada.") {
+	if err != nil || !strings.Contains(out, "solo IPv4") || !strings.Contains(out, "No he sondeado nada.") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 }
@@ -216,7 +216,7 @@ func TestExposureDailyLimitSaysWhenToRetry(t *testing.T) {
 	p.status, p.retryAfter = 429, "3600"
 	p.exposure = `{"error":"daily_limit","message":"This region has used its exposure checks for today. Try again tomorrow."}`
 	_, err := runExposure(t, url, "", nil, "exposure", "--ports", "22", "--yes")
-	if err == nil || !strings.Contains(err.Error(), "1h0m0s") {
+	if err == nil || !strings.Contains(err.Error(), "in 1h0m0s") {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -235,6 +235,30 @@ func TestExposureRefusesAnIPv6Caller(t *testing.T) {
 	p.whoami = `{"region":"eu-south-2","ip":"2001:db8::7"}`
 	_, err := runExposure(t, url, "y\n", nil, "exposure", "--ports", "22")
 	if err == nil || !strings.Contains(err.Error(), "IPv4 only") || len(p.calls) != 1 {
+		t.Fatalf("%v, calls %v", err, p.calls)
+	}
+}
+
+func TestExposureWithYesStillShowsTheIPAndTheWarning(t *testing.T) {
+	_, url := newPulse(t)
+	out, err := runExposure(t, url, "", nil, "exposure", "--ports", "22,8080", "--yes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"IP to test: 203.0.113.7", "IPv4 only", "Tailscale exit node", "8080/tcp  OPEN"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "[y/N]") {
+		t.Fatalf("asked despite --yes:\n%s", out)
+	}
+}
+
+func TestExposureWithoutAnswerOnStdinFails(t *testing.T) {
+	p, url := newPulse(t)
+	_, err := runExposure(t, url, "", nil, "exposure", "--ports", "22")
+	if err == nil || !strings.Contains(err.Error(), "--yes") || len(p.calls) != 1 {
 		t.Fatalf("%v, calls %v", err, p.calls)
 	}
 }

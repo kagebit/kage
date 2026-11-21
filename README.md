@@ -60,6 +60,8 @@ IPv4 address**. Without `--ports` it tests the TCP ports running containers publ
 - **The result is about the public IP as pulse sees it.** A VPN, a Tailscale exit node or a network different
   from your server's make it describe another address. Behind a shared NAT it describes everyone on that IP.
 - **IPv4 only.** An IPv6-only connection gets an error.
+- **Advisory:** the answer is only as trustworthy as the endpoint in `config.toml`. kagectl checks it against the
+  contract and strips terminal escapes from its text, but a hostile endpoint could still lie.
 - **Tested with mocks only:** a fake pulse that follows the shared contract (`internal/exposure/testdata/contract`,
   a byte-identical copy of `pulse/contract`; `scripts/sync-pulse-contract.sh`). It has never run against a real pulse.
 Flags: `--no-color`, `--lang en|es` (default: config file, then `$LANG`), `--file` can be repeated.

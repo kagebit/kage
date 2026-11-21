@@ -60,6 +60,8 @@ esta máquina**. Sin `--ports` prueba los puertos TCP que los contenedores en ma
 - **El resultado habla de la IP pública tal como la ve pulse.** Una VPN, un nodo de salida de Tailscale o una red
   distinta a la de tu servidor hacen que hable de otra dirección. Detrás de un NAT compartido, habla de todos los de esa IP.
 - **Solo IPv4.** Una conexión solo IPv6 recibe un error.
+- **Orientativo:** la respuesta vale lo que vale el endpoint de `config.toml`. kagectl la contrasta con el contrato
+  y quita las secuencias de escape de su texto, pero un endpoint hostil podría mentir.
 - **Probado solo con mocks:** un pulse falso que sigue el contrato compartido (`internal/exposure/testdata/contract`,
   copia idéntica de `pulse/contract`; `scripts/sync-pulse-contract.sh`). Nunca se ha ejecutado contra un pulse real.
 Opciones: `--no-color`, `--lang en|es` (por defecto: archivo de configuración y después `$LANG`); `--file` se puede repetir.

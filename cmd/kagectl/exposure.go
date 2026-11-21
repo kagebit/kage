@@ -59,14 +59,20 @@ func addExposureCommand(root *cobra.Command, d deps, lang func(config.Config) st
 			if err != nil {
 				return pulseErr(err, t)
 			}
-			if !yes {
+			if !asJSON { // shown with --yes too: the warning matters more than the question
 				fmt.Fprintf(d.out, t(
-					"kagectl exposure asks pulse (%s, region %s) to connect from the internet to:\n  IP to test: %s (IPv4 only)\n  Ports: %s\nWhat leaves this machine: the list of ports. pulse sees your public IP because the request comes from it.\nThe result describes the public IP of this machine as pulse sees it: a VPN, a Tailscale exit node or a network\ndifferent from your server's make it describe another address.\nTest now? [y/N] ",
-					"kagectl exposure pide a pulse (%s, región %s) que se conecte desde Internet a:\n  IP que se prueba: %s (solo IPv4)\n  Puertos: %s\nQué sale de esta máquina: la lista de puertos. pulse ve tu IP pública porque la petición sale de ella.\nEl resultado habla de la IP pública de esta máquina tal como la ve pulse: una VPN, un nodo de salida de Tailscale\no una red distinta a la de tu servidor hacen que hable de otra dirección.\n¿Lo pruebo ahora? [s/N] "),
+					"kagectl exposure asks pulse (%s, region %s) to connect from the internet to:\n  IP to test: %s (IPv4 only)\n  Ports: %s\nWhat leaves this machine: the list of ports, and your public IP, which pulse sees because the requests\ncome from it (kagectl already asked pulse which address it sees; nothing was probed yet).\nThe result describes the public IP of this machine as pulse sees it: a VPN, a Tailscale exit node or a network\ndifferent from your server's make it describe another address.\n",
+					"kagectl exposure pide a pulse (%s, región %s) que se conecte desde Internet a:\n  IP que se prueba: %s (solo IPv4)\n  Puertos: %s\nQué sale de esta máquina: la lista de puertos y tu IP pública, que pulse ve porque las peticiones salen de ella\n(kagectl ya preguntó a pulse qué dirección ve; aún no se ha sondeado nada).\nEl resultado habla de la IP pública de esta máquina tal como la ve pulse: una VPN, un nodo de salida de Tailscale\no una red distinta a la de tu servidor hacen que hable de otra dirección.\n"),
 					client.Base.Host, region, ip, joinPorts(ports))
-				answer, _ := bufio.NewReader(d.in).ReadString('\n')
+			}
+			if !yes {
+				fmt.Fprint(d.out, t("Test now? [y/N] ", "¿Lo pruebo ahora? [s/N] "))
+				answer, err := bufio.NewReader(d.in).ReadString('\n')
+				if err != nil && strings.TrimSpace(answer) == "" {
+					return errors.New(t("no answer on stdin: add --yes to test without asking", "sin respuesta en la entrada: añade --yes para probar sin preguntar"))
+				}
 				if a := strings.ToLower(strings.TrimSpace(answer)); a != "y" && a != "yes" && a != "s" && a != "si" && a != "sí" {
-					fmt.Fprintln(d.out, t("Nothing sent.", "No he enviado nada."))
+					fmt.Fprintln(d.out, t("Nothing probed.", "No he sondeado nada."))
 					return nil
 				}
 			}
@@ -169,11 +175,14 @@ func joinPorts(ports []uint16) string {
 func pulseErr(err error, t func(en, es string) string) error {
 	var apiErr *exposure.APIError
 	if errors.As(err, &apiErr) && apiErr.Status == 429 {
-		wait := apiErr.RetryAfter.Round(time.Second)
-		if apiErr.Code == "daily_limit" {
-			return fmt.Errorf(t("pulse has used today's exposure checks for this region; try again in %s", "pulse ha gastado las pruebas de exposición de hoy en esta región; vuelve a probar en %s"), wait)
+		wait := t("later", "más tarde")
+		if apiErr.RetryAfter > 0 {
+			wait = t("in ", "en ") + apiErr.RetryAfter.Round(time.Second).String()
 		}
-		return fmt.Errorf(t("pulse: too many requests; try again in %s", "pulse: demasiadas peticiones; vuelve a probar en %s"), wait)
+		if apiErr.Code == "daily_limit" {
+			return fmt.Errorf(t("pulse has used today's exposure checks for this region; try again %s", "pulse ha gastado las pruebas de exposición de hoy en esta región; vuelve a probar %s"), wait)
+		}
+		return fmt.Errorf(t("pulse: too many requests; try again %s", "pulse: demasiadas peticiones; vuelve a probar %s"), wait)
 	}
 	return err
 }

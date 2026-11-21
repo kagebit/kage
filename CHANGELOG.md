@@ -21,7 +21,13 @@ against a fake pulse that follows the shared contract.
   (`rate_limited`, `daily_limit`).
 - Shared contract with pulse in `internal/exposure/testdata/contract/` (JSON Schema plus examples, byte-identical
   to `pulse/contract`, `scripts/sync-pulse-contract.sh`); the tests parse every example and validate the `--json`
-  output against it, and fail if the copy drifts from a pulse checkout next to this one.
+  output against it, and fail if the copy drifts from a pulse checkout next to this one; both repositories pin
+  the files by sha256.
+### Security (review and audit of 0.5.0)
+- Server text that reaches the terminal is sanitised: region names must look like `eu-south-2`, error codes like
+  `rate_limited`, messages lose control and format characters and are capped at 200 bytes; `Retry-After` is capped at 48 h.
+- Every requested port must have a result. The IP, what leaves and the VPN/Tailscale warning are shown with `--yes`
+  too; the prompt says that `/whoami` already reached pulse. No answer on stdin is an error, not a silent "no".
 
 ## [0.4.2] - 2026-11-21
 ### Added

@@ -145,3 +145,11 @@ Implementado: guardián (`kagectl guard run`), Telegram con botones, allowlist, 
 | El id del log se generaba después de escribir | Se genera antes: un arreglo que no se puede registrar no se hace |
 
 Pendiente y aceptado: iptables-legacy necesitaría `CAP_NET_RAW` (Debian 13 usa iptables-nft por defecto); IPv6; anchors (`ports: *p`) no se reescriben. Todo se confirma en la prueba de la máquina desechable.
+
+## v0.5.0: `kagectl exposure` (probado con mocks, sin probar en vivo)
+| Amenaza | Mitigación | Prueba |
+|---|---|---|
+| Fuga de datos hacia pulse | Solo sale la lista de puertos (y la IP pública, que pulse ve de todos modos); los nombres de servicios se quedan en local. Antes de sondear se enseña la IP, los puertos y el aviso de VPN/Tailscale, también con `--yes` | `TestExposureShowsWhatLeavesAndWhichIPBeforeAsking`, `TestExposureWithYesStillShowsTheIPAndTheWarning` |
+| Endpoint falso o degradado | https obligatorio (http solo a loopback), sin credenciales, ruta ni query en la URL; nunca se siguen redirecciones; sin endpoint por defecto | `TestNewClientAcceptsOnlyHTTPSOrLoopback`, `TestRedirectsAreNotFollowed` |
+| Respuesta hostil (inyección en el terminal, inundación) | 64 KiB máximo, decodificación estricta según el contrato, región y código con forma fija, mensajes sin caracteres de control ni de formato y con 200 bytes máximo, `Retry-After` limitado | `TestProbeRejectsWhatPulseNeverSends`, `TestServerTextIsSanitised` |
+| **Riesgo aceptado:** un endpoint hostil puede mentir dentro del contrato («todo cerrado») | El resultado es orientativo y lo dice el README; el ancla de confianza es `config.toml` | — |
