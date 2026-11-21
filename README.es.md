@@ -162,7 +162,7 @@ Detalle: [`docs/architecture.md`](docs/architecture.md). Solo `internal/dockerx`
 Ninguno. kage corre en tu máquina.
 
 ## Licencia
-Apache-2.0. Ver [`LICENSE`](LICENSE). Los nombres "Kage" y "kagebit" y la mascota no quedan cubiertos por la licencia del código.
+Apache-2.0. Ver [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE). Módulos y fuentes de terceros: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Los nombres "Kage" y "kagebit" y la mascota no quedan cubiertos por la licencia del código ([`TRADEMARKS.md`](TRADEMARKS.md)).
 
 ## Créditos
 Hecho con [cobra](https://github.com/spf13/cobra), [Lip Gloss](https://github.com/charmbracelet/lipgloss),

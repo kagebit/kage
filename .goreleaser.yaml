@@ -36,6 +36,13 @@ archives:
         info: { mtime: "{{ .CommitDate }}" }
       - src: README.es.md
         info: { mtime: "{{ .CommitDate }}" }
+      # The binary compiles in the modules listed there; MIT and BSD ask for their texts to travel with it.
+      - src: NOTICE
+        info: { mtime: "{{ .CommitDate }}" }
+      - src: THIRD_PARTY_NOTICES.md
+        info: { mtime: "{{ .CommitDate }}" }
+      - src: licenses/go/*
+        info: { mtime: "{{ .CommitDate }}" }
 
 checksum:
   name_template: checksums.txt
