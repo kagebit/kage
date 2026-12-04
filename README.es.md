@@ -31,7 +31,7 @@ El motivo: Docker publica un puerto con una regla DNAT en `PREROUTING`. Después
 ## Instalación
 Aún no hay versión publicada, así que no hay descarga. Hoy valen dos vías.
 
-**Compilar desde el código** (Go 1.27 o superior):
+**Compilar desde el código** (Go 1.27.4 o superior):
 ```
 go build -o kagectl ./cmd/kagectl
 ```
