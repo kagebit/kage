@@ -10,7 +10,7 @@
 
 > Kage / `kagectl` no tiene relación con tamnd/kage, una herramienta para clonar sitios web.
 
-**Estado: v0.5.0, etiquetada en local, sin publicar.** Aún no hay archivos de release; compila desde el código. `kagectl exposure` está probado con mocks, no en vivo.
+**Estado: v0.5.0, sin release pública.** `main` va por delante de esa etiqueta. La documentación (EN/ES) está en `site/`, aún sin desplegar. Aún no hay archivos de release; compila desde el código. `kagectl exposure` está probado con mocks, no en vivo.
 
 <p align="center">
   <img src="docs/media/kage-loop.webp" alt="Bucle animado: las puertas que estaban abiertas a la red se cierran una a una">
@@ -145,7 +145,7 @@ note = "público a propósito"
 - `iptables` y `nft` se ejecutan por ruta absoluta, solo desde directorios del sistema que son de root.
 
 ### `kagectl exposure` (v0.5: probado con mocks, no en vivo)
-Pide a [pulse](https://github.com/kagebit/pulse) que se conecte desde Internet a puertos de **la IPv4 pública de esta máquina**. Sin `--ports` prueba los puertos TCP que los contenedores en marcha publican fuera de esta máquina (como mucho 16).
+Pide a [pulse](https://github.com/kagebit/pulse) (privado por ahora) que se conecte desde Internet a puertos de **la IPv4 pública de esta máquina**. Sin `--ports` prueba los puertos TCP que los contenedores en marcha publican fuera de esta máquina (como mucho 16).
 - **Sin endpoint por defecto:** pulse aún no está desplegado. Cuando lo esté, pon `[pulse] endpoint = "https://…"` en `config.toml` (solo https). Hasta entonces el comando lo dice y no envía nada.
 - **Antes de sondear nada** pregunta a pulse qué dirección ve (`/whoami`), enseña esa IP, los puertos y qué sale de la máquina (solo la lista de puertos), y pregunta. `--yes` se salta la pregunta; `--json` necesita `--yes`.
 - **El resultado habla de la IP pública tal como la ve pulse.** Una VPN, un nodo de salida de Tailscale o una red distinta de la de tu servidor hacen que describa otra dirección. Detrás de un NAT compartido describe a todos los de esa IP.
@@ -252,7 +252,7 @@ goreleaser release --snapshot --clean
 Los tests de integración solo crean contenedores con la etiqueta `kage.test` y solo borran esos. Uno publica brevemente un `httpd` de busybox (directorio vacío) en 0.0.0.0 de la máquina que lo ejecuta. El build snapshot usa `-trimpath`, `-buildvcs=false` y fechas de archivo fijas, así que los archivos son reproducibles. Para contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Versiones
-Historial completo en [`CHANGELOG.md`](CHANGELOG.md). Etiquetas: v0.1.0-rc.1, v0.1.0, v0.2.0, v0.3.0, v0.4.0, v0.4.1, v0.4.2, v0.5.0 (todas locales, ninguna publicada).
+Historial completo en [`CHANGELOG.md`](CHANGELOG.md). Etiquetas: v0.1.0-rc.1, v0.1.0, v0.2.0, v0.3.0, v0.4.0, v0.4.1, v0.4.2, v0.5.0 (sin release pública todavía).
 
 ## Licencia y créditos
 Apache-2.0. Mira [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE). Módulos y tipografías de terceros: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Los nombres "Kage" y "kagebit" y la mascota no están cubiertos por la licencia del código ([`TRADEMARKS.md`](TRADEMARKS.md)).
