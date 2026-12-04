@@ -10,7 +10,7 @@
 
 > Kage / `kagectl` is not related to tamnd/kage, a tool to clone websites.
 
-**Status: v0.5.0, tagged locally, not published.** No release archives exist yet; build from source. `kagectl exposure` is tested with mocks, not live.
+**Status: v0.5.0, no public release.** `main` is ahead of that tag. Documentation (EN/ES) lives in `site/` and is not deployed yet. No release archives exist yet; build from source. `kagectl exposure` is tested with mocks, not live.
 
 <p align="center">
   <img src="docs/media/kage-loop.webp" alt="Animated loop: doors that were open to the network close one by one">
@@ -31,7 +31,7 @@ Why: Docker publishes a port with a DNAT rule in `PREROUTING`. After that the pa
 ## Install
 No release is published yet, so there is no download. Two ways work today.
 
-**Build from source** (Go 1.27 or newer):
+**Build from source** (Go 1.27.4 or newer):
 ```
 go build -o kagectl ./cmd/kagectl
 ```
@@ -145,7 +145,7 @@ note = "public on purpose"
 - `iptables` and `nft` are run by absolute path, from root-owned system directories only.
 
 ### `kagectl exposure` (v0.5: tested with mocks, not live)
-Asks [pulse](https://github.com/kagebit/pulse) to connect from the internet to ports of **this machine's public IPv4 address**. Without `--ports` it tests the TCP ports running containers publish beyond this machine (at most 16).
+Asks [pulse](https://github.com/kagebit/pulse) (private for now) to connect from the internet to ports of **this machine's public IPv4 address**. Without `--ports` it tests the TCP ports running containers publish beyond this machine (at most 16).
 - **No default endpoint:** pulse is not deployed yet. Once it is, set `[pulse] endpoint = "https://…"` in `config.toml` (https only). Until then the command says so and sends nothing.
 - **Before anything is probed** it asks pulse which address it sees (`/whoami`), shows that IP, the ports and what leaves the machine (only the list of ports), and asks. `--yes` skips the question; `--json` needs `--yes`.
 - **The result is about the public IP as pulse sees it.** A VPN, a Tailscale exit node or a network different from your server's make it describe another address. Behind a shared NAT it describes everyone on that IP.
@@ -252,7 +252,7 @@ goreleaser release --snapshot --clean
 Integration tests create only containers labelled `kage.test` and remove only those. One test briefly publishes a busybox `httpd` (empty directory) on 0.0.0.0 of the machine that runs it. The snapshot build uses `-trimpath`, `-buildvcs=false` and fixed file times, so archives are reproducible. Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Versions
-Full history in [`CHANGELOG.md`](CHANGELOG.md). Tags: v0.1.0-rc.1, v0.1.0, v0.2.0, v0.3.0, v0.4.0, v0.4.1, v0.4.2, v0.5.0 (all local, none published).
+Full history in [`CHANGELOG.md`](CHANGELOG.md). Tags: v0.1.0-rc.1, v0.1.0, v0.2.0, v0.3.0, v0.4.0, v0.4.1, v0.4.2, v0.5.0 (no public release yet).
 
 ## License and credits
 Apache-2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Third-party modules and fonts: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The names "Kage" and "kagebit" and the mascot are not covered by the code license ([`TRADEMARKS.md`](TRADEMARKS.md)).
