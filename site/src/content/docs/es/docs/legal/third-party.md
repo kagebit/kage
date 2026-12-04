@@ -25,3 +25,6 @@ El sitio compilado sirve estas tipografías, con licencia **OFL-1.1**: Geist, Ge
 - `THIRD_PARTY_NOTICES.md`: la tabla completa con las versiones exactas.
 - `licenses/go/` y `licenses/npm/`: el texto de licencia de cada paquete.
 - `LICENSE` y `NOTICE`: la licencia del propio kage. Mira [Términos y licencia](/es/docs/legal/terms/).
+
+<!-- licence-texts -->
+Textos de licencia servidos con esta web: [@astrojs/starlight](/licenses/astrojs-starlight.txt) · [@fontsource/geist](/licenses/fontsource-geist.txt) · [@fontsource/geist-mono](/licenses/fontsource-geist-mono.txt) · [@fontsource/space-grotesk](/licenses/fontsource-space-grotesk.txt) · [astro](/licenses/astro.txt) · [yaml](/licenses/yaml.txt) · [pagefind](/licenses/pagefind.txt).
