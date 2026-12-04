@@ -25,3 +25,6 @@ The built site serves these fonts, under **OFL-1.1**: Geist, Geist Mono and Spac
 - `THIRD_PARTY_NOTICES.md`: the full table with exact versions.
 - `licenses/go/` and `licenses/npm/`: the license text of each package.
 - `LICENSE` and `NOTICE`: the license of kage itself. See [Terms and license](/docs/legal/terms/).
+
+<!-- licence-texts -->
+Licence texts served with this site: [@astrojs/starlight](/licenses/astrojs-starlight.txt) · [@fontsource/geist](/licenses/fontsource-geist.txt) · [@fontsource/geist-mono](/licenses/fontsource-geist-mono.txt) · [@fontsource/space-grotesk](/licenses/fontsource-space-grotesk.txt) · [astro](/licenses/astro.txt) · [yaml](/licenses/yaml.txt) · [pagefind](/licenses/pagefind.txt).
