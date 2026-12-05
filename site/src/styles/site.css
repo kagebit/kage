@@ -78,6 +78,10 @@ h1 em { font-style: normal; color: var(--scarf); }
 .tabs { display: none; flex-wrap: wrap; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
 .tab { --on: 0; font: 400 0.8125rem/1 var(--mono); padding: 10px 10px 12px; color: var(--paper); opacity: calc(0.6 + 0.4 * var(--on)); box-shadow: inset 0 calc(-2px * var(--on)) 0 var(--scarf); }
 .tview { position: relative; }
+.tview:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; }
+/* The hint and the spacer exist only when the terminal scrolls. */
+.shint { display: none; font: 400 0.75rem/1 var(--mono); color: var(--kage-soft); }
+.spacer { display: none; }
 .layer + .layer { border-top: 1px solid var(--line); }
 .tb { padding: 20px 24px 12px; font: 400 0.8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ln { display: block; }
@@ -224,19 +228,23 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 @keyframes tail { 50% { rotate: 6deg; } }
 @keyframes type { from { visibility: hidden; } to { visibility: visible; } }
 
-/* Scroll-driven story: only with view timelines AND motion allowed. Otherwise the four sessions stay
-   stacked, each with its caption, and Kage stays alert.
-   animation-timeline / animation-range sit in separate, more specific rules after every `animation`
-   shorthand: the shorthand resets them, and a minifier may fold them into it. */
+/* Terminal story: the terminal is its own scroll box and only its scroll plays the sessions. The page
+   scrolls as any page does: nothing is pinned and no wheel or touch event is touched. At the end of the
+   box the browser hands the scroll back to the page. Only with scroll timelines AND motion allowed;
+   otherwise the four sessions stay stacked, each with its caption, and Kage stays alert.
+   animation-timeline sits in a separate, more specific rule after every `animation` shorthand: the
+   shorthand resets it, and a minifier may fold it into it. */
 @property --on { syntax: '<number>'; inherits: true; initial-value: 0; }
-@supports (animation-timeline: view()) {
+@supports (animation-timeline: view()) and (timeline-scope: --a) {
   @media (prefers-reduced-motion: no-preference) {
-    .story { height: 420vh; view-timeline: --story block; }
-    .story > .stage { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
-    .tw { flex: 1; min-height: 0; display: flex; }
+    .story > .stage { height: 100svh; min-height: 560px; display: flex; flex-direction: column; overflow: hidden; }
+    .tw { flex: 1; min-height: 0; display: flex; timeline-scope: --story; }
     .term { flex: none; max-height: 100%; height: 100%; }
     .tabs { display: flex; }
-    .tview { flex: 1; min-height: 0; display: grid; }
+    .shint { display: inline; }
+    .tview { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; container-type: size; scroll-timeline: --story block; }
+    .deck { position: sticky; top: 0; height: 100cqh; display: grid; grid-template-rows: minmax(0, 1fr); }
+    .spacer { display: block; height: 240cqh; }
     .layer { grid-area: 1 / 1; min-height: 0; display: flex; flex-direction: column; }
     .layer + .layer { border-top: 0; }
     .tbw { flex: 1; min-height: 0; overflow: hidden; container-type: size; }
@@ -250,7 +258,7 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
     .hero-kage .rim { animation-name: k-rim; }
 
     .story .layer, .story .tab, .story .hero-kage .eyes, .story .hero-kage .rim, .story .L-scan .tb, .story .L-door .tb {
-      animation-timeline: --story; animation-range: contain 0% contain 100%;
+      animation-timeline: --story;
     }
 
     .rule { animation: rule-in linear both; }

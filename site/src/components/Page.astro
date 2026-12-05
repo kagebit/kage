@@ -46,11 +46,13 @@ const ticks = (s: string) => s.split('`');
         <div class="term" role="region" aria-label={t.hero.term}>
           <div class="tbar">
             <span class="ttl">~/homelab</span>
+            <span class="shint" aria-hidden="true">{t.hero.scrollHint}</span>
             <ol class="tabs" aria-label={t.hero.tabs}>
               {STEPS.map((s) => <li class={`tab t-${s}`}>{t.hero.tab[s]}</li>)}
             </ol>
           </div>
-          <div class="tview">
+          <div class="tview" role="group" aria-label={t.hero.scrollLabel} tabindex="0">
+            <div class="deck">
             {STEPS.map((s) => (
               <section class={`layer L-${s}`} aria-label={t.hero.tab[s]} data-step={s} data-from-tests={sessions[s].fromTests ? '' : undefined}>
                 <div class="tbw">
@@ -69,6 +71,8 @@ const ticks = (s: string) => s.split('`');
                 <p class:list={['src', sessions[s].fromTests && 'src-tests']}>{fill(t.hero.src[s], { version: fx.version })}</p>
               </section>
             ))}
+            </div>
+            <div class="spacer" aria-hidden="true"></div>
           </div>
         </div>
       </div>

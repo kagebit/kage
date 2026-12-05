@@ -24,6 +24,8 @@ const en = {
     h1b: ' open.',
     term: 'kage terminal output',
     tabs: 'Sessions',
+    scrollHint: 'scroll in here ↓',
+    scrollLabel: 'Sessions, scroll inside the terminal to play them',
     tab: { scan: 'kagectl scan', fix: 'kagectl fix', undo: 'kagectl undo', door: 'close door' },
     src: {
       scan: 'Real output · kage {version} · test compose file · hostname and paths anonymised',
@@ -144,6 +146,8 @@ const es: Shape = {
     h1b: ' abiertas.',
     term: 'Salida de la terminal de kage',
     tabs: 'Sesiones',
+    scrollHint: 'desliza aquí dentro ↓',
+    scrollLabel: 'Sesiones: desplázate dentro de la terminal para verlas',
     tab: { scan: 'kagectl scan', fix: 'kagectl fix', undo: 'kagectl undo', door: 'cerrar puerta' },
     src: {
       scan: 'Salida real · kage {version} · compose de prueba · nombre de máquina y rutas anonimizados',

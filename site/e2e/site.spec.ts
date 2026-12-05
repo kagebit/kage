@@ -9,15 +9,14 @@ function watch(page: Page) {
   return errors;
 }
 
-/** Scrolls so the hero story is at progress p (0–1) of its scroll range. */
+/** Scrolls inside the terminal to progress p (0–1) of its own scroll range. */
 async function storyAt(page: Page, p: number) {
-  await page.evaluate((p) => {
-    const s = document.querySelector<HTMLElement>('[data-story]')!;
-    const top = s.getBoundingClientRect().top + scrollY;
-    scrollTo(0, top + p * (s.offsetHeight - innerHeight));
-  }, p);
+  await page.locator('.tview').evaluate((v, p) => v.scrollTo(0, p * (v.scrollHeight - v.clientHeight)), p);
   await page.waitForTimeout(150);
 }
+
+const pageY = (page: Page) => page.evaluate(() => scrollY);
+const termY = (page: Page) => page.locator('.tview').evaluate((v) => v.scrollTop);
 
 const layer = (page: Page, step: string) => page.locator(`.layer[data-step="${step}"]`);
 
@@ -60,6 +59,49 @@ test('scrolling plays scan, fix, undo and close door in order, and Kage reacts',
   expect(errors).toEqual([]);
 });
 
+test('the page scrolls normally: nothing is pinned and the terminal only moves with its own scroll', async ({ page }) => {
+  // Record every wheel or touch listener that could block scrolling (not passive): there must be none.
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+    const add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type: string, ...rest: unknown[]) {
+      const passive = (rest[1] as AddEventListenerOptions | undefined)?.passive === true;
+      if (/^(wheel|mousewheel|touchstart|touchmove)$/.test(type) && !passive) seen.push(type);
+      return (add as (...a: unknown[]) => void).call(this, type, ...rest);
+    };
+  });
+  await page.goto('/');
+  // Checked before any interaction: Playwright adds its own touch listeners when it clicks or hovers.
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+  expect(await page.locator('[data-story]').evaluate((e) => e.clientHeight <= Math.max(innerHeight, 560) + 1)).toBe(true);
+  expect(await page.locator('.stage').evaluate((e) => getComputedStyle(e).position)).toBe('relative');
+
+  // Wheel over the headline: the page moves, the terminal does not.
+  await page.locator('h1').hover();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => pageY(page)).toBeGreaterThan(200);
+  expect(await termY(page)).toBe(0);
+  await expect(layer(page, 'scan')).toBeVisible();
+
+  // Wheel over the terminal: the terminal moves, the page stays.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.locator('.tview').hover();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => termY(page)).toBeGreaterThan(100);
+  expect(await pageY(page)).toBe(0);
+
+  // At the end of the terminal the browser hands the scroll back to the page.
+  await storyAt(page, 1);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(400);
+  await page.locator('.tview').hover();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => pageY(page)).toBeGreaterThan(0);
+
+  expect(await page.locator('.tview').evaluate((v) => [getComputedStyle(v).touchAction, getComputedStyle(v).overscrollBehaviorY])).toEqual(['auto', 'auto']);
+});
+
 test('close door is labelled as coming from tests', async ({ page }) => {
   await page.goto('/');
   await storyAt(page, 0.95);
@@ -92,6 +134,8 @@ test.describe('reduced motion', () => {
     for (const s of ['scan', 'fix', 'undo', 'door']) await expect(layer(page, s)).toBeVisible();
     expect(await page.locator('.stage').evaluate((e) => getComputedStyle(e).position)).toBe('relative');
     await expect(page.locator('.tabs')).toBeHidden(); // no tab bar that looks clickable in the static stack
+    await expect(page.locator('.shint')).toBeHidden();
+    expect(await page.locator('.tview').evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(1);
     await expect(layer(page, 'scan').locator('.ln').last()).toBeVisible();
     const anims = await page.evaluate(() => document.getAnimations().length);
     expect(anims).toBe(0);
