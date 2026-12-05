@@ -1,18 +1,19 @@
 /* kage site · Direction A "Shadow" (docs/design/directions/a-shadow.md).
-   Tokens from _hq/BRAND.md; the night palette and its contrast ratios from the direction notes. */
+   Colours from the shared palette (src/palette); the night palette and its contrast ratios from the direction notes. */
+@import '../palette/kagebit.css';
 :root {
-  --night: #141b3d;
-  --deep: #0d1230;
-  --raise: #1a2250;
-  --paper: #f4efe6;
-  --muted: #b4bbe0;
-  --line: rgb(244 239 230 / 0.14);
-  --ink: #0b0b10;
-  --scarf: #ff3b5c;
-  --safe: #22c55e;
-  --warn: #f5b700;
-  --kage: #7c5cff;
-  --kage-soft: #a99bff;
+  --night: var(--kg-night);
+  --deep: var(--kg-deep);
+  --raise: var(--kg-raise);
+  --paper: var(--kg-paper);
+  --muted: var(--kg-muted);
+  --line: var(--kg-line);
+  --ink: var(--kg-ink);
+  --scarf: var(--kg-scarf);
+  --safe: var(--kg-safe);
+  --warn: var(--kg-warn);
+  --kage: var(--kg-kage);
+  --kage-soft: var(--kg-kage-soft);
 
   --display: 'Space Grotesk', system-ui, sans-serif;
   --ui: 'Geist', system-ui, sans-serif;
@@ -198,7 +199,7 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 .copy-btn::after { content: ''; position: absolute; inset: -4px; } /* 44px hit area */
 .copy-btn:active { scale: 0.96; }
 .copy-btn[data-state='copied'] { color: var(--ink); background: var(--safe); }
-@media (hover: hover) { .copy-btn:hover { background: #24305f; } }
+@media (hover: hover) { .copy-btn:hover { background: color-mix(in oklab, var(--raise) 88%, var(--paper)); } }
 .limits { margin: 32px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; max-width: 70ch; }
 .limits li { padding: 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
 

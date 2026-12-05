@@ -1,12 +1,13 @@
 /* kage docs: Starlight wearing the brand. Tokens from _hq/brand/tokens.css (night = dark, paper = light). */
 
+@import '../palette/kagebit.css';
 @font-face { font-family: 'Geist'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/geist-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Geist'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/geist-latin-600-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/geist-mono-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); }
 :root {
   --kage-display: 'Space Grotesk', system-ui, sans-serif;
-  --kage-scarf: #ff3b5c;
+  --kage-scarf: var(--kg-scarf);
   --sl-font: 'Geist', system-ui, sans-serif;
   --sl-font-mono: 'Geist Mono', ui-monospace, monospace;
   --sl-content-width: 46rem;
@@ -16,32 +17,32 @@
 :root,
 :root[data-theme='dark'] {
   --sl-color-accent-low: #262066;
-  --sl-color-accent: #7c5cff;
-  --sl-color-accent-high: #a99bff;
-  --sl-color-white: #f4efe6;
+  --sl-color-accent: var(--kg-kage);
+  --sl-color-accent-high: var(--kg-kage-soft);
+  --sl-color-white: var(--kg-paper);
   --sl-color-gray-1: #ebe6dc;
   --sl-color-gray-2: #d3cfe0;
-  --sl-color-gray-3: #b4bbe0;
+  --sl-color-gray-3: var(--kg-muted);
   --sl-color-gray-4: #7c84b3;
   --sl-color-gray-5: #3a4378;
-  --sl-color-gray-6: #1a2250;
-  --sl-color-black: #141b3d;
+  --sl-color-gray-6: var(--kg-raise);
+  --sl-color-black: var(--kg-night);
 }
 
 /* Paper (light) */
 :root[data-theme='light'] {
   --sl-color-accent-low: #e4ddff;
-  --sl-color-accent: #5b3df0;
+  --sl-color-accent: var(--kg-kage-ink);
   --sl-color-accent-high: #3a22b8;
-  --sl-color-white: #0b0b10;
+  --sl-color-white: var(--kg-ink);
   --sl-color-gray-1: #1d1d26;
   --sl-color-gray-2: #33333f;
-  --sl-color-gray-3: #4a4a57;
+  --sl-color-gray-3: var(--kg-ink-soft);
   --sl-color-gray-4: #6e6c7a;
   --sl-color-gray-5: #c9c2b5;
   --sl-color-gray-6: #ebe4d8;
   --sl-color-gray-7: #f0eadf;
-  --sl-color-black: #f4efe6;
+  --sl-color-black: var(--kg-paper);
 }
 
 /* Headings in the display face, like the landing. */
@@ -75,7 +76,7 @@ nav.sidebar a[aria-current='page']:focus {
 }
 
 /* Code surfaces: one step off the page in each theme. */
-:root, :root[data-theme='dark'] { --kage-code-bg: #0d1230; }
+:root, :root[data-theme='dark'] { --kage-code-bg: var(--kg-deep); }
 :root[data-theme='light'] { --kage-code-bg: #fbf8f2; }
 
 /* Phone menu button: a quiet night/paper square instead of the stock bright circle. */
@@ -95,7 +96,7 @@ code, pre { font-variant-ligatures: none; }
    scrollable-region-focusable) and is awkward on a phone anyway. */
 .sl-markdown-content table { display: table; width: 100%; }
 .sl-markdown-content :is(td, th) { overflow-wrap: anywhere; }
-::selection { background: var(--kage-scarf); color: #0b0b10; }
+::selection { background: var(--kage-scarf); color: var(--kg-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
