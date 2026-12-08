@@ -16,14 +16,20 @@ export default defineConfig({
         root: { label: 'English', lang: 'en' },
         es: { label: 'Español', lang: 'es' },
       },
-      logo: { src: './src/assets/kage.svg', alt: 'Kage' },
-      favicon: '/icon.svg',
-      // Fonts: latin files copied from @fontsource into public/fonts (OFL-1.1) and preloaded, so the
+      // The kagebit horizontal logo (brand masters in src/assets/brand): seal red on stone, seal light on night.
+      logo: { light: './src/assets/brand/horizontal-claro.svg', dark: './src/assets/brand/horizontal-oscuro.svg', alt: 'kagebit' },
+      favicon: '/favicon.svg',
+      // Fonts: the brand kit's Hanken Grotesk and JetBrains Mono in public/fonts (OFL-1.1), preloaded so the
       // first paint already uses them (a late swap shifted the first paragraph: CLS 0.23).
-      head: ['geist-latin-400-normal', 'geist-latin-600-normal', 'space-grotesk-latin-500-normal'].map((f) => ({
-        tag: 'link',
-        attrs: { rel: 'preload', href: `/fonts/${f}.woff2`, as: 'font', type: 'font/woff2', crossorigin: '' },
-      })),
+      head: [
+        ...['hanken-grotesk-latin-400-normal', 'hanken-grotesk-latin-600-normal'].map((f) => ({
+          tag: 'link',
+          attrs: { rel: 'preload', href: `/fonts/${f}.woff2`, as: 'font', type: 'font/woff2', crossorigin: '' },
+        })),
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'meta', attrs: { property: 'og:image', content: '/social.png' } },
+      ],
       customCss: ['./src/styles/docs.css'],
       components: {
         ThemeSelect: './src/components/docs/ThemeSelect.astro',

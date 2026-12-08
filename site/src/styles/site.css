@@ -1,23 +1,25 @@
-/* kage site · Direction A "Shadow" (docs/design/directions/a-shadow.md).
-   Colours from the shared palette (src/palette); the night palette and its contrast ratios from the direction notes. */
+/* kage site · Direction A "Shadow" on the kagebit brand B · Sello (palette src/palette, --kb-*; manual
+   _hq/design/marca-nueva). Night and stone do the work; red (here «sello luz», on night) is the logo's and
+   danger's only, always next to its word; violet is pulse's, so none here. */
 @import '../palette/kagebit.css';
+@import '../fonts/fonts.css';
 :root {
-  --night: var(--kg-night);
-  --deep: var(--kg-deep);
-  --raise: var(--kg-raise);
-  --paper: var(--kg-paper);
-  --muted: var(--kg-muted);
-  --line: var(--kg-line);
-  --ink: var(--kg-ink);
-  --scarf: var(--kg-scarf);
-  --safe: var(--kg-safe);
-  --warn: var(--kg-warn);
-  --kage: var(--kg-kage);
-  --kage-soft: var(--kg-kage-soft);
+  --night: var(--kb-noche);
+  --deep: var(--kb-profundo);
+  --raise: var(--kb-superficie);
+  --paper: var(--kb-piedra);
+  --muted: var(--kb-niebla);
+  --line: var(--kb-linea-noche);
+  --ink: var(--kb-tinta);
+  --scarf: var(--kb-sello-luz);
+  --safe: var(--kb-ok-luz);
+  --warn: var(--kb-aviso-luz);
+  --logo-seal: var(--kb-sello-luz);
+  --logo-ink: var(--kb-piedra);
 
-  --display: 'Space Grotesk', system-ui, sans-serif;
-  --ui: 'Geist', system-ui, sans-serif;
-  --mono: 'Geist Mono', ui-monospace, monospace;
+  --display: var(--kb-sans);
+  --ui: var(--kb-sans);
+  --mono: var(--kb-mono);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --pad: clamp(16px, 4vw, 40px);
   --max: 1200px;
@@ -34,9 +36,9 @@ main { overflow-x: clip; }
 svg { display: block; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: from-font; }
 a:focus-visible, button:focus-visible, pre:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; border-radius: 4px; }
-::selection { background: var(--scarf); color: var(--ink); }
+::selection { background: var(--paper); color: var(--night); }
 code, pre { font-family: var(--mono); font-variant-ligatures: none; }
-h1, h2, h3 { font-family: var(--display); font-weight: 500; text-wrap: balance; margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; }
 p, li, dd { text-wrap: pretty; }
 
 .skip { position: absolute; left: -9999px; top: 8px; z-index: 30; padding: 8px 12px; background: var(--paper); color: var(--ink); border-radius: 8px; }
@@ -48,13 +50,16 @@ p, li, dd { text-wrap: pretty; }
   position: absolute; inset: 0 0 auto 0; z-index: 10; height: 64px;
   display: flex; align-items: center; gap: 24px; padding-inline: var(--pad);
 }
-.word { font: 700 1.375rem/1 var(--display); letter-spacing: -0.02em; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+/* the horizontal kagebit logo, 120 px wide (minimum 96), then the product's name; the gap keeps one bit of the seal clear */
+.word { font: 600 1.125rem/1 var(--display); color: var(--muted); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; }
+.word .logo { width: 120px; flex: none; }
+.word .product { padding-left: 12px; border-left: 1px solid var(--line); }
 .sections { display: flex; gap: 4px; font-size: 0.875rem; }
 .sections a { color: var(--muted); text-decoration: none; padding: 12px 8px; transition: color 150ms ease; }
 .lang { display: flex; margin-left: auto; font: 400 0.8125rem/1 var(--mono); }
 .lang a { min-width: 40px; min-height: 44px; display: grid; place-items: center; color: var(--muted); text-decoration: none; }
-.lang a[aria-current] { color: var(--paper); text-decoration: underline; text-decoration-color: var(--scarf); text-underline-offset: 0.35em; }
-.cc { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.875rem; text-decoration-color: var(--scarf); white-space: nowrap; }
+.lang a[aria-current] { color: var(--paper); text-decoration: underline; text-decoration-color: var(--paper); text-underline-offset: 0.35em; }
+.cc { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.875rem; text-decoration-color: var(--muted); white-space: nowrap; }
 .cc svg { transition: translate 150ms var(--ease); }
 @media (hover: hover) {
   .sections a:hover, .lang a:hover { color: var(--paper); }
@@ -64,7 +69,7 @@ p, li, dd { text-wrap: pretty; }
 /* ---------- hero: terminal first, Kage behind it ---------- */
 .stage { position: relative; padding: 92px var(--pad) 32px; max-width: calc(1440px + 2 * var(--pad)); margin-inline: auto; }
 h1 { position: relative; z-index: 3; margin: 0 0 24px; max-width: 22ch; font-size: clamp(1.75rem, 1.1rem + 2.2vw, 3.25rem); line-height: 1.1; letter-spacing: -0.025em; }
-h1 em { font-style: normal; color: var(--scarf); }
+h1 em { font-style: normal; color: var(--muted); }
 .tw { position: relative; --tw: min(860px, 62vw); }
 .hero-kage { position: absolute; z-index: 1; width: calc(var(--tw) * 0.87); left: calc(var(--tw) - 120px); top: -120px; pointer-events: none; }
 .term {
@@ -76,16 +81,16 @@ h1 em { font-style: normal; color: var(--scarf); }
 .ttl { font: 400 0.8125rem/1 var(--mono); color: var(--muted); }
 /* Shown only while the story plays: in the static stack each session carries its own caption. */
 .tabs { display: none; flex-wrap: wrap; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
-.tab { --on: 0; font: 400 0.8125rem/1 var(--mono); padding: 10px 10px 12px; color: var(--paper); opacity: calc(0.6 + 0.4 * var(--on)); box-shadow: inset 0 calc(-2px * var(--on)) 0 var(--scarf); }
+.tab { --on: 0; font: 400 0.8125rem/1 var(--mono); padding: 10px 10px 12px; color: var(--paper); opacity: calc(0.6 + 0.4 * var(--on)); box-shadow: inset 0 calc(-2px * var(--on)) 0 var(--paper); }
 .tview { position: relative; }
 .tview:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; }
 /* The hint and the spacer exist only when the terminal scrolls. */
-.shint { display: none; font: 400 0.75rem/1 var(--mono); color: var(--kage-soft); }
+.shint { display: none; font: 400 0.75rem/1 var(--mono); color: var(--muted); }
 .spacer { display: none; }
 .layer + .layer { border-top: 1px solid var(--line); }
 .tb { padding: 20px 24px 12px; font: 400 0.8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ln { display: block; }
-.ps { color: var(--scarf); font-weight: 600; }
+.ps { color: var(--muted); font-weight: 600; }
 .cmd { font-weight: 600; }
 .grade { color: var(--scarf); font-weight: 600; font-size: 0.9375rem; }
 .tag { display: inline-block; min-width: 5ch; padding: 0 4px; border-radius: 3px; font-weight: 600; text-align: center; }
@@ -98,7 +103,7 @@ h1 em { font-style: normal; color: var(--scarf); }
 .tgt { font-weight: 600; }
 .why, .path, .cmt { color: var(--muted); }
 .hint, .add, .ok { color: var(--safe); }
-.del { color: var(--scarf); }
+.del { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .ipt { font-size: 0.75rem; }
 .src { margin: 0; padding: 10px 24px; font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); background: var(--deep); }
 .src-tests { color: var(--warn); font-weight: 600; }
@@ -114,7 +119,7 @@ h1 em { font-style: normal; color: var(--scarf); }
 .rules { position: relative; display: grid; grid-template-columns: 280px 1fr; gap: 64px; padding-block: 144px 96px; border-top: 1px solid var(--line); }
 .rules-side { position: sticky; top: 96px; align-self: start; }
 .rules-kage { width: 260px; }
-.rules-kage:not([data-mood='alert']) .rim { stroke: var(--kage); }
+.rules-kage:not([data-mood='alert']) .rim { stroke: var(--muted); }
 .rules-kage[data-mood] .m-alert { opacity: 0; }
 .rules-kage[data-mood='alert'] .m-alert, .rules-kage[data-mood='warn'] .m-warn, .rules-kage[data-mood='neutral'] .m-neutral { opacity: 1; }
 .rules-kage .eyes { transition: opacity 150ms ease; }
@@ -162,7 +167,7 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 .modes dd { margin: 8px 0 0; color: var(--muted); }
 .exit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
 .exit { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
-.exit th { text-align: start; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 0 16px 8px 0; }
+.exit th { text-align: start; font-weight: 600; font-size: 0.8125rem; color: var(--muted); padding: 0 16px 8px 0; }
 .exit td { padding: 10px 16px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .exit td:first-child { width: 4rem; font-variant-numeric: tabular-nums; }
 .code-label { font-size: 0.875rem; color: var(--muted); margin: 0 0 8px; }
@@ -176,21 +181,22 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 .keys dl { margin: 0; display: grid; gap: 12px; }
 .key { display: grid; grid-template-columns: 11rem 1fr; gap: 16px; align-items: baseline; }
 .key dt { font-weight: 600; font-size: 0.9375rem; padding: 8px 12px; border-radius: 8px; background: var(--raise); text-align: center; }
-.key-door dt { box-shadow: inset 0 0 0 1px var(--scarf); }
+.key-door dt { box-shadow: inset 0 0 0 1px var(--paper); }
 .key-fix dt { box-shadow: inset 0 0 0 1px var(--safe); }
 .key dd { margin: 0; color: var(--muted); font-size: 0.9375rem; }
 .when { color: var(--paper); }
 .lede code, .note code { font-size: 0.875em; color: var(--paper); }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
 .facts li { padding-left: 20px; position: relative; font-size: 1.0625rem; }
-.facts li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 2px; background: var(--scarf); }
+/* the brand's bit as the bullet (manual §07): a square of 8, never round, never red */
+.facts li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 8px; height: 8px; background: var(--muted); }
 .caveat { margin: 32px 0 0; padding: 16px; border-radius: 8px; border: 1px solid rgb(245 183 0 / 0.45); color: var(--paper); max-width: 70ch; font-size: 0.9375rem; }
 
 /* ---------- install ---------- */
 .steps { list-style: none; counter-reset: step; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 760px; }
 .steps li { counter-increment: step; }
 .steps li > p { margin: 0 0 8px; font-weight: 600; }
-.steps li > p::before { content: counter(step) '. '; color: var(--scarf); font-variant-numeric: tabular-nums; }
+.steps li > p::before { content: counter(step) '. '; color: var(--muted); font-variant-numeric: tabular-nums; }
 .install > p { max-width: 62ch; }
 .install .lede a { color: var(--paper); }
 .copy { position: relative; max-width: 760px; }
@@ -209,9 +215,11 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 
 /* ---------- try + footer ---------- */
 .try p { color: var(--muted); font-size: 1.125rem; max-width: 52ch; }
-.cc.big { font: 500 1.5rem/1.2 var(--display); gap: 10px; }
+.cc.big { font: 600 1.5rem/1.2 var(--display); gap: 10px; }
 .foot { padding-block: 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
 .foot p { margin: 0 0 8px; max-width: 80ch; }
+/* the wordmark alone: the seal is already in the header (manual §02) */
+.foot .logo { width: 120px; margin-bottom: 24px; }
 
 /* ---------- motion: everything below only with motion allowed ---------- */
 @media (prefers-reduced-motion: no-preference) {
@@ -280,7 +288,7 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 @keyframes k-safe { 0%, 37.9% { opacity: 0; } 38%, 59.9% { opacity: 1; } 60%, 77.9% { opacity: 0; } 78%, 100% { opacity: 1; } }
 @keyframes k-warn { 0%, 59.9% { opacity: 0; } 60%, 77.9% { opacity: 1; } 78%, 100% { opacity: 0; } }
 @keyframes k-none { from, to { opacity: 0; } }
-@keyframes k-rim { 0%, 37.9% { stroke: #ff3b5c; } 38%, 100% { stroke: #7c5cff; } }
+@keyframes k-rim { 0%, 37.9% { stroke: #ff3b5c; } 38%, 100% { stroke: #b4bbe0; } }
 /* Rows rise in already readable: text that waits at low opacity fails contrast until it is scrolled to. */
 @keyframes rule-in { from { translate: 0 24px; } to { translate: 0 0; } }
 

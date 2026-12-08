@@ -18,7 +18,7 @@ The modules are under these licenses:
 
 ## Site dependencies
 
-The built site serves these fonts, under **OFL-1.1**: Geist, Geist Mono and Space Grotesk (through Fontsource). The site is built with Astro (MIT); `yaml` (ISC) is also a direct dependency.
+The built site serves these fonts, under **OFL-1.1**: Hanken Grotesk and JetBrains Mono, the kagebit brand typefaces. The site is built with Astro (MIT); `yaml` (ISC) is also a direct dependency.
 
 ## Where to find everything
 
@@ -27,4 +27,4 @@ The built site serves these fonts, under **OFL-1.1**: Geist, Geist Mono and Spac
 - `LICENSE` and `NOTICE`: the license of kage itself. See [Terms and license](/docs/legal/terms/).
 
 <!-- licence-texts -->
-Licence texts served with this site: [@astrojs/starlight](/licenses/astrojs-starlight.txt) · [@fontsource/geist](/licenses/fontsource-geist.txt) · [@fontsource/geist-mono](/licenses/fontsource-geist-mono.txt) · [@fontsource/space-grotesk](/licenses/fontsource-space-grotesk.txt) · [astro](/licenses/astro.txt) · [yaml](/licenses/yaml.txt) · [pagefind](/licenses/pagefind.txt).
+Licence texts served with this site: [@astrojs/starlight](/licenses/astrojs-starlight.txt) · [Hanken Grotesk](/licenses/hanken-grotesk-OFL.txt) · [JetBrains Mono](/licenses/jetbrains-mono-OFL.txt) · [astro](/licenses/astro.txt) · [yaml](/licenses/yaml.txt) · [pagefind](/licenses/pagefind.txt).

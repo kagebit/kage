@@ -2,6 +2,7 @@
 // Starlight's footer (pagination) plus a four-column site footer. Every link points to a page that
 // exists in this site; nothing external, nothing invented (test: e2e/docs.spec.ts checks every link).
 import Pagination from '@astrojs/starlight/components/Pagination.astro';
+import Logo from '../Logo.astro';
 
 const es = Astro.currentLocale === 'es';
 const d = (slug: string) => (es ? `/es/docs/${slug}` : `/docs/${slug}`);
@@ -34,6 +35,8 @@ const note = es
     ))}
   </nav>
   <p class="kf-note">{note}</p>
+  {/* the wordmark alone: the seal is already in the header (manual §02) */}
+  <div class="kf-logo"><Logo kind="wordmark" label="kagebit" /></div>
 </footer>
 
 <style>
@@ -46,6 +49,7 @@ const note = es
   .kf-title { margin: 0 0 0.5rem; font: 500 var(--sl-text-sm)/1.4 var(--kage-display); color: var(--sl-color-white); }
   .kf ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
   .kf a { display: inline-block; padding: 0.25rem 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); text-decoration: none; }
-  .kf a:hover { color: var(--sl-color-white); text-decoration: underline; text-decoration-color: var(--kage-scarf); }
+  .kf a:hover { color: var(--sl-color-white); text-decoration: underline; text-decoration-color: var(--kage-mark); }
+  .kf-logo :global(.logo) { width: 120px; }
   .kf-note { margin: 0; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
 </style>

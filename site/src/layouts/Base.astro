@@ -1,14 +1,7 @@
 ---
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/600.css';
-import '@fontsource/geist-mono/400.css';
-import '@fontsource/geist-mono/600.css';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/700.css';
 import '../styles/site.css';
 // Preloaded so the first paint already uses them (a late swap reflows the terminal and the headline).
-import fontMono from '@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2?url';
-import fontDisplay from '@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2?url';
+const fonts = ['/fonts/jetbrains-mono-latin-400-normal.woff2', '/fonts/hanken-grotesk-latin-400-normal.woff2', '/fonts/hanken-grotesk-latin-600-normal.woff2'];
 import { ui, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -35,8 +28,16 @@ const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
     <meta property="og:description" content={t.desc} />
     <meta property="og:type" content="website" />
     {/* TODO(kagebit): add hreflang alternates with absolute URLs once the domain is decided (relative ones are invalid). */}
-    {[fontMono, fontDisplay].map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    {/* TODO(kagebit): absolute og:image URL once the domain is public. */}
+    <meta property="og:image" content="/social.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="kagebit" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {fonts.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <a class="skip" href="#main">{t.skip}</a>

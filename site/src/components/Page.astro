@@ -1,5 +1,6 @@
 ---
 import Kage from './Kage.astro';
+import Logo from './Logo.astro';
 import Copy from './Copy.astro';
 import RepoPath from './RepoPath.astro';
 import { ui, fill, type Lang, REPO, REPO_PUBLIC, COMPOSE_CITY, DOCKER_DOCS } from '../i18n';
@@ -24,7 +25,7 @@ const ticks = (s: string) => s.split('`');
 ---
 
 <header class="top">
-  <a class="word" href={home} aria-label={t.home}>kage</a>
+  <a class="word" href={home} aria-label={t.home}><Logo label="kagebit" /><span class="product">kage</span></a>
   <nav class="sections" aria-label={t.nav.label}>
     <a href="#rules">{t.nav.rules}</a><a href="#how">{t.nav.how}</a><a href="#telegram">{t.nav.telegram}</a><a href="#install">{t.nav.install}</a>
   </nav>
@@ -186,6 +187,7 @@ const ticks = (s: string) => s.split('`');
 </main>
 
 <footer class="foot wrap">
+  <Logo kind="wordmark" label="kagebit" />
   <p>{t.footer.license} {t.footer.tm}</p>
   <p>{t.footer.status} {REPO_PUBLIC ? <a href={REPO}>{t.footer.source}</a> : <>{t.footer.source}: <code>{REPO.replace('https://', '')}</code> ({t.footer.notPublic}).</>}</p>
 </footer>

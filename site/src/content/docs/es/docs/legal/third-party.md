@@ -18,7 +18,7 @@ Los módulos tienen estas licencias:
 
 ## Dependencias del sitio
 
-El sitio compilado sirve estas tipografías, con licencia **OFL-1.1**: Geist, Geist Mono y Space Grotesk (a través de Fontsource). El sitio se construye con Astro (MIT); `yaml` (ISC) también es una dependencia directa.
+El sitio compilado sirve estas tipografías, con licencia **OFL-1.1**: Hanken Grotesk y JetBrains Mono, las tipografías de la marca kagebit. El sitio se construye con Astro (MIT); `yaml` (ISC) también es una dependencia directa.
 
 ## Dónde encontrarlo todo
 
@@ -27,4 +27,4 @@ El sitio compilado sirve estas tipografías, con licencia **OFL-1.1**: Geist, Ge
 - `LICENSE` y `NOTICE`: la licencia del propio kage. Mira [Términos y licencia](/es/docs/legal/terms/).
 
 <!-- licence-texts -->
-Textos de licencia servidos con esta web: [@astrojs/starlight](/licenses/astrojs-starlight.txt) · [@fontsource/geist](/licenses/fontsource-geist.txt) · [@fontsource/geist-mono](/licenses/fontsource-geist-mono.txt) · [@fontsource/space-grotesk](/licenses/fontsource-space-grotesk.txt) · [astro](/licenses/astro.txt) · [yaml](/licenses/yaml.txt) · [pagefind](/licenses/pagefind.txt).
+Textos de licencia servidos con esta web: [@astrojs/starlight](/licenses/astrojs-starlight.txt) · [Hanken Grotesk](/licenses/hanken-grotesk-OFL.txt) · [JetBrains Mono](/licenses/jetbrains-mono-OFL.txt) · [astro](/licenses/astro.txt) · [yaml](/licenses/yaml.txt) · [pagefind](/licenses/pagefind.txt).

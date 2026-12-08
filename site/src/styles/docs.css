@@ -1,48 +1,60 @@
-/* kage docs: Starlight wearing the brand. Tokens from _hq/brand/tokens.css (night = dark, paper = light). */
+/* kage docs: Starlight wearing the kagebit brand B · Sello (palette --kb-*, manual _hq/design/marca-nueva):
+   night in the dark theme, stone (never cream) in the light one; no violet (pulse's) and no decorative red. */
 
 @import '../palette/kagebit.css';
-@font-face { font-family: 'Geist'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/geist-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Geist'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/geist-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/geist-mono-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); }
+@import '../fonts/fonts.css';
 :root {
-  --kage-display: 'Space Grotesk', system-ui, sans-serif;
-  --kage-scarf: var(--kg-scarf);
-  --sl-font: 'Geist', system-ui, sans-serif;
-  --sl-font-mono: 'Geist Mono', ui-monospace, monospace;
+  --kage-display: var(--kb-sans);
+  --kage-mark: var(--sl-color-white);
+  --sl-font: var(--kb-sans);
+  --sl-font-mono: var(--kb-mono);
   --sl-content-width: 46rem;
 }
 
 /* Night (dark) */
 :root,
 :root[data-theme='dark'] {
-  --sl-color-accent-low: #262066;
-  --sl-color-accent: var(--kg-kage);
-  --sl-color-accent-high: var(--kg-kage-soft);
-  --sl-color-white: var(--kg-paper);
-  --sl-color-gray-1: #ebe6dc;
-  --sl-color-gray-2: #d3cfe0;
-  --sl-color-gray-3: var(--kg-muted);
-  --sl-color-gray-4: #7c84b3;
-  --sl-color-gray-5: #3a4378;
-  --sl-color-gray-6: var(--kg-raise);
-  --sl-color-black: var(--kg-night);
+  --sl-color-accent-low: var(--kb-superficie);
+  --sl-color-accent: var(--kb-niebla);
+  --sl-color-accent-high: var(--kb-piedra);
+  --sl-color-white: var(--kb-piedra);
+  --sl-color-gray-1: color-mix(in oklab, var(--kb-piedra) 92%, var(--kb-niebla));
+  --sl-color-gray-2: color-mix(in oklab, var(--kb-piedra) 55%, var(--kb-niebla));
+  --sl-color-gray-3: var(--kb-niebla);
+  --sl-color-gray-4: color-mix(in oklab, var(--kb-niebla) 60%, var(--kb-noche));
+  --sl-color-gray-5: color-mix(in oklab, var(--kb-niebla) 25%, var(--kb-noche));
+  --sl-color-gray-6: var(--kb-superficie);
+  --sl-color-black: var(--kb-noche);
+  --logo-seal: var(--kb-sello-luz);
+  --logo-ink: var(--kb-piedra);
+  /* asides: note and tip in night and stone (Starlight's blue and purple are too close to pulse's violet);
+     caution in the warning amber, danger in the seal red (danger always with its icon and title) */
+  --sl-color-blue-low: var(--kb-superficie); --sl-color-blue: var(--kb-niebla); --sl-color-blue-high: var(--kb-piedra);
+  --sl-color-purple-low: var(--kb-superficie); --sl-color-purple: var(--kb-niebla); --sl-color-purple-high: var(--kb-piedra);
+  --sl-color-orange-low: color-mix(in oklab, var(--kb-aviso-luz) 18%, var(--kb-noche)); --sl-color-orange: var(--kb-aviso-luz); --sl-color-orange-high: var(--kb-piedra);
+  --sl-color-red-low: color-mix(in oklab, var(--kb-sello-luz) 18%, var(--kb-noche)); --sl-color-red: var(--kb-sello-luz); --sl-color-red-high: var(--kb-piedra);
 }
 
-/* Paper (light) */
+/* Stone (light) */
 :root[data-theme='light'] {
-  --sl-color-accent-low: #e4ddff;
-  --sl-color-accent: var(--kg-kage-ink);
-  --sl-color-accent-high: #3a22b8;
-  --sl-color-white: var(--kg-ink);
-  --sl-color-gray-1: #1d1d26;
-  --sl-color-gray-2: #33333f;
-  --sl-color-gray-3: var(--kg-ink-soft);
-  --sl-color-gray-4: #6e6c7a;
-  --sl-color-gray-5: #c9c2b5;
-  --sl-color-gray-6: #ebe4d8;
-  --sl-color-gray-7: #f0eadf;
-  --sl-color-black: var(--kg-paper);
+  --sl-color-accent-low: var(--kb-piedra-clara);
+  --sl-color-accent: var(--kb-noche);
+  --sl-color-accent-high: var(--kb-tinta);
+  --sl-color-white: var(--kb-tinta);
+  --sl-color-gray-1: color-mix(in oklab, var(--kb-tinta) 92%, var(--kb-grafito));
+  --sl-color-gray-2: color-mix(in oklab, var(--kb-tinta) 50%, var(--kb-grafito));
+  --sl-color-gray-3: var(--kb-grafito);
+  --sl-color-gray-4: color-mix(in oklab, var(--kb-grafito) 70%, var(--kb-piedra));
+  --sl-color-gray-5: color-mix(in oklab, var(--kb-grafito) 30%, var(--kb-piedra));
+  --sl-color-gray-6: color-mix(in oklab, var(--kb-grafito) 10%, var(--kb-piedra));
+  --sl-color-gray-7: var(--kb-piedra-clara);
+  --sl-color-black: var(--kb-piedra);
+  --logo-seal: var(--kb-sello);
+  --logo-ink: var(--kb-noche);
+  --sl-color-blue-low: var(--kb-piedra-clara); --sl-color-blue: var(--kb-noche); --sl-color-blue-high: var(--kb-tinta);
+  --sl-color-purple-low: var(--kb-piedra-clara); --sl-color-purple: var(--kb-noche); --sl-color-purple-high: var(--kb-tinta);
+  --sl-color-orange-low: color-mix(in oklab, var(--kb-aviso) 14%, var(--kb-piedra-clara)); --sl-color-orange: var(--kb-aviso); --sl-color-orange-high: var(--kb-tinta);
+  --sl-color-red-low: color-mix(in oklab, var(--kb-sello) 12%, var(--kb-piedra-clara)); --sl-color-red: var(--kb-sello); --sl-color-red-high: var(--kb-tinta);
 }
 
 /* Headings in the display face, like the landing. */
@@ -50,24 +62,26 @@
 h1#_top,
 .site-title {
   font-family: var(--kage-display);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
-.site-title img { width: 2rem; height: auto; }
+/* the horizontal logo, 120 px wide (minimum 96 px) */
+.site-title img { width: 120px; height: auto; }
+@media (max-width: 30rem) { .site-title img { width: 100px; } .site-title { gap: 8px; font-size: 1rem; } }
 
-/* The scarf as the one warm accent: link underlines and the current page marker. */
+/* Link underlines and the current page marker in the text colour: red belongs to the seal. */
 .sl-markdown-content a:not(:where(.not-content *)) {
   text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(in srgb, var(--kage-scarf) 70%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--kage-mark) 55%, transparent);
 }
-/* Current page: no stock lavender pill, just the scarf bar and bold text. */
+/* Current page: no stock pill, just a bar and bold text. */
 nav.sidebar a[aria-current='page'],
 nav.sidebar a[aria-current='page']:hover,
 nav.sidebar a[aria-current='page']:focus {
   background: transparent;
   color: var(--sl-color-white);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--kage-scarf);
+  box-shadow: inset 3px 0 0 var(--kage-mark);
 }
 
 /* Code in headings (the generated reference) reads as part of the title, not as a badge. */
@@ -76,10 +90,10 @@ nav.sidebar a[aria-current='page']:focus {
 }
 
 /* Code surfaces: one step off the page in each theme. */
-:root, :root[data-theme='dark'] { --kage-code-bg: var(--kg-deep); }
-:root[data-theme='light'] { --kage-code-bg: #fbf8f2; }
+:root, :root[data-theme='dark'] { --kage-code-bg: var(--kb-profundo); }
+:root[data-theme='light'] { --kage-code-bg: var(--kb-piedra-clara); }
 
-/* Phone menu button: a quiet night/paper square instead of the stock bright circle. */
+/* Phone menu button: a quiet night/stone square instead of the stock bright circle. */
 .sl-menu-button {
   background: var(--sl-color-gray-6) !important;
   color: var(--sl-color-white) !important;
@@ -96,7 +110,7 @@ code, pre { font-variant-ligatures: none; }
    scrollable-region-focusable) and is awkward on a phone anyway. */
 .sl-markdown-content table { display: table; width: 100%; }
 .sl-markdown-content :is(td, th) { overflow-wrap: anywhere; }
-::selection { background: var(--kage-scarf); color: var(--kg-ink); }
+::selection { background: var(--sl-color-white); color: var(--sl-color-black); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
