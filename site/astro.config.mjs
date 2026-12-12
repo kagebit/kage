@@ -33,6 +33,7 @@ export default defineConfig({
       customCss: ['./src/styles/docs.css'],
       components: {
         ThemeSelect: './src/components/docs/ThemeSelect.astro',
+        Search: './src/components/docs/Search.astro', // accessible name = visible text (axe label-content-name-mismatch)
         Footer: './src/components/docs/Footer.astro',
       },
       sidebar,
