@@ -10,6 +10,11 @@
   --sl-font: var(--kb-sans);
   --sl-font-mono: var(--kb-mono);
   --sl-content-width: 46rem;
+  /* Starlight's type scale on the brand scale (manual §06): 13, 16, 20, 25, 31, 39 */
+  --sl-text-2xs: 0.8125rem; --sl-text-xs: 0.8125rem; --sl-text-sm: 0.8125rem; --sl-text-base: 1rem; --sl-text-lg: 1.25rem;
+  --sl-text-xl: 1.25rem; --sl-text-2xl: 1.5625rem; --sl-text-3xl: 1.9375rem; --sl-text-4xl: 2.4375rem; --sl-text-5xl: 2.4375rem;
+  --sl-text-h1: 2.4375rem; --sl-text-h2: 1.9375rem; --sl-text-h3: 1.5625rem; --sl-text-h4: 1.25rem; --sl-text-h5: 1rem;
+  --sl-line-height: 1.6;
 }
 
 /* Night (dark) */
