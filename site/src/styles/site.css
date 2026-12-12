@@ -29,7 +29,7 @@
 html { background: var(--night); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 16px; }
 body {
   margin: 0; background: var(--night); color: var(--paper);
-  font: 400 1rem/1.5 var(--ui);
+  font: 400 1rem/1.6 var(--ui);
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 main { overflow-x: clip; }
@@ -51,15 +51,15 @@ p, li, dd { text-wrap: pretty; }
   display: flex; align-items: center; gap: 24px; padding-inline: var(--pad);
 }
 /* the horizontal kagebit logo, 120 px wide (minimum 96), then the product's name; the gap keeps one bit of the seal clear */
-.word { font: 600 1.125rem/1 var(--display); color: var(--muted); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; }
+.word { font: 600 1.25rem/1.35 var(--display); color: var(--muted); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; }
 .word .logo { width: 120px; flex: none; }
 .word .product { padding-left: 12px; border-left: 1px solid var(--line); }
-.sections { display: flex; gap: 4px; font-size: 0.875rem; }
+.sections { display: flex; gap: 4px; font-size: 0.8125rem; }
 .sections a { color: var(--muted); text-decoration: none; padding: 12px 8px; transition: color 150ms ease; }
-.lang { display: flex; margin-left: auto; font: 400 0.8125rem/1 var(--mono); }
+.lang { display: flex; margin-left: auto; font: 400 0.8125rem/1.5 var(--mono); }
 .lang a { min-width: 40px; min-height: 44px; display: grid; place-items: center; color: var(--muted); text-decoration: none; }
 .lang a[aria-current] { color: var(--paper); text-decoration: underline; text-decoration-color: var(--paper); text-underline-offset: 0.35em; }
-.cc { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.875rem; text-decoration-color: var(--muted); white-space: nowrap; }
+.cc { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.8125rem; text-decoration-color: var(--muted); white-space: nowrap; }
 .cc svg { transition: translate 150ms var(--ease); }
 @media (hover: hover) {
   .sections a:hover, .lang a:hover { color: var(--paper); }
@@ -68,7 +68,7 @@ p, li, dd { text-wrap: pretty; }
 
 /* ---------- hero: terminal first, Kage behind it ---------- */
 .stage { position: relative; padding: 92px var(--pad) 32px; max-width: calc(1440px + 2 * var(--pad)); margin-inline: auto; }
-h1 { position: relative; z-index: 3; margin: 0 0 24px; max-width: 22ch; font-size: clamp(1.75rem, 1.1rem + 2.2vw, 3.25rem); line-height: 1.1; letter-spacing: -0.025em; }
+h1 { position: relative; z-index: 3; margin: 0 0 24px; max-width: 22ch; font-size: clamp(1.9375rem, 1.1rem + 2.2vw, 3.0625rem); line-height: 1.1; letter-spacing: -0.025em; }
 h1 em { font-style: normal; color: var(--muted); }
 .tw { position: relative; --tw: min(860px, 62vw); }
 .hero-kage { position: absolute; z-index: 1; width: calc(var(--tw) * 0.87); left: calc(var(--tw) - 120px); top: -120px; pointer-events: none; }
@@ -78,21 +78,21 @@ h1 em { font-style: normal; color: var(--muted); }
   background: var(--deep); border: 1px solid var(--line); border-radius: 16px;
 }
 .tbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 48px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
-.ttl { font: 400 0.8125rem/1 var(--mono); color: var(--muted); }
+.ttl { font: 400 0.8125rem/1.5 var(--mono); color: var(--muted); }
 /* Shown only while the story plays: in the static stack each session carries its own caption. */
 .tabs { display: none; flex-wrap: wrap; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
-.tab { --on: 0; font: 400 0.8125rem/1 var(--mono); padding: 10px 10px 12px; color: var(--paper); opacity: calc(0.6 + 0.4 * var(--on)); box-shadow: inset 0 calc(-2px * var(--on)) 0 var(--paper); }
+.tab { --on: 0; font: 400 0.8125rem/1.5 var(--mono); padding: 10px 10px 12px; color: var(--paper); opacity: calc(0.6 + 0.4 * var(--on)); box-shadow: inset 0 calc(-2px * var(--on)) 0 var(--paper); }
 .tview { position: relative; }
 .tview:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; }
 /* The hint and the spacer exist only when the terminal scrolls. */
-.shint { display: none; font: 400 0.75rem/1 var(--mono); color: var(--muted); }
+.shint { display: none; font: 400 0.8125rem/1.5 var(--mono); color: var(--muted); }
 .spacer { display: none; }
 .layer + .layer { border-top: 1px solid var(--line); }
-.tb { padding: 20px 24px 12px; font: 400 0.8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tb { padding: 20px 24px 12px; font: 400 0.8125rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ln { display: block; }
 .ps { color: var(--muted); font-weight: 600; }
 .cmd { font-weight: 600; }
-.grade { color: var(--scarf); font-weight: 600; font-size: 0.9375rem; }
+.grade { color: var(--scarf); font-weight: 600; font-size: 1rem; }
 .tag { display: inline-block; min-width: 5ch; padding: 0 4px; border-radius: 3px; font-weight: 600; text-align: center; }
 .s-crit .tag { background: var(--scarf); color: var(--ink); }
 .s-high .tag { background: var(--warn); color: var(--ink); }
@@ -104,8 +104,8 @@ h1 em { font-style: normal; color: var(--muted); }
 .why, .path, .cmt { color: var(--muted); }
 .hint, .add, .ok { color: var(--safe); }
 .del { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
-.ipt { font-size: 0.75rem; }
-.src { margin: 0; padding: 10px 24px; font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); background: var(--deep); }
+.ipt { font-size: 0.8125rem; }
+.src { margin: 0; padding: 10px 24px; font-size: 0.8125rem; color: var(--muted); border-top: 1px solid var(--line); background: var(--deep); }
 .src-tests { color: var(--warn); font-weight: 600; }
 
 /* Kage: float, blink, scarf tail (KAGE_CHARACTER.md). Default mood, used by the static story: alert. */
@@ -124,73 +124,73 @@ h1 em { font-style: normal; color: var(--muted); }
 .rules-kage[data-mood='alert'] .m-alert, .rules-kage[data-mood='warn'] .m-warn, .rules-kage[data-mood='neutral'] .m-neutral { opacity: 1; }
 .rules-kage .eyes { transition: opacity 150ms ease; }
 .rules-kage .rim { transition: stroke 240ms ease; }
-h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-height: 1.05; letter-spacing: -0.03em; }
-.lede { max-width: 62ch; color: var(--muted); margin: 0 0 16px; font-size: 1.125rem; }
+h2 { margin: 0 0 16px; font-size: clamp(2.4375rem, 1.5rem + 2.5vw, 3.0625rem); line-height: 1.05; letter-spacing: -0.03em; }
+.lede { max-width: 62ch; color: var(--muted); margin: 0 0 16px; font-size: 1.25rem; }
 .rl { list-style: none; margin: 48px 0 0; padding: 0; }
 .rule { display: grid; grid-template-columns: 64px 160px 1fr; column-gap: 24px; padding: 24px 0; border-top: 1px solid var(--line); }
-.rule .rid { font: 400 0.9375rem/2rem var(--mono); }
-.rule .sev { font: 600 0.875rem/2rem var(--ui); white-space: nowrap; }
+.rule .rid { font: 400 1rem/1.6 var(--mono); }
+.rule .sev { font: 600 0.8125rem/1.5 var(--ui); white-space: nowrap; }
 .pts { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sv-critical .sev { color: var(--scarf); }
 .sv-high .sev { color: var(--warn); }
 .sv-medium .sev, .sv-low .sev { color: var(--muted); }
-.rule h3 { font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; }
+.rule h3 { font-size: 1.5625rem; line-height: 2rem; letter-spacing: -0.01em; }
 .rule p { grid-column: 3; margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
 .rule p code { font-size: 0.875em; color: var(--paper); }
 .rule .af { color: var(--safe); font-family: var(--mono); font-size: 0.8125rem; }
-.note { color: var(--muted); font-size: 0.875rem; margin: 16px 0 0; max-width: 62ch; }
+.note { color: var(--muted); font-size: 0.8125rem; margin: 16px 0 0; max-width: 62ch; }
 
 /* ---------- how it works ---------- */
 .how, .tg, .install, .try { padding-block: 96px; border-top: 1px solid var(--line); }
 /* Below the fold: skip their style, layout and paint until they come near the viewport. This cut the
    main-thread work on load that caused occasional Total Blocking Time spikes in Lighthouse. */
 .rules, .how, .tg, .install, .try, .foot { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
-.how h3, .install h3 { font-size: 1.5rem; line-height: 1.25; margin: 64px 0 16px; }
+.how h3, .install h3 { font-size: 1.5625rem; line-height: 1.25; margin: 64px 0 16px; }
 .how-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 32px; }
-.prose p { margin: 0 0 16px; font-size: 1.125rem; max-width: 60ch; }
+.prose p { margin: 0 0 16px; font-size: 1.25rem; max-width: 60ch; }
 .prose a { color: var(--muted); }
 .packet { margin: 0; padding: 24px; background: var(--deep); border: 1px solid var(--line); border-radius: 16px; }
-.packet figcaption { font-size: 0.875rem; color: var(--muted); margin-bottom: 16px; }
+.packet figcaption { font-size: 0.8125rem; color: var(--muted); margin-bottom: 16px; }
 .hops { list-style: none; margin: 0; padding: 0; counter-reset: hop; }
 .hop { position: relative; display: grid; gap: 4px; padding: 0 0 20px 28px; }
 .hop::before { content: ''; position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .hop:not(:last-child)::after { content: ''; position: absolute; left: 9.5px; top: 18px; bottom: 2px; width: 1px; background: var(--line); }
-.hop code { font-weight: 600; font-size: 0.875rem; }
-.hop span, .skipped span { color: var(--muted); font-size: 0.9375rem; }
+.hop code { font-weight: 600; font-size: 0.8125rem; }
+.hop span, .skipped span { color: var(--muted); font-size: 1rem; }
 .hop-user code { color: var(--safe); }
 .hop-user::before { background: var(--safe); }
 .skipped { display: grid; gap: 4px; margin-top: 8px; padding: 16px; border: 1px dashed var(--scarf); border-radius: 8px; }
-.skipped code { color: var(--scarf); font-weight: 600; font-size: 0.875rem; text-decoration: line-through; text-decoration-thickness: 1px; }
+.skipped code { color: var(--scarf); font-weight: 600; font-size: 0.8125rem; text-decoration: line-through; text-decoration-thickness: 1px; }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 0; }
 .modes div { padding: 24px; background: var(--deep); border: 1px solid var(--line); border-radius: 16px; }
-.modes dt code { font-weight: 600; font-size: 0.875rem; }
+.modes dt code { font-weight: 600; font-size: 0.8125rem; }
 .modes dd { margin: 8px 0 0; color: var(--muted); }
 .exit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-.exit { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+.exit { border-collapse: collapse; width: 100%; font-size: 1rem; }
 .exit th { text-align: start; font-weight: 600; font-size: 0.8125rem; color: var(--muted); padding: 0 16px 8px 0; }
 .exit td { padding: 10px 16px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .exit td:first-child { width: 4rem; font-variant-numeric: tabular-nums; }
-.code-label { font-size: 0.875rem; color: var(--muted); margin: 0 0 8px; }
+.code-label { font-size: 0.8125rem; color: var(--muted); margin: 0 0 8px; }
 .code { margin: 0; padding: 14px 16px; background: var(--deep); border: 1px solid var(--line); border-radius: 8px; font-size: 0.8125rem; line-height: 1.5; white-space: pre; overflow-x: auto; overscroll-behavior-x: contain; }
 /* Commands never wrap: a line break inside a flag reads as two arguments. Long ones scroll in their box. */
 
 /* ---------- telegram ---------- */
 .tg-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 32px; }
 .keys { margin: 0; padding: 24px; background: var(--deep); border: 1px solid var(--line); border-radius: 24px; }
-.keys figcaption { font-size: 0.875rem; color: var(--muted); margin-bottom: 16px; }
+.keys figcaption { font-size: 0.8125rem; color: var(--muted); margin-bottom: 16px; }
 .keys dl { margin: 0; display: grid; gap: 12px; }
 .key { display: grid; grid-template-columns: 11rem 1fr; gap: 16px; align-items: baseline; }
-.key dt { font-weight: 600; font-size: 0.9375rem; padding: 8px 12px; border-radius: 8px; background: var(--raise); text-align: center; }
+.key dt { font-weight: 600; font-size: 1rem; padding: 8px 12px; border-radius: 8px; background: var(--raise); text-align: center; }
 .key-door dt { box-shadow: inset 0 0 0 1px var(--paper); }
 .key-fix dt { box-shadow: inset 0 0 0 1px var(--safe); }
-.key dd { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+.key dd { margin: 0; color: var(--muted); font-size: 1rem; }
 .when { color: var(--paper); }
 .lede code, .note code { font-size: 0.875em; color: var(--paper); }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
-.facts li { padding-left: 20px; position: relative; font-size: 1.0625rem; }
+.facts li { padding-left: 20px; position: relative; font-size: 1rem; }
 /* the brand's bit as the bullet (manual §07): a square of 8, never round, never red */
 .facts li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 8px; height: 8px; background: var(--muted); }
-.caveat { margin: 32px 0 0; padding: 16px; border-radius: 8px; border: 1px solid rgb(245 183 0 / 0.45); color: var(--paper); max-width: 70ch; font-size: 0.9375rem; }
+.caveat { margin: 32px 0 0; padding: 16px; border-radius: 8px; border: 1px solid rgb(245 183 0 / 0.45); color: var(--paper); max-width: 70ch; font-size: 1rem; }
 
 /* ---------- install ---------- */
 .steps { list-style: none; counter-reset: step; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 760px; }
@@ -203,7 +203,7 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 .copy .code { padding: 14px 96px 14px 16px; min-height: 48px; }
 .copy-btn {
   position: absolute; top: 50%; right: 6px; translate: 0 -50%; min-height: 36px; min-width: 76px; padding: 0 12px;
-  font: 600 0.8125rem/1 var(--ui); color: var(--paper); background: var(--raise); border: 1px solid var(--line); border-radius: 6px;
+  font: 600 0.8125rem/1.5 var(--ui); color: var(--paper); background: var(--raise); border: 1px solid var(--line); border-radius: 6px;
   cursor: pointer; transition: scale 150ms ease-out, background-color 150ms ease;
 }
 .copy-btn::after { content: ''; position: absolute; inset: -4px; } /* 44px hit area */
@@ -214,9 +214,9 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
 .limits li { padding: 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
 
 /* ---------- try + footer ---------- */
-.try p { color: var(--muted); font-size: 1.125rem; max-width: 52ch; }
-.cc.big { font: 600 1.5rem/1.2 var(--display); gap: 10px; }
-.foot { padding-block: 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
+.try p { color: var(--muted); font-size: 1.25rem; max-width: 52ch; }
+.cc.big { font: 600 1.5625rem/1.25 var(--display); gap: 10px; }
+.foot { padding-block: 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; }
 .foot p { margin: 0 0 8px; max-width: 80ch; }
 /* the wordmark alone: the seal is already in the header (manual §02) */
 .foot .logo { width: 120px; margin-bottom: 24px; }
@@ -316,9 +316,9 @@ h2 { margin: 0 0 16px; font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem); line-h
   .term { border-radius: 12px; }
   .tbar { padding: 8px 12px; gap: 4px; }
   .tabs { margin-left: 0; }
-  .tab { padding: 8px 6px; font-size: 0.75rem; }
-  .tb { padding: 14px 12px 8px; font-size: 0.71875rem; line-height: 1.5; }
-  .src { padding: 8px 12px; font-size: 0.6875rem; }
+  .tab { padding: 8px 6px; font-size: 0.8125rem; }
+  .tb { padding: 14px 12px 8px; font-size: 0.8125rem; line-height: 1.5; }
+  .src { padding: 8px 12px; font-size: 0.8125rem; }
   .tgt, .why, .hint { padding-left: 2ch; }
   .rules { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 96px 64px; }
   .rules-side { top: 8px; z-index: 2; justify-self: end; margin-bottom: -120px; }

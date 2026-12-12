@@ -3,6 +3,7 @@
 
 @import '../palette/kagebit.css';
 @import '../fonts/fonts.css';
+@import '../brand/conform.css';
 :root {
   --kage-display: var(--kb-sans);
   --kage-mark: var(--sl-color-white);
@@ -105,6 +106,7 @@ nav.sidebar a[aria-current='page']:focus {
 .header { border-bottom-color: var(--sl-color-gray-5); }
 
 code, pre { font-variant-ligatures: none; }
+.expressive-code { --ec-codeFontFml: var(--kb-mono); --ec-uiFontFml: var(--kb-sans); }
 
 /* Tables wrap instead of scrolling sideways: a scroll box would need keyboard focus (axe
    scrollable-region-focusable) and is awkward on a phone anyway. */
