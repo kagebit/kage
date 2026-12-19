@@ -55,6 +55,18 @@ test('search finds pages in English and Spanish', async ({ page }) => {
   }
 });
 
+// src/components/docs/Search.astro overrides Starlight's, whose aria-label left out the visible «Ctrl K» (WCAG 2.5.3)
+test('the search button is named by its visible text', async ({ page }) => {
+  for (const [path, word] of [['/docs/', 'Search'], ['/es/docs/', 'Buscar']] as const) {
+    const button = page.locator('button[data-open-modal]');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(path);
+    await expect(button).toHaveAccessibleName(new RegExp(`^${word}\\s*Ctrl\\s*K$`));
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(button).toHaveAccessibleName(word);
+  }
+});
+
 test('the sun/moon toggle switches and remembers the theme', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); // on phones it lives in the menu
   await page.emulateMedia({ colorScheme: 'dark' });
