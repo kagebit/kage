@@ -21,8 +21,14 @@
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.65.1",
+    "javascript-obfuscator": "5.11.0",
     "lighthouse": "13.6.0",
     "typescript": "6.0.3",
     "vitest": "5.1.0"
+  },
+  "overrides": {
+    "javascript-obfuscator": {
+      "minimatch": "11.0.13"
+    }
   }
 }

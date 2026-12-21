@@ -3,11 +3,17 @@ import '../styles/site.css';
 import '../brand/conform.css';
 // Preloaded so the first paint already uses them (a late swap reflows the terminal and the headline).
 const fonts = ['/fonts/jetbrains-mono-latin-400-normal.woff2', '/fonts/hanken-grotesk-latin-400-normal.woff2', '/fonts/hanken-grotesk-latin-600-normal.woff2'];
+import Trap from '../components/Trap.astro';
 import { ui, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = ui[lang];
+// Only with SITE_URL set (astro.config.mjs).
+const path = Astro.url.pathname;
+const abs = (p: string) => Astro.site ? new URL(p, Astro.site).href : p;
+const canonical = Astro.site && !path.startsWith('/404') ? abs(path) : undefined;
+const home = path === '/' || path === '/es/';
 // No inline script or style anywhere, so no hashes. connect-src is left at 'self' (from default-src):
 // the page makes no requests of its own, and 'self' lets crawlers' in-page robots.txt check run.
 const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'self'";
@@ -28,9 +34,10 @@ const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
     <meta property="og:title" content={t.title} />
     <meta property="og:description" content={t.desc} />
     <meta property="og:type" content="website" />
-    {/* TODO(kagebit): add hreflang alternates with absolute URLs once the domain is decided (relative ones are invalid). */}
-    {/* TODO(kagebit): absolute og:image URL once the domain is public. */}
-    <meta property="og:image" content="/social.png" />
+    <meta property="og:image" content={abs('/social.png')} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && home && <link rel="alternate" hreflang="en" href={abs('/')} />}
+    {canonical && home && <link rel="alternate" hreflang="es" href={abs('/es/')} />}
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="kagebit" />
@@ -43,5 +50,6 @@ const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
   <body>
     <a class="skip" href="#main">{t.skip}</a>
     <slot />
+    <Trap />
   </body>
 </html>

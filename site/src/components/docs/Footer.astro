@@ -22,6 +22,7 @@ const columns = es
 const note = es
   ? 'kage es software libre bajo Apache-2.0. Kage y kagebit son marcas no cubiertas por la licencia.'
   : 'kage is free software under Apache-2.0. Kage and kagebit are names not covered by the license.';
+import Trap from '../Trap.astro';
 ---
 
 <footer class="kf">
@@ -38,6 +39,8 @@ const note = es
   {/* the wordmark alone: the seal is already in the header (manual §02) */}
   <div class="kf-logo"><Logo kind="wordmark" label="kagebit" /></div>
 </footer>
+
+<Trap />
 
 <style>
   .kf { display: flex; flex-direction: column; gap: 2rem; margin-top: 3rem; }
