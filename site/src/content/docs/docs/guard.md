@@ -87,6 +87,6 @@ kagectl undo    # undoes the last fix or closed door
 
 ## Limits
 
-- The guard has been tested with a simulated Docker and a simulated Telegram in the automatic tests. The test against a real bot is in the repository's `docs/manual-test-telegram.md` and has not been recorded as done here.
+- The guard's automatic tests use a simulated Docker and a simulated Telegram. A manual test with a real Telegram bot and real Docker was run on 2026-11-19 (guard v0.2): pairing, alerts for `docker run` and for compose, **Stop**, **It's intended**, forwarded and expired buttons, and the action log. **Close door** and **Fix at the root** have no recorded test from a real Telegram chat. The steps are in the repository's `docs/manual-test-telegram.md`.
 - Only one process can read a bot's updates at a time; see [Troubleshooting](/docs/troubleshooting/).
 - Telegram does not end-to-end encrypt bot chats: the alert tells Telegram your host, service and port. Use a private chat.

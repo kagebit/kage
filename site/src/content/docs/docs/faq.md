@@ -33,7 +33,7 @@ Not for `kagectl scan --file compose.yml`: that needs no Docker, no firewall and
 
 ### Why not just use UFW?
 
-Docker publishes ports through its own rules (DNAT, then the `FORWARD` chain), so UFW's `INPUT` rules never see those packets: `ufw deny` does not protect a published port. kage finds those ports in your compose files and containers. Details in [Firewall](/docs/firewall/).
+Docker publishes ports through its own rules (DNAT, then the `FORWARD` chain), so UFW's `INPUT` rules never see those packets: `ufw deny` does not protect a published port. Kage finds those ports in your compose files and containers. Details in [Firewall](/docs/firewall/).
 
 ### What does the grade from A to F mean?
 

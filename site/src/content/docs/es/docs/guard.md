@@ -87,6 +87,6 @@ kagectl undo    # deshace el último arreglo o puerta cerrada
 
 ## Límites
 
-- El guardián se ha probado con un Docker y un Telegram simulados en los tests automáticos. La prueba con un bot real está en `docs/manual-test-telegram.md` del repositorio y aquí no consta como realizada.
+- Los tests automáticos del guardián usan un Docker y un Telegram simulados. El 2026-11-19 se hizo además una prueba manual con un bot real de Telegram y Docker real (guardián v0.2): emparejado, avisos de `docker run` y de compose, **Apagar**, **Es intencionado**, botones reenviados y caducados, y el registro de acciones. **Cerrar puerta** y **Arreglar de raíz** no tienen una prueba registrada desde un chat real de Telegram. Los pasos están en `docs/manual-test-telegram.md` del repositorio.
 - Solo un proceso puede leer las actualizaciones de un bot a la vez; mira [Solución de problemas](/es/docs/troubleshooting/).
 - Telegram no cifra de extremo a extremo los chats con bots: el aviso le cuenta a Telegram tu equipo, servicio y puerto. Usa un chat privado.
