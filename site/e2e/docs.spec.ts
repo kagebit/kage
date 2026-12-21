@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // Docs (Starlight) under the real built CSP (scripts/docs-csp.mjs): no console or CSP errors, no
 // serious axe findings in both themes, every internal link resolves, search works, theme toggle works.
 const pages = ['/docs/', '/docs/install/', '/docs/reference/kagectl/', '/docs/rules/', '/docs/legal/privacy/',
-  '/es/docs/', '/es/docs/guard/', '/es/docs/legal/cookies/'];
+  '/es/docs/', '/es/docs/guard/', '/es/docs/legal/cookies/', '/docs/faq/', '/es/docs/faq/'];
 
 function watch(page: Page) {
   const errors: string[] = [];

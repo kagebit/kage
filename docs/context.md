@@ -45,3 +45,4 @@ internal/ui       salida bonita (Lip Gloss v2) y JSON
 - Test de arquitectura (que solo `dockerx` importe Moby) sin escribir.
 - GoReleaser, `install.sh`, Homebrew y PKGBUILD hechos en v0.4 con URLs/hashes PLACEHOLDER; darwin y arm64 compilados sin probar. checksums.txt sin firma (solo detecta corrupción). GIF: sin hacer.
 - `THIRD_PARTY_NOTICES.md` sin generar. IPv6 en Cerrar puerta: sin tratar.
+- FAQ de la web ampliada (EN/ES) en la rama `docs/faq`: borrador sin fusionar, pendiente de revisión.
