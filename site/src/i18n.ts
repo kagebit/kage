@@ -96,7 +96,7 @@ const en = {
       'Nothing listens on a port. kage only makes outgoing requests to Telegram (long polling).',
       'kagectl undo reverts the last fix or closed door.',
     ],
-    tested: 'Alerts, Stop, It\'s intended, Tomorrow and expired or forwarded buttons have passed a manual test with a real bot and real Docker. Close door and Fix at the root have only run in automated tests so far.',
+    tested: 'Alerts, Stop, It\'s intended, Tomorrow and expired or forwarded buttons have passed a manual test with a real bot and real Docker. Close door has also passed a test on a disposable VM, run with a test tool instead of the Telegram button. Fix at the root has only run in automated tests so far.',
   },
   install: {
     h2: 'Install',
@@ -218,7 +218,7 @@ const es: Shape = {
       'Nada escucha en un puerto. kage solo hace peticiones salientes a Telegram (long polling).',
       'kagectl undo deshace el último arreglo o puerta cerrada.',
     ],
-    tested: 'Los avisos, Apagar, Es intencionado, Mañana y los botones caducados o reenviados han pasado una prueba manual con un bot real y Docker real. Cerrar puerta y Arreglar de raíz de momento solo se han ejecutado en tests automáticos.',
+    tested: 'Los avisos, Apagar, Es intencionado, Mañana y los botones caducados o reenviados han pasado una prueba manual con un bot real y Docker real. Cerrar puerta además ha pasado una prueba en una máquina virtual desechable, lanzada con una herramienta de pruebas y no con el botón de Telegram. Arreglar de raíz de momento solo se ha ejecutado en tests automáticos.',
   },
   install: {
     h2: 'Instalación',
