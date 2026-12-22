@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/kage.svg" width="120" alt="Kage, la mascota: una pequeña figura oscura de guardián con borde violeta">
+  <img src="docs/media/kage.svg" width="120" alt="Kage, la mascota: una pequeña figura oscura de guardián con borde niebla">
 </p>
 
 <h1 align="center">Kage</h1>

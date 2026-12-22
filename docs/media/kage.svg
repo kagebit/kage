@@ -4,9 +4,9 @@
     <path id="kage-shape" d="M262 112C270 96 296 92 304 110C322 150 396 226 396 322C396 394 334 440 256 440C178 440 116 394 116 322C116 240 222 196 262 112Z"/>
     <clipPath id="kage-clip"><use href="#kage-shape"/></clipPath>
     <linearGradient id="kage-rim" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0" stop-color="#7C5CFF"/>
-      <stop offset="0.55" stop-color="#7C5CFF" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#7C5CFF" stop-opacity="0.2"/>
+      <stop offset="0" stop-color="#B4BBE0"/>
+      <stop offset="0.55" stop-color="#B4BBE0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#B4BBE0" stop-opacity="0.2"/>
     </linearGradient>
   </defs>
   <g id="body">

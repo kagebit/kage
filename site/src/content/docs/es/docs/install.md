@@ -9,7 +9,7 @@ Todavía no hay ninguna release publicada, así que no hay descarga. Hoy valen d
 
 ## Compilar desde el código
 
-Necesita Go 1.27 o superior.
+Necesita Go 1.27.4 o superior.
 
 ```bash
 go build -o kagectl ./cmd/kagectl

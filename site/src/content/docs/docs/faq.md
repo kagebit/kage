@@ -37,7 +37,7 @@ Docker publishes ports through its own rules (DNAT, then the `FORWARD` chain), s
 
 ### What does the grade from A to F mean?
 
-The score starts at 100 and each finding takes points off: critical 25, high 12, medium 6, low 2. The score maps to a grade. The ten checks, from a database open to the network to a missing healthcheck, are listed in [Rules](/docs/rules/).
+The score starts at 100 and each finding takes points off: critical 25, high 12, medium 6, low 2. The score maps to a grade. The ten checks, from a database open to the network to a missing healthcheck or restart policy, are listed in [Rules](/docs/rules/).
 
 ### A port is open on purpose. Can I stop the warning?
 
@@ -103,7 +103,7 @@ It is how it reaches you: you create your own bot, and Kage sends alerts with bu
 
 ### Can I rely on it in production?
 
-Treat it as an early tool. There is no public release yet, only linux/amd64 is tested, and **Close door** has been tried on a disposable VM, not on a production machine. Check its results against `docker ps` on your own setup.
+Treat it as an early tool. There is no public release yet, only linux/amd64 is tested, and **Close door** has been tried on a disposable VM with `iptables-nft` (through a test tool rather than the Telegram button), not on a production machine. Check its results against `docker ps` on your own setup.
 
 ### Can I trust `kagectl exposure`?
 
