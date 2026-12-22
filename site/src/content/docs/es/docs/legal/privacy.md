@@ -1,13 +1,9 @@
 ---
 title: Privacidad
-description: Qué hacen kagectl y esta web de documentación con los datos, en hechos; borrador pendiente de revisión.
+description: Qué hacen kagectl y esta web de documentación con los datos, en hechos.
 ---
 
-:::caution
-Borrador, no es asesoramiento legal. Pendiente de revisión.
-:::
-
-Los datos de contacto de la persona u organización responsable se añadirán antes de la publicación.
+**Responsable y contacto de privacidad:** kagebit · `privacy@kagebit.qzz.io` (para avisos de seguridad, usa [GitHub Security Advisories](https://github.com/kagebit/kage/security/advisories/new)).
 
 ## kagectl
 
@@ -48,7 +44,7 @@ El token de tu bot se guarda en local, y la API de Telegram lo lleva en la direc
 - Lo único que guarda en tu navegador es la elección de tema, en `localStorage` con la clave `starlight-theme`. Mira [Cookies y almacenamiento](/es/docs/legal/cookies/).
 - El idioma va en la URL (`/docs/...` para inglés, `/es/docs/...` para español); no se guarda.
 - La búsqueda se ejecuta en local en tu navegador (Pagefind), con un índice servido por el mismo sitio.
-- **El alojamiento aún no está decidido.** Quien aloje el sitio puede conservar registros de acceso estándar (por ejemplo, la dirección IP y la página pedida). Esta sección se completará cuando se elija el proveedor.
+- **Alojamiento (Cloudflare Pages):** esta web estática se aloja en **Cloudflare Pages** (Cloudflare, Inc.). Cloudflare trata metadatos técnicos habituales de conexión (dirección IP, ruta pedida, agente de usuario y datos TLS) para servir las páginas, mitigar ataques DDoS/rastreadores y aplicar cabeceras de seguridad según su propia política de privacidad. Además, una Cloudflare Pages Function rechaza rastreadores de IA conocidos y scripts de copiado sin guardar registros personales.
 
 ## Alcance
 

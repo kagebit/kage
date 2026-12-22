@@ -3,10 +3,6 @@ title: Terms and license
 description: A plain summary of the Apache-2.0 license that covers kage's code, and the risks of using it; draft pending review.
 ---
 
-:::caution
-Draft, not legal advice. Pending review.
-:::
-
 The code of kage is licensed under the **Apache License, Version 2.0**. This page is a summary in plain words; the full text is the `LICENSE` file shipped with kage, and it is the only authoritative version. The `NOTICE` file ships with it too.
 
 ## Key terms of the license

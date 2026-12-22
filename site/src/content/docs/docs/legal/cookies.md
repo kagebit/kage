@@ -3,10 +3,6 @@ title: Cookies and storage
 description: This documentation site sets no cookies; it stores only your theme choice in the browser.
 ---
 
-:::caution
-Draft, not legal advice. Pending review.
-:::
-
 ## Cookies
 
 This site sets **no cookies**, and has no analytics, advertising or other third-party scripts.

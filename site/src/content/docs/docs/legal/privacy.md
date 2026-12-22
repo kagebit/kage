@@ -1,13 +1,9 @@
 ---
 title: Privacy
-description: What kagectl and this documentation site do with data, in plain facts; draft pending review.
+description: What kagectl and this documentation site do with data, in plain facts.
 ---
 
-:::caution
-Draft, not legal advice. Pending review.
-:::
-
-Contact details for the person or organisation responsible will be added before publication.
+**Controller & privacy contact:** kagebit · `privacy@kagebit.qzz.io` (for security vulnerabilities, use [GitHub Security Advisories](https://github.com/kagebit/kage/security/advisories/new)).
 
 ## kagectl
 
@@ -48,7 +44,7 @@ Your bot token is stored locally, and the Telegram API carries it in the request
 - The only thing it stores in your browser is your theme choice, in `localStorage` under the key `starlight-theme`. See [Cookies and storage](/docs/legal/cookies/).
 - The language is in the URL (`/docs/...` for English, `/es/docs/...` for Spanish); it is not stored.
 - Search runs locally in your browser (Pagefind), from an index served by the same site.
-- **Hosting is not decided yet.** Whoever hosts the site may keep standard access logs (for example IP address and requested page). This section will be completed when the host is chosen.
+- **Hosting (Cloudflare Pages):** this static site is hosted on **Cloudflare Pages** (Cloudflare, Inc.). Cloudflare processes standard connection metadata (IP address, requested path, user agent and TLS metadata) to route requests, mitigate DDoS/automated scraping and apply edge security headers under Cloudflare's own privacy policy. The site runs a small Cloudflare Pages Function that refuses known AI crawlers and scraping scripts without storing any personal log.
 
 ## Scope
 

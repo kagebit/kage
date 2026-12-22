@@ -50,3 +50,31 @@ test('the docs CSP goes after the charset, which must stay within the first 1024
   const out = withPolicy('<html><head><meta charset="utf-8"/><title>x</title></head></html>');
   expect(out).toContain('<head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy"');
 });
+
+describe('cloudflare pages middleware and _headers', () => {
+  const call = async (path: string, ua: string | null) => {
+    const { onRequest } = await import('../functions/_middleware.js');
+    const headers: Record<string, string> = ua === null ? {} : { 'user-agent': ua };
+    return onRequest({
+      request: new Request(`https://kage.kagebit.qzz.io${path}`, { headers }),
+      next: async () => new Response('ok', { status: 200 }),
+    });
+  };
+  test('allows browsers and robots.txt, blocks AI bots and scripts on pages, serves decoy on trap', async () => {
+    expect((await call('/', browser)).status).toBe(200);
+    expect((await call('/robots.txt', 'CCBot/2.0')).status).toBe(200);
+    expect((await call('/', null)).status).toBe(403);
+    expect((await call('/', 'GPTBot/1.2')).status).toBe(403);
+    expect((await call('/es/', 'curl/8.14.1')).status).toBe(403);
+    expect((await call('/social.png', 'curl/8.14.1')).status).toBe(200);
+    const trap = await call('/internal-data-map', browser);
+    expect(trap.status).toBe(200);
+    expect((await trap.json()).data.nodes).toHaveLength(8);
+  });
+  test('public/_headers sets frame-ancestors, X-Robots-Tag, and immutable /_astro/*', () => {
+    const h = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+    expect(h).toContain("Content-Security-Policy: frame-ancestors 'none'");
+    expect(h).toContain('X-Robots-Tag: noai, noimageai, noarchive');
+    expect(h).toMatch(/\/_astro\/\*\r?\n\s+! Cache-Control\r?\n\s+Cache-Control: public, max-age=31536000, immutable/);
+  });
+});

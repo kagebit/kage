@@ -3,10 +3,6 @@ title: Cookies y almacenamiento
 description: Esta web de documentación no usa cookies; solo guarda tu elección de tema en el navegador.
 ---
 
-:::caution
-Borrador, no es asesoramiento legal. Pendiente de revisión.
-:::
-
 ## Cookies
 
 Este sitio **no usa cookies**, y no tiene analítica, publicidad ni otros scripts de terceros.
