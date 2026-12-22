@@ -1,12 +1,18 @@
 import { defineConfig } from 'astro/config';
+import obfuscate from './scripts/obfuscate.mjs';
 import starlight from '@astrojs/starlight';
 import { sidebar } from './src/docs-sidebar.mjs';
 
+// SITE_URL=https://… at build time turns on canonical and hreflang links, absolute social image URLs and the
+// sitemap. Unset until the domain is decided.
+const site = process.env.SITE_URL || undefined;
+
 export default defineConfig({
+  site,
   // Never inline: the production CSP allows only same-origin scripts and styles (docs pages add
   // hashes for Starlight's few inline pieces after the build: scripts/docs-csp.mjs).
   build: { inlineStylesheets: 'never' },
-  vite: { build: { assetsInlineLimit: 0 } },
+  vite: { plugins: [obfuscate()], build: { assetsInlineLimit: 0, sourcemap: false } },
   integrations: [
     starlight({
       title: { en: 'kage docs', es: 'Docs de kage' },
@@ -28,7 +34,7 @@ export default defineConfig({
         })),
         { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
-        { tag: 'meta', attrs: { property: 'og:image', content: '/social.png' } },
+        { tag: 'meta', attrs: { property: 'og:image', content: site ? new URL('/social.png', site).href : '/social.png' } },
       ],
       customCss: ['./src/styles/docs.css'],
       components: {

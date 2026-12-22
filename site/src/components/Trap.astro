@@ -1,0 +1,10 @@
+---
+// Honeypot: not visible, not focusable, not read aloud. robots.txt forbids the path, so whatever
+// requests it ignored the rules (see deploy/README.md).
+---
+
+<a class="trap" href="/internal-data-map" aria-hidden="true" tabindex="-1" rel="nofollow">data map</a>
+
+<style>
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+</style>

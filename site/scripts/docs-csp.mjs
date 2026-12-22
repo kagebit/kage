@@ -51,14 +51,20 @@ export function policy(page) {
   ].join('; ');
 }
 
+// The policy goes right after <meta charset>: it is long, and the charset must stay in the first 1024 bytes.
+export function withPolicy(page) {
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${policy(page)}">`;
+  const after = /<meta charset="utf-8"\s*\/?>/i.test(page) ? /<meta charset="utf-8"\s*\/?>/i : /<head>/;
+  return page.replace(after, (tag) => tag + meta);
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   let n = 0;
   for (const p of html(dist)) {
     if (!docsPage(p)) continue;
     let page = readFileSync(p, 'utf8');
     if (page.includes('http-equiv="Content-Security-Policy"')) throw new Error(`${p} already has a CSP`);
-    page = page.replace(/<head>/, `<head><meta http-equiv="Content-Security-Policy" content="${policy(page)}">`);
-    writeFileSync(p, page);
+    writeFileSync(p, withPolicy(page));
     n++;
   }
   if (n === 0) throw new Error('no docs page found: did astro build run?');

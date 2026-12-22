@@ -21,3 +21,5 @@ C:*
 # Agent instructions stay private (decision 2026-11-21); a clean AGENTS.md may come later
 CLAUDE.md
 .claude/
+# Server logs (IP addresses)
+logs/
