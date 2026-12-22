@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/kage.svg" width="120" alt="Kage, the mascot: a small dark guardian shape with a violet rim">
+  <img src="docs/media/kage.svg" width="120" alt="Kage, the mascot: a small dark guardian shape with a mist rim">
 </p>
 
 <h1 align="center">Kage</h1>

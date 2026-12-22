@@ -37,7 +37,7 @@ Docker publica los puertos con sus propias reglas (DNAT y luego la cadena `FORWA
 
 ### ¿Qué significa la nota de la A a la F?
 
-La puntuación empieza en 100 y cada hallazgo resta: crítico 25, alto 12, medio 6, bajo 2. La puntuación se convierte en una nota. Las diez comprobaciones, desde una base de datos abierta a la red hasta un healthcheck que falta, están en [Reglas](/es/docs/rules/).
+La puntuación empieza en 100 y cada hallazgo resta: crítico 25, alto 12, medio 6, bajo 2. La puntuación se convierte en una nota. Las diez comprobaciones, desde una base de datos abierta a la red hasta un healthcheck o una política de reinicio que faltan, están en [Reglas](/es/docs/rules/).
 
 ### Un puerto está abierto a propósito. ¿Puedo quitar el aviso?
 
@@ -103,7 +103,7 @@ Es como llega hasta ti: creas tu propio bot y Kage envía avisos con botones. Ka
 
 ### ¿Puedo usarlo en producción con confianza?
 
-Trátalo como una herramienta temprana. Aún no hay versión publicada, solo está probado linux/amd64 y **Cerrar puerta** se ha probado en una máquina virtual desechable, no en una de producción. Contrasta sus resultados con `docker ps` en tu instalación.
+Trátalo como una herramienta temprana. Aún no hay versión publicada, solo está probado linux/amd64 y **Cerrar puerta** se ha probado en una máquina virtual desechable con `iptables-nft` (mediante una herramienta de pruebas, no desde el botón de Telegram), no en producción. Contrasta sus resultados con `docker ps` en tu instalación.
 
 ### ¿Puedo fiarme de `kagectl exposure`?
 

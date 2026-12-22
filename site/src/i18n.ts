@@ -84,7 +84,7 @@ const en = {
     buttons: [
       { k: 'Stop', when: 'Always', v: 'docker stop on that container.' },
       { k: 'Tomorrow', when: 'Always', v: 'Silence for 24 h.' },
-      { k: 'Close door', when: 'Only when the guard can change the firewall (iptables access)', v: 'Adds kage’s own tagged rules to DOCKER-USER, IPv4 only. Never run on a real machine yet.' },
+      { k: 'Close door', when: 'Only when the guard can change the firewall (iptables access)', v: 'Adds kage’s own tagged rules to DOCKER-USER, IPv4 only. Verified on a disposable VM (iptables-nft), not on production.' },
       { k: 'It’s intended', when: 'Only for a container started from a compose file', v: 'Adds an allowlist entry bound to that file.' },
       { k: 'Fix at the root', when: 'Only for a container started from a compose file', v: 'Shows the diff of the compose file and writes it only on a second press.' },
     ],
@@ -108,7 +108,7 @@ const en = {
       { k: 'Using the guardian: root-owned /usr/local/bin/kagectl', cmd: 'sudo sh scripts/install.sh --system --from-dir dist' },
     ],
     why: 'sudo kagectl guard on refuses a binary that is not owned by root, which is why the guardian needs --system.',
-    source: 'Or build from source with Go 1.27 or newer:',
+    source: 'Or build from source with Go 1.27.4 or newer:',
     sourceCmd: 'go build -o kagectl ./cmd/kagectl',
     sha: 'SHA-256 limit: the script checks the archive against checksums.txt. That only catches a corrupted download, not a tampered release, because checksums.txt comes from the same place. Release signing is pending.',
     platforms: 'Platforms: linux/amd64 is tested. darwin/arm64 (and linux/arm64, darwin/amd64) are compiled, untested.',
@@ -124,7 +124,7 @@ const en = {
   footer: {
     license: 'Code under the Apache-2.0 licence.',
     tm: 'The names “Kage” and “kagebit” and the mascot are not covered by the code licence.',
-    status: 'v0.4 in development. Not tagged, not published.',
+    status: 'v0.5.0 tagged locally. Not published yet.',
     source: 'Source',
     notPublic: 'not public yet',
   },
@@ -206,7 +206,7 @@ const es: Shape = {
     buttons: [
       { k: 'Apagar', when: 'Siempre', v: 'docker stop sobre ese contenedor.' },
       { k: 'Mañana', when: 'Siempre', v: 'Silencio durante 24 h.' },
-      { k: 'Cerrar puerta', when: 'Solo si el guardián puede cambiar el firewall (acceso a iptables)', v: 'Añade a DOCKER-USER las reglas etiquetadas de kage, solo IPv4. Aún no se ha ejecutado en una máquina real.' },
+      { k: 'Cerrar puerta', when: 'Solo si el guardián puede cambiar el firewall (acceso a iptables)', v: 'Añade a DOCKER-USER las reglas etiquetadas de kage, solo IPv4. Verificado en una VM desechable (iptables-nft), no en producción.' },
       { k: 'Es intencionado', when: 'Solo para un contenedor arrancado desde un compose', v: 'Añade a la allowlist una entrada atada a ese archivo.' },
       { k: 'Arreglar de raíz', when: 'Solo para un contenedor arrancado desde un compose', v: 'Enseña el diff del compose y solo lo escribe con una segunda pulsación.' },
     ],
@@ -230,7 +230,7 @@ const es: Shape = {
       { k: 'Usar el guardián: /usr/local/bin/kagectl, de root', cmd: 'sudo sh scripts/install.sh --system --from-dir dist' },
     ],
     why: 'sudo kagectl guard on rechaza un binario que no sea de root; por eso el guardián necesita --system.',
-    source: 'O compila desde el código con Go 1.27 o superior:',
+    source: 'O compila desde el código con Go 1.27.4 o superior:',
     sourceCmd: 'go build -o kagectl ./cmd/kagectl',
     sha: 'Límite de SHA-256: el script comprueba el archivo contra checksums.txt. Eso solo detecta una descarga corrupta, no una versión manipulada, porque checksums.txt viene del mismo sitio. La firma de las versiones está pendiente.',
     platforms: 'Plataformas: linux/amd64 está probada. darwin/arm64 (y linux/arm64, darwin/amd64) compilan, sin probar.',
@@ -246,7 +246,7 @@ const es: Shape = {
   footer: {
     license: 'Código bajo licencia Apache-2.0.',
     tm: 'Los nombres «Kage» y «kagebit» y la mascota no quedan cubiertos por la licencia del código.',
-    status: 'v0.4 en desarrollo. Sin etiquetar y sin publicar.',
+    status: 'v0.5.0 etiquetado en local. Sin publicar todavía.',
     source: 'Código fuente',
     notPublic: 'aún no es público',
   },
