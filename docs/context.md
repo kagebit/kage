@@ -46,4 +46,4 @@ internal/ui       salida bonita (Lip Gloss v2) y JSON
 - GoReleaser, `install.sh`, Homebrew y PKGBUILD hechos en v0.4 con URLs/hashes PLACEHOLDER; darwin y arm64 compilados sin probar. checksums.txt sin firma (solo detecta corrupción). GIF: sin hacer.
 - `THIRD_PARTY_NOTICES.md` sin generar. IPv6 en Cerrar puerta: sin tratar.
 - FAQ de la web ampliada (EN/ES) en la rama `docs/faq`: borrador sin fusionar, pendiente de revisión.
-- Web (rama `feat/web-publish`, sin fusionar): protección anti-copia en la compilación de producción (ofuscación de scripts propios, robots.txt, trampa) y funciones de CloudFront en `deploy/` sin desplegar; `SITE_URL` activa canonical/hreflang.
+- Web (fusionada en `main` local el 2026-12-22, sin push ni despliegue): protección anti-copia en la compilación de producción (ofuscación de scripts propios, robots.txt, trampa) y funciones de CloudFront en `deploy/` sin desplegar; `SITE_URL` activa canonical/hreflang.
