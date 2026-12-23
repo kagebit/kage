@@ -9,7 +9,7 @@ No release is published yet, so there is no download. Two ways work today: build
 
 ## Build from source
 
-Needs Go 1.27.4 or newer.
+Needs Go 1.27.5 or newer.
 
 ```bash
 go build -o kagectl ./cmd/kagectl

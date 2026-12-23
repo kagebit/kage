@@ -19,7 +19,7 @@ Nada. El código tiene licencia Apache-2.0. Los nombres «Kage» y «kagebit» y
 
 ### ¿Puedo descargarlo?
 
-Todavía no: no hay ninguna versión publicada. Hoy se compila desde el código fuente (Go 1.27.4 o posterior). Mira [Instalación](/es/docs/install/).
+Todavía no: no hay ninguna versión publicada. Hoy se compila desde el código fuente (Go 1.27.5 o posterior). Mira [Instalación](/es/docs/install/).
 
 ### ¿En qué plataformas funciona?
 
