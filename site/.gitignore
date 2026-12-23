@@ -7,3 +7,5 @@ docs/lighthouse/
 *:Zone.Identifier
 # Chrome profiles Lighthouse creates when TEMP is a Windows path
 C:*
+# Local Cloudflare emulation
+.wrangler/
