@@ -1,29 +1,22 @@
-# Edge protection (prepared, not deployed)
+# Edge protection & deployment (prepared, not deployed)
 
-Assumes the static build on S3 behind CloudFront. If the site is hosted elsewhere, port these rules.
-Nothing here has run on AWS; `test/deploy.test.ts` calls the two functions with fake events.
+Primary target: **Cloudflare Pages (Free plan)** via direct upload:
+```sh
+SITE_URL=https://kage.kagebit.qzz.io npm run build && wrangler pages deploy dist --project-name kage
+```
+Optional S3/CloudFront Functions (`viewer-request.js`, `viewer-response.js`) are also included and tested in `test/deploy.test.ts`.
 
-| File | CloudFront event | What it does |
-|---|---|---|
-| `viewer-request.js` | viewer request | 403 for empty or AI-crawler user agents, and for scripts and headless browsers on pages; decoy JSON on `/internal-data-map`; `index.html` for folders |
-| `viewer-response.js` | viewer response | Security headers and `X-Robots-Tag` |
+It raises the cost of scraping and cloning. **It cannot stop it**: a browser needs the code to run it, and the
+source in this repository is open under its licence.
 
-## On the CloudFront flat-rate Free plan
-From the plan's feature table (read 2026-12-21,
-https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html):
-
-| Needed here | Free plan |
+| File | What it does |
 |---|---|
-| CloudFront Functions (these two files) | included |
-| Custom response headers policies | not included, so the headers are set in `viewer-response.js` |
-| IP rate limiting | included (5 WAF rules in total) |
-| Access logs | not included: hits on the trap leave no log there |
-| KeyValueStore (needed for an automatic IP block list) | not included |
+| `../functions/_middleware.js` | Cloudflare Pages Function: 403 for empty or AI-crawler user agents, and for scripts/headless browsers on HTML pages; decoy JSON on `/internal-data-map` |
+| `../public/_headers` | Cloudflare Pages response headers (`frame-ancestors 'none'`, HSTS, `X-Robots-Tag`, immutable `/_astro/*` cache; per-page Starlight CSP `<meta>` hashes stay intact) |
+| `viewer-request.js` / `viewer-response.js` | Equivalent CloudFront Functions (optional) |
+| `../public/robots.txt` | Asks AI crawlers to stay out and disallows `/internal-data-map` |
+| `../scripts/obfuscate.mjs` | Obfuscates our own scripts in production; no source maps. Third-party chunks and licence notices stay |
 
-So on that plan the trap only serves decoy data: it neither logs nor blocks. Turn on the rate-limit
-rule, and point the 403/404 error response at `/404.html` if the plan lets you. No `_headers` or
-`functions/` files (Cloudflare) are used.
-
-After deploying, check: `curl -sI -A Mozilla https://DOMAIN/` shows `X-Robots-Tag`;
-`curl -o /dev/null -w '%{http_code}' -A '' https://DOMAIN/` and `-A python-requests/2.31` print `403`.
-Lighthouse and uptime monitors with a headless or script user agent get 403 too.
+## Notes
+- A forged browser user agent passes the filter. Headless Lighthouse and `curl` uptime checks get 403 on HTML pages.
+- On Cloudflare Pages Free, Functions have a 100,000 requests/day quota; static assets are served with unlimited bandwidth.
