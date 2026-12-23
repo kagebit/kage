@@ -83,3 +83,12 @@ export function storySessions(fx: Fixture, lang: 'en' | 'es'): Record<Step, Sess
     door: find((n) => n.startsWith('guard: Close door'), 'close door'),
   };
 }
+
+export interface Door { service: string; port: string; bound: string }
+/** The doors of the hero: read from the real `fix` session (one -/+ pair per port) and the services it names. */
+export function doors(fix: Session): Door[] {
+  const bound = fix.lines.filter((l) => l.kind === 'add').map((l) => /"([\d.]+:\d+):\d+"/.exec(l.text)?.[1] ?? '');
+  const services = fix.lines.flatMap((l) => /up -d (.+)$/.exec(l.text)?.[1].split(' ') ?? []);
+  if (!bound.length || bound.length !== services.length || bound.includes('')) throw new Error('terminal fixture: the fix session does not name its doors');
+  return bound.map((b, i) => ({ service: services[i], port: b.split(':')[1], bound: b }));
+}

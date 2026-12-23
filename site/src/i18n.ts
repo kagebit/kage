@@ -33,7 +33,8 @@ const en = {
       undo: 'Real output · run on a temporary copy of the same file',
       door: "From kage's tests, not run on a real machine",
     },
-    kage: 'Kage, the shadow behind the terminal, reacting to the session on screen',
+    kage: 'Kage, standing in the light of the open doors, reacting to the session on screen',
+    doors: { label: 'The doors this compose file opens', open: '{n} of {total} doors open', hint: 'press one to close it', close: 'Close' },
   },
   rules: {
     h2: 'Ten doors kage checks',
@@ -155,7 +156,8 @@ const es: Shape = {
       undo: 'Salida real (en inglés) · en una copia temporal del mismo archivo',
       door: 'De los tests de kage, no ejecutado en una máquina real (salida en inglés)',
     },
-    kage: 'Kage, la sombra detrás de la terminal, reaccionando a la sesión en pantalla',
+    kage: 'Kage, de pie en la luz de las puertas abiertas, reaccionando a la sesión en pantalla',
+    doors: { label: 'Las puertas que abre este compose', open: '{n} de {total} puertas abiertas', hint: 'pulsa una para cerrarla', close: 'Cerrar' },
   },
   rules: {
     h2: 'Diez puertas que revisa kage',

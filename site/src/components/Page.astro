@@ -4,8 +4,8 @@ import Logo from './Logo.astro';
 import Copy from './Copy.astro';
 import RepoPath from './RepoPath.astro';
 import { ui, fill, type Lang, REPO, REPO_PUBLIC, COMPOSE_CITY, DOCKER_DOCS } from '../i18n';
-import { parseFixture, storySessions, STEPS, type Line } from '../lib/terminal';
-import { loadRules, SEVERITIES } from '../lib/rules';
+import { doors, parseFixture, storySessions, STEPS, type Line } from '../lib/terminal';
+import { loadRules } from '../lib/rules';
 // Both read at build time: the terminal's real output and the scanner's own rule file.
 import fixtureRaw from '../fixtures/terminal.txt?raw';
 import rulesRaw from '../../../rules/rules.yaml?raw';
@@ -15,6 +15,7 @@ const { lang } = Astro.props;
 const t = ui[lang];
 const fx = parseFixture(fixtureRaw);
 const sessions = storySessions(fx, lang);
+const room = doors(sessions.fix);
 const { rules, penalties, start } = loadRules(rulesRaw);
 const home = lang === 'es' ? '/es/' : '/';
 const mood = { critical: 'alert', high: 'warn', medium: 'neutral', low: 'neutral' } as const;
@@ -41,9 +42,24 @@ const ticks = (s: string) => s.split('`');
 <main id="main">
   <div class="story" data-story>
     <div class="stage">
+      {/* The room: every port the file publishes is a door that lets light in. Closing it brings the shadow back. */}
+      <div class="room" data-room>
+        <span class="floor" aria-hidden="true"></span>
+        {room.map((d, i) => <span class:list={['beam', `d${i}`]} data-beam={d.port} aria-hidden="true"></span>)}
+        <p class="tally"><span aria-live="polite" data-tally={t.hero.doors.open}>{fill(t.hero.doors.open, { n: room.length, total: room.length })}</span><span class="tally-hint" hidden data-hint> · {t.hero.doors.hint}</span></p>
+        <div class="doors" role="group" aria-label={t.hero.doors.label}>
+          {room.map((d, i) => (
+            <button type="button" class:list={['door', `d${i}`]} data-door={d.port} aria-pressed="false">
+              <span class="sr">{t.hero.doors.close}</span>
+              <span class="shut" aria-hidden="true">{d.bound.split(':')[0]}<wbr />:{d.port}</span>
+              <span class="open"><b>:{d.port}</b><span>{d.service}</span></span>
+            </button>
+          ))}
+        </div>
+        <Kage id="kh" class="hero-kage" label={t.hero.kage} />
+      </div>
       <h1>{t.hero.h1a}<em>{t.hero.h1em}</em>{t.hero.h1b}</h1>
       <div class="tw">
-        <Kage id="kh" class="hero-kage" label={t.hero.kage} />
         <div class="term" role="region" aria-label={t.hero.term}>
           <div class="tbar">
             <span class="ttl">~/homelab</span>
@@ -88,7 +104,8 @@ const ticks = (s: string) => s.split('`');
       <p class="lede">{fill(t.rules.lede, { ...penalties, start })}</p>
       <ol class="rl">
         {rules.map((r) => (
-          <li class={`rule sv-${r.severity}`} data-rule={r.id} data-mood={mood[r.severity]}>
+          <li class:list={['rule', `sv-${r.severity}`, r.autofix && 'shuts']} data-rule={r.id} data-mood={mood[r.severity]}>
+            <span class="gap" aria-hidden="true"></span>
             <span class="rid">{r.id}</span>
             <span class="sev">{t.rules.sev[r.severity]} <span class="pts">{fill(t.rules.points, { n: r.penalty })}</span></span>
             <h3>{r.title[lang]}</h3>
@@ -103,19 +120,17 @@ const ticks = (s: string) => s.split('`');
 
   <section class="how wrap" id="how" aria-labelledby="how-h">
     <h2 id="how-h">{t.how.h2}</h2>
-    <div class="how-grid">
-      <div class="prose">
-        <p>{t.how.p1}</p>
-        <p>{t.how.p2}</p>
-        <p><a href={DOCKER_DOCS} rel="noopener">{t.how.srcLink}</a></p>
-      </div>
-      <figure class="packet" aria-labelledby="path-cap">
-        <figcaption id="path-cap">{t.how.path}</figcaption>
-        <ol class="hops">
-          {t.how.hops.map((h, i) => <li class:list={['hop', i === 2 && 'hop-user']}><code>{h.k}</code><span>{h.v}</span></li>)}
-        </ol>
-        <div class="skipped"><code>{t.how.skipped.k}</code><span>{t.how.skipped.v}</span></div>
-      </figure>
+    <figure class="packet" aria-labelledby="path-cap">
+      <figcaption id="path-cap">{t.how.path}</figcaption>
+      <div class="skipped"><code>{t.how.skipped.k}</code><span>{t.how.skipped.v}</span></div>
+      <div class="road" aria-hidden="true"><i class="pkt"></i></div>
+      <ol class="hops">
+        {t.how.hops.map((h, i) => <li class:list={['hop', i === 2 && 'hop-user']}><code>{h.k}</code><span>{h.v}</span></li>)}
+      </ol>
+    </figure>
+    <div class="prose">
+      <p>{t.how.p1}</p>
+      <p>{t.how.p2} <a href={DOCKER_DOCS} rel="noopener">{t.how.srcLink}</a></p>
     </div>
 
     <h3>{t.how.scanH}</h3>

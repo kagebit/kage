@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseFixture, storySessions, STEPS } from '../src/lib/terminal';
+import { doors, parseFixture, storySessions, STEPS } from '../src/lib/terminal';
 
 const raw = readFileSync(new URL('../src/fixtures/terminal.txt', import.meta.url), 'utf8');
 const fx = parseFixture(raw);
@@ -46,5 +46,18 @@ describe('terminal fixture parser', () => {
   it('rejects a file that is not a fixture', () => {
     expect(() => parseFixture('hello\n')).toThrow();
     expect(() => parseFixture('# kage v1.0.0 · x\nstray\n')).toThrow();
+  });
+});
+
+describe('the doors of the hero', () => {
+  it('are the four ports the real fix session closes, each with its service', () => {
+    const fix = storySessions(fx, 'en').fix;
+    expect(doors(fix)).toEqual([
+      { service: 'cache', port: '6379', bound: '127.0.0.1:6379' },
+      { service: 'db', port: '3306', bound: '127.0.0.1:3306' },
+      { service: 'nextcloud', port: '8080', bound: '127.0.0.1:8080' },
+      { service: 'portainer', port: '9000', bound: '127.0.0.1:9000' },
+    ]);
+    expect(() => doors({ ...fix, lines: fix.lines.slice(0, 4) })).toThrow(/doors/);
   });
 });

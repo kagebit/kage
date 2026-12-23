@@ -74,7 +74,7 @@ test('the page scrolls normally: nothing is pinned and the terminal only moves w
   // Checked before any interaction: Playwright adds its own touch listeners when it clicks or hovers.
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
-  expect(await page.locator('[data-story]').evaluate((e) => e.clientHeight <= Math.max(innerHeight, 560) + 1)).toBe(true);
+  expect(await page.locator('[data-story]').evaluate((e) => e.clientHeight <= Math.max(innerHeight, 620) + 1)).toBe(true);
   expect(await page.locator('.stage').evaluate((e) => getComputedStyle(e).position)).toBe('relative');
 
   // Wheel over the headline: the page moves, the terminal does not.
@@ -100,6 +100,30 @@ test('the page scrolls normally: nothing is pinned and the terminal only moves w
   await expect.poll(() => pageY(page)).toBeGreaterThan(0);
 
   expect(await page.locator('.tview').evaluate((v) => [getComputedStyle(v).touchAction, getComputedStyle(v).overscrollBehaviorY])).toEqual(['auto', 'auto']);
+});
+
+test('the room: the doors follow the terminal, can be pressed, and the count tells the truth', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/');
+  const shut = () => page.locator('.door').evaluateAll((d) => d.filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => (x as HTMLElement).dataset.door));
+  const tally = page.locator('[data-tally]');
+  await expect(tally).toHaveText('4 of 4 doors open');
+  await storyAt(page, 0.55); // fix
+  await expect.poll(shut).toEqual(['6379', '3306', '8080', '9000']);
+  await expect(tally).toHaveText('0 of 4 doors open');
+  await storyAt(page, 0.76); // undo
+  await expect.poll(shut).toEqual([]);
+  await storyAt(page, 0.95); // close door: only db
+  await expect.poll(shut).toEqual(['3306']);
+  await storyAt(page, 0);
+  await expect.poll(shut).toEqual([]);
+  const cache = page.getByRole('button', { name: /^Close :6379 ?cache$/ });
+  await cache.focus();
+  await page.keyboard.press('Enter');
+  await expect(cache).toHaveAttribute('aria-pressed', 'true');
+  await expect(cache).toContainText('127.0.0.1:6379');
+  await expect(tally).toHaveText('3 of 4 doors open');
+  expect(errors).toEqual([]);
 });
 
 test('close door is labelled as coming from tests', async ({ page }) => {
@@ -178,6 +202,9 @@ for (const path of ['/', '/es/']) {
       await page.waitForTimeout(2600); // the scan has finished printing
       await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
       await page.waitForTimeout(300);
+      // A section still skipped by content-visibility reports boxes that overflow onto the next one, which now has
+      // another background: lay everything out, as the reader sees it.
+      await page.evaluate(() => document.querySelectorAll<HTMLElement>('main > section, footer').forEach((e) => e.style.setProperty('content-visibility', 'visible')));
       const r = await new AxeBuilder({ page }).analyze();
       const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
