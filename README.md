@@ -31,7 +31,7 @@ Why: Docker publishes a port with a DNAT rule in `PREROUTING`. After that the pa
 ## Install
 No release is published yet, so there is no download. Two ways work today.
 
-**Build from source** (Go 1.27.4 or newer):
+**Build from source** (Go 1.27.5 or newer):
 ```
 go build -o kagectl ./cmd/kagectl
 ```
