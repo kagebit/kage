@@ -85,3 +85,11 @@ test('security.txt is served', async ({ request }) => {
   expect(res.ok()).toBe(true);
   expect(await res.text()).toContain('Contact: https://github.com/kagebit/kage/security/advisories/new');
 });
+
+for (const path of ['/docs/legal/privacy/', '/es/docs/legal/privacy/']) {
+  test(`tables fit a phone on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+}

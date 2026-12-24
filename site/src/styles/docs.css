@@ -117,6 +117,8 @@ code, pre { font-variant-ligatures: none; }
    scrollable-region-focusable) and is awkward on a phone anyway. */
 .sl-markdown-content table { display: table; width: 100%; }
 .sl-markdown-content :is(td, th) { overflow-wrap: anywhere; }
+/* Code sets its own break-word, which does not shrink a column: paths in tables need anywhere. */
+.sl-markdown-content :is(td, th) code { overflow-wrap: anywhere; }
 ::selection { background: var(--sl-color-white); color: var(--sl-color-black); }
 
 @media (prefers-reduced-motion: reduce) {
