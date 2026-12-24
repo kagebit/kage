@@ -117,6 +117,7 @@ code, pre { font-variant-ligatures: none; }
    scrollable-region-focusable) and is awkward on a phone anyway. */
 .sl-markdown-content table { display: table; width: 100%; }
 .sl-markdown-content :is(td, th) { overflow-wrap: anywhere; }
+.sl-markdown-content td code { white-space: normal; }
 ::selection { background: var(--sl-color-white); color: var(--sl-color-black); }
 
 @media (prefers-reduced-motion: reduce) {
