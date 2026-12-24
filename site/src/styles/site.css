@@ -359,9 +359,10 @@ h2 { margin: 0 0 24px; max-width: 16ch; font-size: clamp(2.4375rem, 1.2rem + 3.4
   .tally { top: 168px; left: var(--pad); }
   .tally-hint { display: none; }
   .door > .open, .door > .shut { padding: 8px; }
+  .door .open { letter-spacing: -0.04em; }
   .door .shut { font-size: 0.8125rem; letter-spacing: -0.03em; }
   .tw { --tw: 100%; }
-  .hero-kage { width: 118px; top: calc(var(--fy) - 34px); bottom: auto; right: 0; z-index: 3; }
+  .hero-kage { width: 60px; top: calc(var(--fy) - 4px); bottom: auto; right: 0; z-index: 3; }
   .packet { display: grid; grid-template-columns: 24px 1fr; column-gap: 20px; }
   .packet figcaption, .skipped { grid-column: 1 / -1; }
   .skipped { width: auto; margin: 16px 0 24px 44px; }
