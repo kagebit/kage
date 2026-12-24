@@ -13,15 +13,17 @@
 **Estado: v0.5.0, sin release pública.** `main` va por delante de esa etiqueta. La documentación (EN/ES) está en `site/`, aún sin desplegar. Aún no hay archivos de release; compila desde el código. `kagectl exposure` está probado con mocks, no en vivo.
 
 <p align="center">
-  <img src="docs/media/kage-loop.webp" alt="Bucle animado: las puertas que estaban abiertas a la red se cierran una a una">
+  <a href="docs/media/demo-es.mp4"><img src="docs/media/demo-es.webp" alt="Vídeo: kagectl analiza un compose, le pone una F por cuatro puertas abiertas, y kagectl fix ata los puertos a 127.0.0.1 hasta cerrarlas todas"></a>
 </p>
 
-<p align="center">Vídeo promocional: próximamente</p>
+<p align="center"><sub>14 s. Haz clic para abrir el vídeo con sonido.</sub></p>
 
 ## Qué es
 `kagectl` es una herramienta de línea de comandos (Go, linux/amd64) que lee tus archivos Docker Compose y tus contenedores en marcha y te dice qué puertas están abiertas a la red, lo graves que son y cómo cerrarlas. Puntúa lo que encuentra de A a F, puede corregir el compose por ti y puede vigilar Docker y avisarte por Telegram cuando un contenedor abre un puerto en todas las interfaces.
 
 Funciona en tu máquina. Sin servicio en la nube, sin telemetría y sin coste.
+
+![Página de Kage: cuatro puertas abiertas con sus puertos, la salida real de kagectl scan con nota F y Kage delante](docs/media/readme-hero-es.png)
 
 ## El problema
 Docker publica los puertos en su propia cadena del firewall, antes que las reglas que gestiona UFW. Una línea como `"3306:3306"` en un compose deja tu base de datos en todas las interfaces aunque UFW diga "deny incoming", así que `ufw deny` no protege un puerto publicado.
