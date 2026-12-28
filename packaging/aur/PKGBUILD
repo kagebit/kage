@@ -13,8 +13,8 @@ provides=('kagectl')
 conflicts=('kagectl')
 source_x86_64=("${url}/releases/download/v${pkgver}/kagectl_${pkgver}_linux_amd64.tar.gz")
 source_aarch64=("${url}/releases/download/v${pkgver}/kagectl_${pkgver}_linux_arm64.tar.gz")
-sha256sums_x86_64=('03da8f3d671c2fb1d2d17a75b9640e79bd4cd1882a7a68ee08990904af935b60')
-sha256sums_aarch64=('43f5f4186075e1be4b164da57933ebcafa7a16f1605d5335e04117cae10df10a')
+sha256sums_x86_64=('d3f224e05692ac368291777dd1c0871b3075987f78d7b4ce38487c99328ce982')
+sha256sums_aarch64=('f67d74190e88e1648c57141a12551ed02b7463f55fa04e9fb96ef06cf2cc2fe0')
 
 package() {
   install -Dm0755 kagectl "${pkgdir}/usr/bin/kagectl"
