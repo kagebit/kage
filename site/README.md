@@ -5,7 +5,7 @@ The kage website: English at `/`, Spanish at `/es/`. Static Astro, plain CSS, on
 [`docs/design/directions/a-shadow.md`](docs/design/directions/a-shadow.md).
 
 ## What the page is built from
-- **Terminal:** `src/fixtures/terminal.txt`, real output recorded by `../scripts/gen-terminal.sh`.
+- **One screen:** the landing is a rail of panels; the first one is a compose checker (`src/engine`).
   Never edit it by hand; re-run the script from the repo root. The close-door block comes from
   kage's tests and the page says so.
 - **Rules:** `../rules/rules.yaml`, read when the site is built (`src/lib/rules.ts`), the same file the

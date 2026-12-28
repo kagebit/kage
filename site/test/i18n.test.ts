@@ -26,10 +26,6 @@ describe('i18n', () => {
     en.forEach((s, i) => expect(ph(es[i]), s).toBe(ph(s)));
   });
 
-  it('keeps the close-door label that says where that output comes from', () => {
-    expect(ui.en.hero.src.door).toBe("From kage's tests, not run on a real machine");
-    expect(ui.es.hero.src.door).toMatch(/tests de kage/);
-  });
 
   it('fill replaces known placeholders only', () => {
     expect(fill('a {x} {y}', { x: 1 })).toBe('a 1 {y}');

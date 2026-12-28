@@ -1,211 +1,238 @@
 ---
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import Kage from './Kage.astro';
 import Logo from './Logo.astro';
 import Copy from './Copy.astro';
 import RepoPath from './RepoPath.astro';
-import { ui, fill, type Lang, REPO, REPO_PUBLIC, COMPOSE_CITY, DOCKER_DOCS } from '../i18n';
-import { doors, parseFixture, storySessions, STEPS, type Line } from '../lib/terminal';
+import { ui, fill, type Lang, DOCKER_DOCS } from '../i18n';
 import { loadRules } from '../lib/rules';
-// Both read at build time: the terminal's real output and the scanner's own rule file.
-import fixtureRaw from '../fixtures/terminal.txt?raw';
+// The scanner's own rule file, read at build time.
 import rulesRaw from '../../../rules/rules.yaml?raw';
+import '../styles/app.css';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = ui[lang];
-const fx = parseFixture(fixtureRaw);
-const sessions = storySessions(fx, lang);
-const room = doors(sessions.fix);
 const { rules, penalties, start } = loadRules(rulesRaw);
 const home = lang === 'es' ? '/es/' : '/';
+const docs = lang === 'es' ? '/es/docs/' : '/docs/';
+const site = (Astro.site?.href ?? 'https://kagebit-kage.pages.dev/').replace(/\/$/, '');
 const mood = { critical: 'alert', high: 'warn', medium: 'neutral', low: 'neutral' } as const;
-const sevTag = { CRIT: 's-crit', HIGH: 's-high', MED: 's-med', LOW: 's-low' } as const;
-const lineClass = (l: Line) => ['ln', l.kind, l.sev && sevTag[l.sev]];
 // rules.yaml marks code with `backticks` for the terminal; odd pieces render as <code>.
 const ticks = (s: string) => s.split('`');
+
+// What scripts/downloads.sh left in public/download/ (nothing without goreleaser).
+const dir = 'public/download';
+const files = existsSync(`${dir}/checksums.txt`)
+  ? readFileSync(`${dir}/checksums.txt`, 'utf8').trim().split('\n').map((l) => l.split(/\s+/)[1]!).filter((f) => f.endsWith('.tar.gz')).map((name) => {
+      const [, version, os, arch] = /^kagectl_(.+)_(linux|darwin)_(amd64|arm64)\.tar\.gz$/.exec(name)!;
+      return { name, version, os, arch, mb: (statSync(`${dir}/${name}`).size / 1e6).toFixed(1), tested: os === 'linux' && arch === 'amd64' };
+    }).sort((a, b) => Number(b.tested) - Number(a.tested) || a.os!.localeCompare(b.os!) * -1)
+  : [];
+const osName = { linux: 'Linux', darwin: 'macOS' } as Record<string, string>;
+const prompt = `Set up Kage for me by following instructions: ${site}/setup.md`;
+const mcpJson = `{ "mcpServers": { "kage": { "command": "/home/you/.local/bin/kagectl", "args": ["mcp"] } } }`;
+const example = `services:
+  db:
+    image: mariadb:11
+    ports:
+      - "3306:3306"
+  cache:
+    image: redis:8
+    ports:
+      - "6379:6379"
+  admin:
+    image: adminer
+    ports:
+      - "8080:8080"
+  web:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+`;
+const tabs = ['check', 'download', 'agents', 'how', 'telegram', 'mobile'] as const;
 ---
 
-<header class="top">
-  <a class="word" href={home} aria-label={t.home}><Logo label="kagebit" /><span class="product">kage</span></a>
-  <nav class="sections" aria-label={t.nav.label}>
-    <a href="#rules">{t.nav.rules}</a><a href="#how">{t.nav.how}</a><a href="#telegram">{t.nav.telegram}</a><a href="#install">{t.nav.install}</a>
-  </nav>
-  <nav class="lang" aria-label={t.lang}>
-    <a href="/" lang="en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
-    <a href="/es/" lang="es" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
-  </nav>
-  {COMPOSE_CITY && (
-    <a class="cc" href={COMPOSE_CITY}>{t.cta}<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-  )}
-</header>
+<div class="app">
+  <header class="top">
+    <a class="word" href={home} aria-label={t.home}><Logo label="kagebit" /><span class="product">kage</span></a>
+    <nav class="lang" aria-label={t.lang}>
+      <a href="/" lang="en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
+      <a href="/es/" lang="es" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
+    </nav>
+  </header>
 
-<main id="main">
-  <div class="story" data-story>
-    <div class="stage">
-      {/* The room: every port the file publishes is a door that lets light in. Closing it brings the shadow back. */}
-      <div class="room" data-room>
-        <span class="floor" aria-hidden="true"></span>
-        {room.map((d, i) => <span class:list={['beam', `d${i}`]} data-beam={d.port} aria-hidden="true"></span>)}
-        <p class="tally"><span aria-live="polite" data-tally={t.hero.doors.open}>{fill(t.hero.doors.open, { n: room.length, total: room.length })}</span><span class="tally-hint" hidden data-hint> · {t.hero.doors.hint}</span></p>
-        <div class="doors" role="group" aria-label={t.hero.doors.label}>
-          {room.map((d, i) => (
-            <button type="button" class:list={['door', `d${i}`]} data-door={d.port} aria-pressed="false">
-              <span class="sr">{t.hero.doors.close}</span>
-              <span class="shut" aria-hidden="true">{d.bound.split(':')[0]}<wbr />:{d.port}</span>
-              <span class="open"><b>:{d.port}</b><span>{d.service}</span></span>
-            </button>
-          ))}
-        </div>
-        <Kage id="kh" class="hero-kage" label={t.hero.kage} />
-      </div>
-      <h1>{t.hero.h1a}<em>{t.hero.h1em}</em>{t.hero.h1b}</h1>
-      <div class="tw">
-        <div class="term" role="region" aria-label={t.hero.term}>
-          <div class="tbar">
-            <span class="ttl">~/homelab</span>
-            <span class="shint" aria-hidden="true">{t.hero.scrollHint}</span>
-            <ol class="tabs" aria-label={t.hero.tabs}>
-              {STEPS.map((s) => <li class={`tab t-${s}`}>{t.hero.tab[s]}</li>)}
-            </ol>
-          </div>
-          <div class="tview" role="group" aria-label={t.hero.scrollLabel} tabindex="0">
-            <div class="deck">
-            {STEPS.map((s) => (
-              <section class={`layer L-${s}`} aria-label={t.hero.tab[s]} data-step={s} data-from-tests={sessions[s].fromTests ? '' : undefined}>
-                <div class="tbw">
-                  <div class="tb">
-                    {sessions[s].lines.map((l) =>
-                      l.kind === 'sev' ? (
-                        <span class:list={lineClass(l)}><span class="tag">{l.sev}</span> <span class="rid">{l.rule}</span> <b>{l.text}</b></span>
-                      ) : l.kind === 'cmd' ? (
-                        <span class:list={lineClass(l)}><span class="ps">$</span> {l.text}</span>
-                      ) : (
-                        <span class:list={lineClass(l)}>{l.kind === 'blank' ? ' ' : l.text}</span>
-                      ),
-                    )}
-                  </div>
-                </div>
-                <p class:list={['src', sessions[s].fromTests && 'src-tests']}>{fill(t.hero.src[s], { version: fx.version })}</p>
-              </section>
-            ))}
-            </div>
-            <div class="spacer" aria-hidden="true"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <section class="rules wrap" id="rules" aria-labelledby="rules-h">
-    <div class="rules-side"><Kage id="kr" class="rules-kage" label={t.rules.kage} /></div>
-    <div class="rules-main">
-      <h2 id="rules-h">{t.rules.h2}</h2>
-      <p class="lede">{t.rules.intro}</p>
-      <p class="lede">{fill(t.rules.lede, { ...penalties, start })}</p>
-      <ol class="rl">
-        {rules.map((r) => (
-          <li class:list={['rule', `sv-${r.severity}`, r.autofix && 'shuts']} data-rule={r.id} data-mood={mood[r.severity]}>
-            <span class="gap" aria-hidden="true"></span>
-            <span class="rid">{r.id}</span>
-            <span class="sev">{t.rules.sev[r.severity]} <span class="pts">{fill(t.rules.points, { n: r.penalty })}</span></span>
-            <h3>{r.title[lang]}</h3>
-            <p>{ticks(r.why[lang]).map((s, i) => (i % 2 ? <code>{s}</code> : s))}</p>
-            {r.autofix && <p class="af">{t.rules.autofix}</p>}
-          </li>
-        ))}
-      </ol>
-      <p class="note">{t.rules.source}</p>
-    </div>
-  </section>
-
-  <section class="how wrap" id="how" aria-labelledby="how-h">
-    <h2 id="how-h">{t.how.h2}</h2>
-    <figure class="packet" aria-labelledby="path-cap">
-      <figcaption id="path-cap">{t.how.path}</figcaption>
-      <div class="skipped"><code>{t.how.skipped.k}</code><span>{t.how.skipped.v}</span></div>
-      <div class="road" aria-hidden="true"><i class="pkt"></i></div>
-      <ol class="hops">
-        {t.how.hops.map((h, i) => <li class:list={['hop', i === 2 && 'hop-user']}><code>{h.k}</code><span>{h.v}</span></li>)}
-      </ol>
-    </figure>
-    <div class="prose">
-      <p>{t.how.p1}</p>
-      <p>{t.how.p2} <a href={DOCKER_DOCS} rel="noopener">{t.how.srcLink}</a></p>
-    </div>
-
-    <h3>{t.how.scanH}</h3>
-    <dl class="modes">
-      {[t.how.live, t.how.file].map((m) => <div><dt><code>{m.k}</code></dt><dd>{m.v}</dd></div>)}
-    </dl>
-
-    <div class="exit-grid">
-      <div>
-        <h3>{t.how.exitH}</h3>
-        <table class="exit">
-          <thead><tr><th scope="col">{t.how.exitCode}</th><th scope="col">{t.how.exitMeaning}</th></tr></thead>
-          <tbody>{t.how.exit.map(([c, m]) => <tr><td><code>{c}</code></td><td>{m}</td></tr>)}</tbody>
-        </table>
-        <p class="note">{t.how.failOn}</p>
-      </div>
-      <div>
-        <h3>{t.how.ciH}</h3>
-        <p class="code-label" id="ci-label">{t.how.ciLabel}</p>
-        <pre class="code" tabindex="0" aria-labelledby="ci-label"><code>- run: kagectl scan --file docker-compose.yml --fail-on high</code></pre>
-        <p class="note">{t.how.json} <RepoPath path="docs/json-schema.json" /></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="tg wrap" id="telegram" aria-labelledby="tg-h">
-    <h2 id="tg-h">{t.tg.h2}</h2>
-    <p class="lede">{t.tg.lede}</p>
-    <div class="tg-grid">
-      <figure class="keys">
-        <figcaption>{t.tg.alert}</figcaption>
-        <dl>
-          {t.tg.buttons.map((b, i) => <div class:list={['key', i === 2 && 'key-door', i === 4 && 'key-fix']}><dt>{b.k}</dt><dd><span class="when">{b.when}.</span> {b.v}</dd></div>)}
-        </dl>
-        <p class="note">{t.tg.tmp}</p>
-        <p class="note">{t.tg.labelsNote}</p>
-      </figure>
-      <ul class="facts">
-        {t.tg.facts.map((f) => <li>{f}</li>)}
-      </ul>
-    </div>
-    <p class="caveat">{t.tg.tested}</p>
-  </section>
-
-  <section class="install wrap" id="install" aria-labelledby="install-h">
-    <h2 id="install-h">{t.install.h2}</h2>
-    <p class="lede">{t.install.none} <RepoPath path="scripts/install.sh" /> {t.install.readFirst}</p>
-    <ol class="steps">
-      {t.install.steps.map((s) => (
-        <li><p>{s.k}</p><Copy cmd={s.cmd} label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} /></li>
+  <nav class="rail" aria-label={t.nav.label}>
+    <ul>
+      {tabs.map((id) => (
+        <li><a href={`#${id}`}>{t.nav[id]}{id === 'mobile' && <span class="soon">{t.mobile.badge}</span>}</a></li>
       ))}
-    </ol>
-    <p>{t.install.why}</p>
-    <p>{t.install.source}</p>
-    <Copy cmd={t.install.sourceCmd} label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} />
-    <ul class="limits">
-      <li>{t.install.sha}</li>
-      <li>{t.install.platforms}</li>
+      <li><a href={docs}>{t.nav.docs}</a></li>
     </ul>
-  </section>
+  </nav>
 
-  {COMPOSE_CITY && (
-    <section class="try wrap" aria-labelledby="try-h">
-      <h2 id="try-h">{t.try.h2}</h2>
-      <p>{t.try.p}</p>
-      <a class="cc big" href={COMPOSE_CITY}>{t.try.link}<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+  <main id="main">
+    <section class="panel check" id="check" tabindex="0" aria-labelledby="check-h" data-t={JSON.stringify(t.check)} data-lang={lang}>
+      <div class="check-head">
+        <h1 id="check-h">{t.check.h1}</h1>
+        <p class="lede">{t.check.lede}</p>
+      </div>
+      <div class="bench">
+        <div class="file">
+          <label for="compose">compose.yml</label>
+          <textarea id="compose" spellcheck="false" autocomplete="off" autocapitalize="off">{example}</textarea>
+          <p class="note">{t.check.private}</p>
+        </div>
+        <div class="result">
+          <noscript><p>{t.check.noscript}</p></noscript>
+          <div class="verdict">
+            <Kage id="kc" class="check-kage" label={t.check.kage} />
+            <p class="grade" aria-live="polite"><b data-grade></b> <span data-score></span></p>
+          </div>
+          <div class="doors" data-doors role="group" aria-label={t.check.doors}></div>
+          <div class="actions">
+            <button type="button" class="act" data-fix hidden>{t.check.fix}</button>
+            <button type="button" class="act ghost" data-undo hidden>{t.check.undo}</button>
+          </div>
+          <ol class="findings" data-findings></ol>
+        </div>
+      </div>
     </section>
-  )}
-</main>
 
-<footer class="foot wrap">
-  <Logo kind="wordmark" label="kagebit" />
-  <p>{t.footer.license} {t.footer.tm}</p>
-  <p>{t.footer.status} {REPO_PUBLIC ? <a href={REPO}>{t.footer.source}</a> : <>{t.footer.source}: <code>{REPO.replace('https://', '')}</code> ({t.footer.notPublic}).</>}</p>
-</footer>
+    <section class="panel install" id="download" tabindex="0" aria-labelledby="download-h">
+      <h2 id="download-h">{t.install.h2}</h2>
+      {files.length ? (
+        <>
+          <p class="lede">{fill(t.install.preview, { version: files[0]!.version! })}</p>
+          <ul class="files">
+            {files.map((f) => (
+              <li class:list={[f.tested && 'main']}>
+                <a href={`/download/${f.name}`} download>{osName[f.os!]} · {f.arch}</a>
+                <span>{f.mb} MB · {f.tested ? t.install.tested : t.install.untested}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="note"><a href="/download/checksums.txt">checksums.txt</a> · {t.install.sha}</p>
+          <h3>{t.install.stepsH}</h3>
+          <ol class="steps">
+            <li><p>{t.install.get} <a href="/install.sh">install.sh</a> {t.install.readFirst}</p><Copy cmd={`curl -fsSLO ${site}/install.sh`} label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} /></li>
+            <li><p>{t.install.user}</p><Copy cmd="sh install.sh" label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} /></li>
+            <li><p>{t.install.root}</p><Copy cmd="sudo sh install.sh --system" label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} /></li>
+          </ol>
+          <p class="note">{t.install.why}</p>
+          <p class="note">{t.install.platforms}</p>
+        </>
+      ) : (
+        <p class="lede">{t.install.none}</p>
+      )}
+    </section>
+
+    <section class="panel agents" id="agents" tabindex="0" aria-labelledby="agents-h">
+      <h2 id="agents-h">{t.agents.h2}</h2>
+      <p class="lede">{t.agents.lede}</p>
+      <Copy cmd={prompt} label={t.agents.copyPrompt} copy={t.install.copy} copied={t.install.copied} />
+      <p><a href="/setup.md">{t.agents.read}</a></p>
+      <h3>{t.agents.mcpH}</h3>
+      <p>{t.agents.mcp}</p>
+      <Copy cmd='claude mcp add kage -- "$HOME/.local/bin/kagectl" mcp' label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} />
+      <p>{t.agents.other}</p>
+      <Copy cmd={mcpJson} label={t.install.copyLabel} copy={t.install.copy} copied={t.install.copied} />
+      <ul class="limits">
+        {t.agents.limits.map((l) => <li>{l}</li>)}
+      </ul>
+    </section>
+
+    <div class="panel" id="how" tabindex="0">
+      <section class="how wrap" aria-labelledby="how-h">
+        <h2 id="how-h">{t.how.h2}</h2>
+        <figure class="packet" aria-labelledby="path-cap">
+          <figcaption id="path-cap">{t.how.path}</figcaption>
+          <div class="skipped"><code>{t.how.skipped.k}</code><span>{t.how.skipped.v}</span></div>
+          <div class="road" aria-hidden="true"><i class="pkt"></i></div>
+          <ol class="hops">
+            {t.how.hops.map((h, i) => <li class:list={['hop', i === 2 && 'hop-user']}><code>{h.k}</code><span>{h.v}</span></li>)}
+          </ol>
+        </figure>
+        <div class="prose">
+          <p>{t.how.p1}</p>
+          <p>{t.how.p2} <a href={DOCKER_DOCS} rel="noopener">{t.how.srcLink}</a></p>
+        </div>
+
+        <h3>{t.how.scanH}</h3>
+        <dl class="modes">
+          {[t.how.live, t.how.file].map((m) => <div><dt><code>{m.k}</code></dt><dd>{m.v}</dd></div>)}
+        </dl>
+
+        <div class="exit-grid">
+          <div>
+            <h3>{t.how.exitH}</h3>
+            <table class="exit">
+              <thead><tr><th scope="col">{t.how.exitCode}</th><th scope="col">{t.how.exitMeaning}</th></tr></thead>
+              <tbody>{t.how.exit.map(([c, m]) => <tr><td><code>{c}</code></td><td>{m}</td></tr>)}</tbody>
+            </table>
+            <p class="note">{t.how.failOn}</p>
+          </div>
+          <div>
+            <h3>{t.how.ciH}</h3>
+            <p class="code-label" id="ci-label">{t.how.ciLabel}</p>
+            <pre class="code" tabindex="0" aria-labelledby="ci-label"><code>- run: kagectl scan --file docker-compose.yml --fail-on high</code></pre>
+            <p class="note">{t.how.json} <RepoPath path="docs/json-schema.json" /></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="rules wrap" id="rules" aria-labelledby="rules-h">
+        <div class="rules-side"><Kage id="kr" class="rules-kage" label={t.rules.kage} /></div>
+        <div class="rules-main">
+          <h2 id="rules-h">{t.rules.h2}</h2>
+          <p class="lede">{t.rules.intro}</p>
+          <p class="lede">{fill(t.rules.lede, { ...penalties, start })}</p>
+          <ol class="rl">
+            {rules.map((r) => (
+              <li class:list={['rule', `sv-${r.severity}`, r.autofix && 'shuts']} data-rule={r.id} data-mood={mood[r.severity]}>
+                <span class="gap" aria-hidden="true"></span>
+                <span class="rid">{r.id}</span>
+                <span class="sev">{t.rules.sev[r.severity]} <span class="pts">{fill(t.rules.points, { n: r.penalty })}</span></span>
+                <h3>{r.title[lang]}</h3>
+                <p>{ticks(r.why[lang]).map((s, i) => (i % 2 ? <code>{s}</code> : s))}</p>
+                {r.autofix && <p class="af">{t.rules.autofix}</p>}
+              </li>
+            ))}
+          </ol>
+          <p class="note">{t.rules.source}</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel tg wrap" id="telegram" tabindex="0" aria-labelledby="tg-h">
+      <h2 id="tg-h">{t.tg.h2}</h2>
+      <p class="lede">{t.tg.lede}</p>
+      <div class="tg-grid">
+        <figure class="keys">
+          <figcaption>{t.tg.alert}</figcaption>
+          <dl>
+            {t.tg.buttons.map((b, i) => <div class:list={['key', i === 2 && 'key-door', i === 4 && 'key-fix']}><dt>{b.k}</dt><dd><span class="when">{b.when}.</span> {b.v}</dd></div>)}
+          </dl>
+          <p class="note">{t.tg.tmp}</p>
+          <p class="note">{t.tg.labelsNote}</p>
+        </figure>
+        <ul class="facts">
+          {t.tg.facts.map((f) => <li>{f}</li>)}
+        </ul>
+      </div>
+      <p class="caveat">{t.tg.tested}</p>
+    </section>
+
+    <section class="panel mobile" id="mobile" tabindex="0" aria-labelledby="mobile-h">
+      <Kage id="km" class="mobile-kage" label={t.mobile.kage} />
+      <h2 id="mobile-h">{t.mobile.h2}</h2>
+      <p class="soon big">{t.mobile.badge}</p>
+      <p class="lede">{t.mobile.p}</p>
+    </section>
+  </main>
+
+  <footer class="legal"><Logo kind="wordmark" label="kagebit" /><p>{t.footer.license} <span>{t.footer.tm} {t.footer.status}</span></p></footer>
+</div>
 
 <script>
   import '../scripts/page.ts';

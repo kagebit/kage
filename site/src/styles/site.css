@@ -1,4 +1,4 @@
-/* kage site · «Four doors»: open ports are doors that let light into a dark room, on the kagebit brand B · Sello (palette src/palette, --kb-*; manual
+/* kage site · open ports are doors, on the kagebit brand, on the kagebit brand B · Sello (palette src/palette, --kb-*; manual
    _hq/design/marca-nueva). Night and stone do the work; red (here «sello luz», on night) is the logo's and
    danger's only, always next to its word; violet is pulse's, so none here. */
 @import '../palette/kagebit.css';
@@ -67,84 +67,6 @@ p, li, dd { text-wrap: pretty; }
   .cc:hover svg { translate: 2px -2px; }
 }
 
-/* ---------- hero: a dark room whose four open ports are doors that let light in ----------
-   Flat shapes only: stone light on night. --fy is where the wall meets the floor; every door and its beam read the
-   same registered --o (1 open, 0 shut), so the light thins out exactly as the leaf closes. */
-@property --o { syntax: '<number>'; inherits: true; initial-value: 1; }
-.stage {
-  --fy: max(46svh, 330px); --dt: 116px; --dl: 47%; --dw: 10.5%; --dg: 2.6%;
-  position: relative; display: grid; grid-template-rows: var(--fy) minmax(0, 1fr); padding: 0 var(--pad) 32px;
-}
-.room { position: absolute; inset: 0 0 auto; height: max(100svh, 620px); overflow: hidden; background: var(--night); }
-.floor { position: absolute; inset: var(--fy) 0 0; background: var(--deep); }
-.stage { background: var(--deep); }
-.d0 { --i: 0; } .d1 { --i: 1; } .d2 { --i: 2; } .d3 { --i: 3; }
-.door, .beam { --x: calc(var(--dl) + var(--i) * (var(--dw) + var(--dg))); transition: --o 620ms cubic-bezier(0.5, 0, 0.1, 1); }
-.door {
-  position: absolute; left: var(--x); top: var(--dt); width: var(--dw); height: calc(var(--fy) - var(--dt)); padding: 0;
-  border: 0; border-radius: 0; background: var(--deep); color: var(--paper); font: 400 0.8125rem/1.4 var(--mono); cursor: pointer;
-}
-.door[aria-pressed='true'], .beam.off { --o: 0; }
-.door > .open, .door > .shut { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 12px; text-align: start; }
-.door .open { background: var(--paper); color: var(--ink); clip-path: inset(0 calc((1 - var(--o)) * 100%) 0 0); }
-.door .open b { font: 700 clamp(1.25rem, 2vw, 1.9375rem)/1.1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.door .shut { color: var(--muted); display: block; padding-top: 12px; }
-/* 6 px of leaf stays on the hinge side: a shut door is still a door */
-.door::after { content: ''; position: absolute; inset: 0 auto 0 -6px; width: 6px; background: var(--raise); }
-.door:focus-visible { outline: 3px solid var(--paper); outline-offset: 5px; border-radius: 0; }
-.beam {
-  --l: calc(var(--dl) - 40% + var(--i) * 19%);
-  position: absolute; inset: var(--fy) 0 0; background: color-mix(in oklab, var(--paper) 88%, var(--night));
-  clip-path: polygon(var(--x) 0, calc(var(--x) + var(--dw) * var(--o)) 0, calc(var(--l) + 15% * var(--o)) 100%, var(--l) 100%);
-}
-.tally { position: absolute; left: var(--dl); top: 80px; margin: 0; font: 400 0.8125rem/1.5 var(--mono); color: var(--muted); }
-.tally [data-tally] { color: var(--paper); }
-@media (hover: hover) { .door:hover { --o: 0.82; } .door[aria-pressed='true']:hover { --o: 0.12; } }
-@media (prefers-reduced-motion: no-preference) {
-  .door, .beam { animation: door-open 900ms var(--ease) backwards; animation-delay: calc(180ms + var(--i) * 130ms); }
-}
-@keyframes door-open { from { --o: 0; } }
-
-h1 { position: relative; align-self: center; margin: 40px 0 0; max-width: min(11.5em, 42vw); font-size: clamp(1.9375rem, 0.4rem + 3.9vw, 3.8125rem); line-height: 1.04; letter-spacing: -0.035em; }
-h1 em { font-style: normal; }
-.tw { position: relative; min-height: 0; --tw: min(780px, 56vw); }
-.hero-kage { position: absolute; width: min(27vw, 42svh); right: 5%; bottom: 3%; pointer-events: none; }
-.term {
-  position: relative; z-index: 2; width: var(--tw);
-  display: flex; flex-direction: column; overflow: hidden;
-  background: var(--ink); border-radius: 4px;
-}
-.tbar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; min-height: 48px; padding: 0 20px 0 14px; border-bottom: 1px solid var(--line); }
-.ttl { font: 400 0.8125rem/1.5 var(--mono); color: var(--muted); }
-/* Shown only while the story plays: in the static stack each session carries its own caption. */
-.tabs { display: none; flex-wrap: wrap; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
-.tab { --on: 0; font: 400 0.8125rem/1.5 var(--mono); padding: 10px 10px 12px; color: var(--paper); opacity: calc(0.6 + 0.4 * var(--on)); box-shadow: inset 0 calc(-2px * var(--on)) 0 var(--paper); }
-.tview { position: relative; }
-.tview:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; }
-/* The hint and the spacer exist only when the terminal scrolls. */
-.shint { display: none; font: 400 0.8125rem/1.5 var(--mono); color: var(--muted); }
-.spacer { display: none; }
-.layer + .layer { border-top: 1px solid var(--line); }
-.tb { padding: 20px 24px 12px; font: 400 0.8125rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.ln { display: block; }
-.ps { color: var(--muted); font-weight: 600; }
-.cmd { font-weight: 600; }
-.grade { color: var(--scarf); font-weight: 600; font-size: 1rem; }
-.tag { display: inline-block; min-width: 5ch; padding: 0 4px; border-radius: 3px; font-weight: 600; text-align: center; }
-.s-crit .tag { background: var(--scarf); color: var(--ink); }
-.s-high .tag { background: var(--warn); color: var(--ink); }
-.s-med .tag { box-shadow: inset 0 0 0 1px var(--warn); color: var(--warn); }
-.s-low .tag { box-shadow: inset 0 0 0 1px var(--muted); color: var(--muted); }
-.rid { color: var(--muted); }
-.tgt, .why, .hint { padding-left: 11ch; }
-.tgt { font-weight: 600; }
-.why, .path, .cmt { color: var(--muted); }
-.hint, .add, .ok { color: var(--safe); }
-.del { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
-.ipt { font-size: 0.8125rem; }
-.src { margin: 0; padding: 10px 24px; font-size: 0.8125rem; color: var(--muted); border-top: 1px solid var(--line); background: var(--ink); }
-.src-tests { color: var(--warn); font-weight: 600; }
-
 /* Kage: float, blink, scarf tail (KAGE_CHARACTER.md). Default mood, used by the static story: alert. */
 .kage .eyes { opacity: 0; }
 .kage .m-alert { opacity: 1; }
@@ -184,9 +106,6 @@ h2 { margin: 0 0 24px; max-width: 16ch; font-size: clamp(2.4375rem, 1.2rem + 3.4
 .how { --night: var(--kb-piedra); --deep: var(--kb-piedra-clara); --paper: var(--kb-tinta); --muted: var(--kb-grafito); --line: var(--kb-linea-piedra); --safe: var(--kb-ok); --scarf: var(--kb-sello); max-width: none; padding-inline: max(var(--pad), calc((100vw - var(--max)) / 2)); background: var(--night); color: var(--paper); }
 .how, .tg, .install, .try { padding-block: 112px; }
 .install { border-top: 1px solid var(--line); }
-/* Below the fold: skip their style, layout and paint until they come near the viewport. This cut the
-   main-thread work on load that caused occasional Total Blocking Time spikes in Lighthouse. */
-.rules, .how, .tg, .install, .try, .foot { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
 .how h3, .install h3 { font-size: 1.5625rem; line-height: 1.25; margin: 64px 0 16px; }
 .prose { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; margin-top: 48px; }
 .prose p { margin: 0; font-size: 1.25rem; max-width: 60ch; }
@@ -270,52 +189,13 @@ h2 { margin: 0 0 24px; max-width: 16ch; font-size: clamp(2.4375rem, 1.2rem + 3.4
   .kage { animation: float 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
   .kage .blink { animation: blink 5.2s infinite; }
   .kage .tail { animation: tail 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-  /* Load-in: the scan prints line by line. Browsers without sibling-index() show it at once. */
-  @supports (animation-delay: calc(sibling-index() * 1ms)) {
-    .L-scan .ln { animation: type 10ms steps(1) both; animation-delay: calc(sibling-index() * 38ms + 250ms); }
-  }
 }
 @keyframes float { 50% { translate: 0 -4px; } }
 @keyframes blink { 0%, 95%, 100% { scale: 1 1; } 97.5% { scale: 1 0.08; } }
 @keyframes tail { 50% { rotate: 6deg; } }
-@keyframes type { from { visibility: hidden; } to { visibility: visible; } }
 
-/* Terminal story: the terminal is its own scroll box and only its scroll plays the sessions. The page
-   scrolls as any page does: nothing is pinned and no wheel or touch event is touched. At the end of the
-   box the browser hands the scroll back to the page. Only with scroll timelines AND motion allowed;
-   otherwise the four sessions stay stacked, each with its caption, and Kage stays alert.
-   animation-timeline sits in a separate, more specific rule after every `animation` shorthand: the
-   shorthand resets it, and a minifier may fold it into it. */
-@property --on { syntax: '<number>'; inherits: true; initial-value: 0; }
-@supports (animation-timeline: view()) and (timeline-scope: --a) {
+@supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .story > .stage { height: max(100svh, 620px); }
-    .story > .stage { timeline-scope: --story; }
-    .tw { display: flex; margin-top: 24px; }
-    .term { flex: none; max-height: 100%; height: 100%; }
-    .ttl { display: none; }
-    .tabs { display: flex; margin: 0; }
-    .shint { display: inline; order: 1; margin-left: auto; }
-    .tview { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; container-type: size; scroll-timeline: --story block; }
-    .deck { position: sticky; top: 0; height: 100cqh; display: grid; grid-template-rows: minmax(0, 1fr); }
-    .spacer { display: block; height: 240cqh; }
-    .layer { grid-area: 1 / 1; min-height: 0; display: flex; flex-direction: column; }
-    .layer + .layer { border-top: 0; }
-    .tbw { flex: 1; min-height: 0; overflow: hidden; container-type: size; }
-
-    .layer, .tab, .hero-kage .eyes, .hero-kage .rim, .L-scan .tb, .L-door .tb { animation: none linear both; }
-    .L-scan { animation-name: p-scan; } .L-fix { animation-name: p-fix; } .L-undo { animation-name: p-undo; } .L-door { animation-name: p-door; }
-    .t-scan { animation-name: t-scan; } .t-fix { animation-name: t-fix; } .t-undo { animation-name: t-undo; } .t-door { animation-name: t-door; }
-    .L-scan .tb { animation-name: scroll-scan; } .L-door .tb { animation-name: scroll-door; }
-    .hero-kage .m-alert { animation-name: k-alert; } .hero-kage .m-safe { animation-name: k-safe; }
-    .hero-kage .m-warn { animation-name: k-warn; } .hero-kage .m-neutral { animation-name: k-none; }
-    .hero-kage .rim { animation-name: k-rim; }
-
-    .story .layer, .story .tab, .story .hero-kage .eyes, .story .hero-kage .rim, .story .L-scan .tb, .story .L-door .tb {
-      animation-timeline: --story;
-    }
-
-    /* only the doors `kagectl fix` can close by itself shut as you pass them; the others stay open */
     .shuts .gap { animation: gap-shut linear both; }
     .rules .shuts .gap { animation-timeline: view(); animation-range: cover 42% cover 58%; }
     .pkt { animation: pkt linear both; }
@@ -323,22 +203,6 @@ h2 { margin: 0 0 24px; max-width: 16ch; font-size: clamp(2.4375rem, 1.2rem + 3.4
     .how .pkt { animation-timeline: --road; animation-range: contain 0% contain 90%; }
   }
 }
-/* Phases: scan 0–38 % (its output scrolls 10–36 %), fix 38–60, undo 60–78, close door 78–100. */
-@keyframes p-scan { 0%, 37.9% { opacity: 1; visibility: visible; } 38%, 100% { opacity: 0; visibility: hidden; } }
-@keyframes p-fix { 0%, 37.9% { opacity: 0; visibility: hidden; } 38%, 59.9% { opacity: 1; visibility: visible; } 60%, 100% { opacity: 0; visibility: hidden; } }
-@keyframes p-undo { 0%, 59.9% { opacity: 0; visibility: hidden; } 60%, 77.9% { opacity: 1; visibility: visible; } 78%, 100% { opacity: 0; visibility: hidden; } }
-@keyframes p-door { 0%, 77.9% { opacity: 0; visibility: hidden; } 78%, 100% { opacity: 1; visibility: visible; } }
-@keyframes t-scan { 0%, 37.9% { --on: 1; } 38%, 100% { --on: 0; } }
-@keyframes t-fix { 0%, 37.9% { --on: 0; } 38%, 59.9% { --on: 1; } 60%, 100% { --on: 0; } }
-@keyframes t-undo { 0%, 59.9% { --on: 0; } 60%, 77.9% { --on: 1; } 78%, 100% { --on: 0; } }
-@keyframes t-door { 0%, 77.9% { --on: 0; } 78%, 100% { --on: 1; } }
-@keyframes scroll-scan { 0%, 10% { translate: 0 0; } 36%, 100% { translate: 0 min(0px, calc(-100% + 100cqh)); } }
-@keyframes scroll-door { 0%, 82% { translate: 0 0; } 98%, 100% { translate: 0 min(0px, calc(-100% + 100cqh)); } }
-@keyframes k-alert { 0%, 37.9% { opacity: 1; } 38%, 100% { opacity: 0; } }
-@keyframes k-safe { 0%, 37.9% { opacity: 0; } 38%, 59.9% { opacity: 1; } 60%, 77.9% { opacity: 0; } 78%, 100% { opacity: 1; } }
-@keyframes k-warn { 0%, 59.9% { opacity: 0; } 60%, 77.9% { opacity: 1; } 78%, 100% { opacity: 0; } }
-@keyframes k-none { from, to { opacity: 0; } }
-@keyframes k-rim { 0%, 37.9% { stroke: #ff3b5c; } 38%, 100% { stroke: #b4bbe0; } }
 @keyframes gap-shut { to { background-size: 0% 100%; } }
 @keyframes pkt { to { transform: translate(var(--run-x, 0), var(--run-y, 0)); } }
 
@@ -354,15 +218,6 @@ h2 { margin: 0 0 24px; max-width: 16ch; font-size: clamp(2.4375rem, 1.2rem + 3.4
 }
 @media (max-width: 860px) {
   .sections { display: none; }
-  .stage { --fy: 306px; --dt: 196px; --dl: 4%; --dw: 21%; --dg: 2.6%; padding-bottom: 16px; }
-  h1 { align-self: start; margin-top: 68px; max-width: 16em; }
-  .tally { top: 168px; left: var(--pad); }
-  .tally-hint { display: none; }
-  .door > .open, .door > .shut { padding: 8px; }
-  .door .open { letter-spacing: -0.04em; }
-  .door .shut { font-size: 0.8125rem; letter-spacing: -0.03em; }
-  .tw { --tw: 100%; }
-  .hero-kage { width: 60px; top: calc(var(--fy) - 4px); bottom: auto; right: 0; z-index: 3; }
   .packet { display: grid; grid-template-columns: 24px 1fr; column-gap: 20px; }
   .packet figcaption, .skipped { grid-column: 1 / -1; }
   .skipped { width: auto; margin: 16px 0 24px 44px; }
@@ -374,12 +229,6 @@ h2 { margin: 0 0 24px; max-width: 16ch; font-size: clamp(2.4375rem, 1.2rem + 3.4
 @media (max-width: 760px) {
   .top { height: 56px; gap: 8px; }
   .lang a { min-width: 36px; }
-  .tbar { padding: 8px 12px; gap: 4px; }
-  .shint { order: 0; margin-left: 0; }
-  .tab { padding: 8px 6px; }
-  .tb { padding: 14px 12px 8px; }
-  .src { padding: 8px 12px; }
-  .tgt, .why, .hint { padding-left: 2ch; }
   .rules { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 80px 64px; }
   .rules-side { top: 8px; z-index: 2; justify-self: end; margin-bottom: -112px; }
   .rules-kage { width: 104px; }

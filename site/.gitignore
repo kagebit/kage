@@ -9,3 +9,7 @@ docs/lighthouse/
 C:*
 # Local Cloudflare emulation
 .wrangler/
+# Written by scripts/downloads.sh on every build
+public/download/
+public/install.sh
+public/setup.md
