@@ -1,7 +1,7 @@
 # Maintainer: kagebit <kagebit.factoid863@aleeas.com>
 # aarch64 is compiled but untested. The hashes come from the release's checksums.txt.
 pkgname=kagectl-bin
-pkgver=0.6.1
+pkgver=0.6.2
 pkgrel=1
 pkgdesc="Finds Docker ports that are reachable although your firewall seems to block them"
 arch=('x86_64' 'aarch64')
@@ -13,8 +13,8 @@ provides=('kagectl')
 conflicts=('kagectl')
 source_x86_64=("${url}/releases/download/v${pkgver}/kagectl_${pkgver}_linux_amd64.tar.gz")
 source_aarch64=("${url}/releases/download/v${pkgver}/kagectl_${pkgver}_linux_arm64.tar.gz")
-sha256sums_x86_64=('9a0427103cf1f97a9e24c101174ca388382b03a34594da1b959ddc64f0651ffe')
-sha256sums_aarch64=('3e20cad5b29e81fed2bc570a9e1b7a23db37e2fe6cf8dd4f44f95d017c1aeb52')
+sha256sums_x86_64=('03da8f3d671c2fb1d2d17a75b9640e79bd4cd1882a7a68ee08990904af935b60')
+sha256sums_aarch64=('43f5f4186075e1be4b164da57933ebcafa7a16f1605d5335e04117cae10df10a')
 
 package() {
   install -Dm0755 kagectl "${pkgdir}/usr/bin/kagectl"
