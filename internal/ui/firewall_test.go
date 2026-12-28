@@ -12,7 +12,7 @@ var exposed = []model.Service{{Name: "web", Ports: []model.Port{{HostPort: 80, C
 func TestFirewallWithoutUFWNamesTheBackendAndExplainsTheBypass(t *testing.T) {
 	r := model.Report{Grade: "A", Services: exposed, Firewall: &model.FirewallStatus{Backend: "iptables-nft", IPTables: "nf_tables", Rules: "needs_root"}}
 	for lang, want := range map[string][]string{
-		"en": {"iptables (nf_tables)", "sudo kagectl scan", "PREROUTING", "FORWARD, not INPUT", "DOCKER-USER", "docs.docker.com/engine/network/packet-filtering-firewalls"},
+		"en": {"iptables (nf_tables)", "sudo kagectl scan", "sudo install -m 0755 ~/.local/bin/kagectl /usr/local/bin/kagectl", "PREROUTING", "FORWARD, not INPUT", "DOCKER-USER", "docs.docker.com/engine/network/packet-filtering-firewalls"},
 		"es": {"iptables (nf_tables)", "sudo kagectl scan", "PREROUTING", "FORWARD, no por INPUT", "DOCKER-USER", "docs.docker.com/engine/network/packet-filtering-firewalls"},
 	} {
 		out := render(t, r, Options{NoColor: true, Lang: lang})

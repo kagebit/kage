@@ -8,6 +8,16 @@ El historial se mantiene en inglés en `CHANGELOG.md`; esta página lo reproduce
 
 ## [Unreleased]
 
+### Changed
+- Grade: medium and low findings now cost points once per rule, not once per service, so a homelab with
+  many containers no longer drops to 0 on hygiene alone. Critical and high still count in every service.
+  Also in the web checker.
+
+### Fixed
+- The hint to read the firewall rules says what to do when `sudo` cannot find `kagectl`.
+- The "Debian and Ubuntu only" firewall warning is translated.
+- Services that share a name are listed by container name.
+
 ## [0.6.1] - 2026-12-28
 
 ### Fixed

@@ -112,7 +112,7 @@ Written. Backup: ~/homelab/compose.yml.kage-20261121T130946Z.bak
 Undo with: kagectl undo
 ```
 
-Cada hallazgo lleva una penalización (crítico 25, alto 12, medio 6, bajo 2). La puntuación empieza en 100 y se traduce en una nota de A a F.
+Cada hallazgo lleva una penalización (crítico 25, alto 12, medio 6, bajo 2). Los de gravedad media y baja cuentan una vez por regla, aunque se repitan en muchos servicios. La puntuación empieza en 100 y se traduce en una nota de A a F.
 
 ### Códigos de salida y CI
 | Código | Significado |

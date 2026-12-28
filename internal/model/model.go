@@ -45,6 +45,7 @@ type EnvVar struct {
 // Service is the single view the rules run on, whether it comes from a compose file or a container.
 type Service struct {
 	Name           string
+	Container      string // the running container's own name; empty for a compose file
 	Source         Source
 	Image          string
 	Build          bool // has a build: section
@@ -76,7 +77,12 @@ type Finding struct {
 	Allowed  bool              `json:"allowed"`
 	// ComposeFile is where the service was defined; empty for a plain docker run.
 	ComposeFile string `json:"-"`
+	Container   string `json:"-"`
 }
+
+// UnsupportedDistro is the warning on a system that is not Debian or Ubuntu. It stays in
+// English in JSON; the terminal output translates it.
+const UnsupportedDistro = "kage understands UFW on Debian and Ubuntu only"
 
 type FirewallStatus struct {
 	// "ufw" | "iptables-nft" | "iptables-legacy" | "nftables" | "none" | "unknown"

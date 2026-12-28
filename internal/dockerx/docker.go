@@ -60,8 +60,10 @@ func (c *Client) ListServices(ctx context.Context) ([]model.Service, error) {
 // toService maps an inspect result to the model. It deliberately ignores Config.Env:
 // kage never reads the environment of a running container (THREAT_MODEL T-I3).
 func toService(in container.InspectResponse) model.Service {
+	name := strings.TrimPrefix(in.Name, "/")
 	svc := model.Service{
-		Name:        strings.TrimPrefix(in.Name, "/"),
+		Name:        name,
+		Container:   name,
 		Source:      model.SourceRuntime,
 		ContainerID: in.ID,
 	}

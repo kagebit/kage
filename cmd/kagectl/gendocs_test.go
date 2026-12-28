@@ -140,9 +140,9 @@ func rulesPage(set *rules.Set, lang string) string {
 		gs = append(gs, fmt.Sprintf("%s ≥ %d", g, set.Scoring.Grades[g]))
 	}
 	if lang == "es" {
-		b.WriteString("Notas: " + strings.Join(gs, ", ") + "; por debajo, F.\n\n")
+		b.WriteString("Las críticas y altas cuentan en cada servicio; las medias y bajas, una vez por regla. Notas: " + strings.Join(gs, ", ") + "; por debajo, F.\n\n")
 	} else {
-		b.WriteString("Grades: " + strings.Join(gs, ", ") + "; below that, F.\n\n")
+		b.WriteString("Critical and high count in every service; medium and low count once per rule. Grades: " + strings.Join(gs, ", ") + "; below that, F.\n\n")
 	}
 	for _, r := range set.Rules {
 		fmt.Fprintf(&b, "## %s · %s\n\n", r.ID, r.Title[lang])

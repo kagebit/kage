@@ -156,6 +156,23 @@ func TestScoreAndGrade(t *testing.T) {
 	}
 }
 
+// A big homelab repeats the same hygiene finding in every service; that must not sink the grade.
+func TestHygieneScoresOncePerRuleAndDoorsEveryTime(t *testing.T) {
+	set := mustDefault(t)
+	f := func(rule, sev string, n int) (out []model.Finding) {
+		for range n {
+			out = append(out, model.Finding{RuleID: rule, Severity: sev})
+		}
+		return out
+	}
+	if score, grade := set.Score(append(f("R8", "medium", 30), f("R9", "low", 30)...)); score != 92 || grade != "A" {
+		t.Fatalf("hygiene: got %d %s, want 92 A", score, grade)
+	}
+	if score, _ := set.Score(f("R4", "high", 3)); score != 64 {
+		t.Fatalf("doors: got %d, want 64", score)
+	}
+}
+
 func TestAllowedFindingsDoNotScore(t *testing.T) {
 	score, grade := mustDefault(t).Score([]model.Finding{{Severity: "critical", Allowed: true}})
 	if score != 100 || grade != "A" {

@@ -41,7 +41,8 @@ var words = map[string]map[string]string{
 		"fw_bypass": "UFW is active, but Docker publishes past it:", "fw_ok": "UFW is active and no published port gets past it.",
 		"fw_off": "UFW is installed but not enabled.", "fw_none": "No UFW found on this host.",
 		"fw_backend": "No UFW; the firewall is %s.",
-		"rules_root": "kage cannot read the live rules without root (CAP_NET_ADMIN). To see them: sudo kagectl scan",
+		"distro":     model.UnsupportedDistro,
+		"rules_root": "kage cannot read the live rules without root (CAP_NET_ADMIN). To see them: sudo kagectl scan (if sudo says \"command not found\", first run: sudo install -m 0755 ~/.local/bin/kagectl /usr/local/bin/kagectl)",
 		"rules_du":   "DOCKER-USER has %d rule(s) of your own.",
 		"rules_nft":  "nftables ruleset read. Docker runs on its nftables backend, which has no DOCKER-USER chain.",
 		"rules_fail": "kage could not list the rules (is there a DOCKER-USER chain?).",
@@ -55,7 +56,8 @@ var words = map[string]map[string]string{
 		"fw_bypass": "UFW está activo, pero Docker publica saltándoselo:", "fw_ok": "UFW está activo y ningún puerto publicado se lo salta.",
 		"fw_off": "UFW está instalado pero no activado.", "fw_none": "No hay UFW en este host.",
 		"fw_backend": "Sin UFW; el firewall es %s.",
-		"rules_root": "kage no puede leer las reglas en vivo sin root (CAP_NET_ADMIN). Para verlas: sudo kagectl scan",
+		"distro":     "kage solo entiende UFW en Debian y Ubuntu",
+		"rules_root": "kage no puede leer las reglas en vivo sin root (CAP_NET_ADMIN). Para verlas: sudo kagectl scan (si sudo dice \"command not found\", antes: sudo install -m 0755 ~/.local/bin/kagectl /usr/local/bin/kagectl)",
 		"rules_du":   "DOCKER-USER tiene %d regla(s) tuya(s).",
 		"rules_nft":  "Leído el ruleset de nftables. Docker usa su backend nftables, que no tiene cadena DOCKER-USER.",
 		"rules_fail": "kage no pudo listar las reglas (¿existe la cadena DOCKER-USER?).",
@@ -118,6 +120,7 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 	if len(order) == 0 && allowed == 0 && unparsed == 0 {
 		fmt.Fprintf(out, "%s\n", lipgloss.NewStyle().Foreground(safe).Render(t["clean"]))
 	}
+	repeated := repeatedNames(r.Services)
 	const indent = "           "
 	for _, id := range order {
 		fs := groups[id]
@@ -127,6 +130,9 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 		fmt.Fprintf(out, " %s  %-3s %s\n", badge, id, bold.Render(set.Text(id, "title", o.Lang, first.Vars)))
 		targets := make([]string, len(fs))
 		for i, f := range fs {
+			if repeated[f.Service] && f.Container != "" {
+				f.Service = f.Container // "yema · yema · yema" says nothing
+			}
 			targets[i] = target(f)
 		}
 		fmt.Fprintf(out, "%s%s\n", indent, strings.Join(targets, " · "))
@@ -143,7 +149,7 @@ func Render(w io.Writer, r model.Report, set *rules.Set, o Options) error {
 			fmt.Fprintf(out, "%s\n", rulesLine)
 		}
 		if fw.Unsupported != "" {
-			fmt.Fprintf(out, "%s\n", dim.Render(clean(fw.Unsupported)))
+			fmt.Fprintf(out, "%s\n", dim.Render(clean(Unsupported(fw, o.Lang))))
 		}
 		if anyExposed(r.Services) {
 			fmt.Fprintf(out, "%s\n", dim.Render(why))
@@ -172,6 +178,23 @@ func FirewallText(fw *model.FirewallStatus, lang string) (backend, rulesLine, wh
 		}
 	}
 	return firewallLine(fw, t), rulesLine, t["fw_why"]
+}
+
+// Unsupported is fw's warning in lang; other errors are passed through as they came.
+func Unsupported(fw *model.FirewallStatus, lang string) string {
+	if t := words[lang]; t != nil && fw.Unsupported == model.UnsupportedDistro {
+		return t["distro"]
+	}
+	return fw.Unsupported
+}
+
+func repeatedNames(services []model.Service) map[string]bool {
+	seen, repeated := map[string]bool{}, map[string]bool{}
+	for _, svc := range services {
+		repeated[svc.Name] = seen[svc.Name] || repeated[svc.Name]
+		seen[svc.Name] = true
+	}
+	return repeated
 }
 
 func anyExposed(services []model.Service) bool {

@@ -47,8 +47,9 @@ type Set struct {
 	SchemaVersion int            `yaml:"schema_version"`
 	Severities    map[string]int `yaml:"severities"`
 	Scoring       struct {
-		Start  int            `yaml:"start"`
-		Grades map[string]int `yaml:"grades"`
+		Start       int            `yaml:"start"`
+		OncePerRule []string       `yaml:"once_per_rule"`
+		Grades      map[string]int `yaml:"grades"`
 	} `yaml:"scoring"`
 	Rules []Rule `yaml:"rules"`
 }
@@ -145,6 +146,7 @@ func (s *Set) Evaluate(services []model.Service) []model.Finding {
 			for _, f := range checks[r.Check](s, r, svc) {
 				f.RuleID, f.Severity, f.Autofix = r.ID, r.Severity, r.Autofix
 				f.Service, f.Source, f.ComposeFile = svc.Name, svc.Source, svc.ComposeFile
+				f.Container = svc.Container
 				out = append(out, f)
 			}
 		}
@@ -172,16 +174,24 @@ func ruleNumber(id string) int {
 	return n
 }
 
-// Score subtracts each finding's penalty from the start, floors at zero and maps to a grade.
-// Allowed findings do not count.
-func (s *Set) Score(findings []model.Finding) (int, string) {
-	score := s.Scoring.Start
+// Penalty adds up what the findings cost. Allowed findings cost nothing, and a severity in
+// scoring.once_per_rule costs once per rule, however many services repeat it.
+func (s *Set) Penalty(findings []model.Finding) int {
+	total := 0
+	counted := map[string]bool{}
 	for _, f := range findings {
-		if !f.Allowed {
-			score -= s.Severities[f.Severity]
+		if f.Allowed || counted[f.RuleID] {
+			continue
 		}
+		counted[f.RuleID] = slices.Contains(s.Scoring.OncePerRule, f.Severity)
+		total += s.Severities[f.Severity]
 	}
-	score = max(score, 0)
+	return total
+}
+
+// Score subtracts the penalty from the start, floors at zero and maps to a grade.
+func (s *Set) Score(findings []model.Finding) (int, string) {
+	score := max(s.Scoring.Start-s.Penalty(findings), 0)
 	grade, best := "F", -1
 	for g, minimum := range s.Scoring.Grades {
 		if score >= minimum && minimum > best {

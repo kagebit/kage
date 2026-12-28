@@ -6,7 +6,7 @@ description: "What each kage rule checks, its severity and how to fix it, from r
 
 Generated from `rules/rules.yaml` (schema version 1), the same source Compose City uses.
 
-The score starts at 100 and each finding subtracts by severity: critical 25, high 12, medium 6, low 2. Grades: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 55, E ≥ 40; below that, F.
+The score starts at 100 and each finding subtracts by severity: critical 25, high 12, medium 6, low 2. Critical and high count in every service; medium and low count once per rule. Grades: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 55, E ≥ 40; below that, F.
 
 ## R1 · Database port open to every interface
 

@@ -36,7 +36,7 @@ const en = {
     h2: 'Ten doors kage checks',
     intro:
       'Docker publishes ports in its own firewall chain, ahead of the rules UFW manages. A line like "3306:3306" puts your database on every interface even when UFW says "deny incoming".',
-    lede: 'Each finding costs points: critical {critical}, high {high}, medium {medium}, low {low}. The score starts at {start} and maps to a grade from A to F.',
+    lede: 'Each finding costs points: critical {critical}, high {high}, medium {medium}, low {low}. Medium and low count once per rule. The score starts at {start} and maps to a grade from A to F.',
     sev: { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' },
     points: '−{n} points',
     autofix: 'kagectl fix can bind it to 127.0.0.1',
@@ -163,7 +163,7 @@ const es: Shape = {
     h2: 'Diez puertas que revisa kage',
     intro:
       'Docker publica los puertos en su propia cadena del firewall, antes que las reglas que gestiona UFW. Una línea como "3306:3306" deja tu base de datos en todas las interfaces aunque UFW diga "deny incoming".',
-    lede: 'Cada aviso resta puntos: crítico {critical}, alto {high}, medio {medium}, bajo {low}. La nota empieza en {start} y se traduce a una letra de la A a la F.',
+    lede: 'Cada aviso resta puntos: crítico {critical}, alto {high}, medio {medium}, bajo {low}. Los medios y bajos cuentan una vez por regla. La nota empieza en {start} y se traduce a una letra de la A a la F.',
     sev: { critical: 'Crítico', high: 'Alto', medium: 'Medio', low: 'Bajo' },
     points: '−{n} puntos',
     autofix: 'kagectl fix puede atarlo a 127.0.0.1',

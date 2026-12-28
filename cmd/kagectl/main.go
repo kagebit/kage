@@ -246,7 +246,7 @@ func newRoot(d deps) *cobra.Command {
 				backend, rulesLine, why := ui.FirewallText(&fw, lang(cfg))
 				switch {
 				case fw.Unsupported != "":
-					line("WARN", "firewall", fw.Unsupported)
+					line("WARN", "firewall", ui.Unsupported(&fw, lang(cfg)))
 				case fw.Backend == "none" || fw.Backend == "ufw" && !fw.UFWActive:
 					line("WARN", "firewall", backend)
 				default:

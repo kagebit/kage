@@ -112,7 +112,7 @@ Written. Backup: ~/homelab/compose.yml.kage-20261121T130946Z.bak
 Undo with: kagectl undo
 ```
 
-Each finding carries a penalty (critical 25, high 12, medium 6, low 2). The score starts at 100 and maps to a grade from A to F.
+Each finding carries a penalty (critical 25, high 12, medium 6, low 2). Medium and low findings count once per rule, however many services repeat them. The score starts at 100 and maps to a grade from A to F.
 
 ### Exit codes and CI
 | Code | Meaning |

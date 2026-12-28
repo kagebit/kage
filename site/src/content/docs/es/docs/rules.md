@@ -6,7 +6,7 @@ description: "Qué comprueba cada regla de kage, su gravedad y cómo arreglarlo,
 
 Generada desde `rules/rules.yaml` (versión de esquema 1), la misma fuente que usa Compose City.
 
-La nota empieza en 100 y cada aviso resta según su gravedad: crítica 25, alta 12, media 6, baja 2. Notas: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 55, E ≥ 40; por debajo, F.
+La nota empieza en 100 y cada aviso resta según su gravedad: crítica 25, alta 12, media 6, baja 2. Las críticas y altas cuentan en cada servicio; las medias y bajas, una vez por regla. Notas: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 55, E ≥ 40; por debajo, F.
 
 ## R1 · Puerto de base de datos abierto en todas las interfaces
 

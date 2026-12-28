@@ -210,10 +210,9 @@ func TestReferenceCases(t *testing.T) {
 				t.Fatal(err)
 			}
 			findings := set.Evaluate(services)
-			byRule, penalty := map[string]int{}, 0
+			byRule, penalty := map[string]int{}, set.Penalty(findings)
 			for _, f := range findings {
 				byRule[f.RuleID]++
-				penalty += set.Severities[f.Severity]
 			}
 			if !reflect.DeepEqual(byRule, c.ByRule) {
 				t.Errorf("findings by rule: got %v, want %v", byRule, c.ByRule)

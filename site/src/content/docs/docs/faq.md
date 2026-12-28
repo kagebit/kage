@@ -37,7 +37,7 @@ Docker publishes ports through its own rules (DNAT, then the `FORWARD` chain), s
 
 ### What does the grade from A to F mean?
 
-The score starts at 100 and each finding takes points off: critical 25, high 12, medium 6, low 2. The score maps to a grade. The ten checks, from a database open to the network to a missing healthcheck or restart policy, are listed in [Rules](/docs/rules/).
+The score starts at 100 and each finding takes points off: critical 25, high 12, medium 6, low 2. Medium and low count once per rule, however many services repeat them. The score maps to a grade. The ten checks, from a database open to the network to a missing healthcheck or restart policy, are listed in [Rules](/docs/rules/).
 
 ### A port is open on purpose. Can I stop the warning?
 

@@ -42,7 +42,7 @@ func inspect() container.InspectResponse {
 func TestToServiceMapsWhatTheRulesNeed(t *testing.T) {
 	got := toService(inspect())
 	want := model.Service{
-		Name: "db", Source: model.SourceRuntime, Image: "mariadb:11.4", ContainerID: "0123456789abcdef",
+		Name: "db", Container: "homelab-db-1", Source: model.SourceRuntime, Image: "mariadb:11.4", ContainerID: "0123456789abcdef",
 		ComposeFile: "/srv/homelab/docker-compose.yml", ComposeWorkDir: "/srv/homelab",
 		ComposeFiles: []string{"/srv/homelab/docker-compose.yml", "/srv/homelab/override.yml"},
 		Ports: []model.Port{

@@ -20,6 +20,7 @@ severities:            # penalty subtracted per finding
 
 scoring:
   start: 100           # score = max(0, start - sum of penalties); allowed findings do not count
+  once_per_rule: [medium, low]   # hygiene: costs once per rule, however many services repeat it
   grades:              # minimum score for each grade; below E is F
     A: 90
     B: 80

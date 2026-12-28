@@ -25,7 +25,7 @@ Grade F  0/100
            Remove the mount. If the service really needs the Docker API, put a filtering socket proxy in front of it.
 ```
 
-Cada hallazgo resta puntos (crítico 25, alto 12, medio 6, bajo 2). La puntuación empieza en 100 y se traduce en una nota de la A a la F. Con `--lang es` la salida sale en español, y puedes repetir `--file` para varios archivos.
+Cada hallazgo resta puntos (crítico 25, alto 12, medio 6, bajo 2). Los medios y bajos cuentan una vez por regla. La puntuación empieza en 100 y se traduce en una nota de la A a la F. Con `--lang es` la salida sale en español, y puedes repetir `--file` para varios archivos.
 
 ## 2. Escanear una máquina en vivo
 

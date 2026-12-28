@@ -25,7 +25,7 @@ Grade F  0/100
            Remove the mount. If the service really needs the Docker API, put a filtering socket proxy in front of it.
 ```
 
-Each finding carries a penalty (critical 25, high 12, medium 6, low 2). The score starts at 100 and maps to a grade from A to F. Add `--lang es` for Spanish output and `--file` more than once for several files.
+Each finding carries a penalty (critical 25, high 12, medium 6, low 2). Medium and low count once per rule. The score starts at 100 and maps to a grade from A to F. Add `--lang es` for Spanish output and `--file` more than once for several files.
 
 ## 2. Scan a live machine
 

@@ -37,7 +37,7 @@ Docker publica los puertos con sus propias reglas (DNAT y luego la cadena `FORWA
 
 ### ¿Qué significa la nota de la A a la F?
 
-La puntuación empieza en 100 y cada hallazgo resta: crítico 25, alto 12, medio 6, bajo 2. La puntuación se convierte en una nota. Las diez comprobaciones, desde una base de datos abierta a la red hasta un healthcheck o una política de reinicio que faltan, están en [Reglas](/es/docs/rules/).
+La puntuación empieza en 100 y cada hallazgo resta: crítico 25, alto 12, medio 6, bajo 2. Los de gravedad media y baja cuentan una vez por regla. La puntuación se convierte en una nota. Las diez comprobaciones, desde una base de datos abierta a la red hasta un healthcheck o una política de reinicio que faltan, están en [Reglas](/es/docs/rules/).
 
 ### Un puerto está abierto a propósito. ¿Puedo quitar el aviso?
 

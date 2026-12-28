@@ -41,7 +41,7 @@ type Host struct {
 func (h Host) Status(ctx context.Context, published []model.Port) (model.FirewallStatus, error) {
 	st := model.FirewallStatus{Backend: "none", Rules: RulesNeedRoot}
 	if release, _ := h.ReadFile(osRelease); !debianLike(string(release)) {
-		st.Unsupported = "kage v1 understands UFW on Debian and Ubuntu only"
+		st.Unsupported = model.UnsupportedDistro
 	}
 	if h.DockerBackend != nil {
 		st.DockerBackend = h.DockerBackend(ctx)

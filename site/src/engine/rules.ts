@@ -33,7 +33,7 @@ export interface Rule {
 }
 export interface RuleSet {
   severities: Record<string, number>;
-  scoring: { start: number; grades: Record<string, number> };
+  scoring: { start: number; once_per_rule?: string[]; grades: Record<string, number> };
   rules: Rule[];
 }
 export type Lang = 'en' | 'es';
@@ -144,7 +144,12 @@ export function evaluate(services: Service[], set: RuleSet = defaultRules): Find
 
 export function score(findings: Finding[], set: RuleSet = defaultRules): { score: number; grade: string } {
   let total = set.scoring.start;
-  for (const f of findings) if (!f.allowed) total -= set.severities[f.severity];
+  const counted = new Set<string>();
+  for (const f of findings) {
+    if (f.allowed || counted.has(f.ruleID)) continue;
+    if (set.scoring.once_per_rule?.includes(f.severity)) counted.add(f.ruleID);
+    total -= set.severities[f.severity];
+  }
   total = Math.max(total, 0);
   let grade = 'F';
   let best = -1;
