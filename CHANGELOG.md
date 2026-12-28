@@ -3,6 +3,11 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.6.0] - 2026-12-28
+
+- `kagectl mcp`: a read-only scan tool for AI agents.
+- The web page offers the downloads, a live compose checker and `setup.md` for agents.
 ### Added
 - `kagectl mcp`: a Model Context Protocol server over stdio with one read-only tool, `scan`, which returns the
   same JSON report as `kagectl scan --json` (running containers, or compose files). It changes nothing.

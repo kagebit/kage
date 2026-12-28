@@ -3,9 +3,16 @@ title: Instalación
 description: Compila kagectl desde el código o instala una compilación local con el script; plataformas y límites de la suma SHA-256.
 ---
 
-:::note
-Todavía no hay ninguna release publicada, así que no hay descarga. Hoy valen dos caminos: compilar desde el código, o generar una instantánea local e instalarla con el script.
-:::
+## Descargar
+
+Los archivos para Linux y macOS están en la [portada](/es/#download), con su `checksums.txt`. El instalador de esa página descarga y comprueba el de tu máquina:
+
+```bash
+curl -fsSLO https://kagebit-kage.pages.dev/install.sh
+sh install.sh
+```
+
+El código fuente aún no es público: las dos secciones siguientes son para quien tiene acceso a él.
 
 ## Compilar desde el código
 
@@ -36,14 +43,14 @@ sudo sh scripts/install.sh --system --from-dir dist  # sistema: /usr/local/bin/k
 | `--system` (necesita root) | `/usr/local/bin/kagectl`, de root, modo 0755 | Quieres el [guardián](/es/docs/guard/). `sudo kagectl guard on` rechaza un binario que no es de root. |
 | `--from-dir DIR` | (se combina con cualquiera) | Instala desde una compilación local de instantánea. |
 
-Sin `--from-dir`, el script descarga desde una URL que es un marcador (PLACEHOLDER) hasta que exista una release pública, y se niega a ejecutarse con ella. Si `~/.local/bin` no está en tu `PATH`, el script te dice que lo añadas.
+Sin `--from-dir`, el `install.sh` publicado en la web descarga desde la propia web; el del repositorio lleva una URL marcador y se niega a ejecutarse con ella. Si `~/.local/bin` no está en tu `PATH`, el script te dice que lo añadas.
 
 ## Comprobación SHA-256 y su límite
 
 El script comprueba el archivo contra `checksums.txt` antes de extraer nada, e instala un único archivo regular.
 
 :::caution
-Esa comprobación solo detecta una descarga corrupta, no una release manipulada: `checksums.txt` viene del mismo sitio que el archivo. La firma de las releases (cosign o minisign) está pendiente y llegará antes de publicar. Con `--from-dir`, las sumas están junto al archivo, así que la comprobación no añade más confianza que la del propio directorio.
+Esa comprobación solo detecta una descarga corrupta, no una release manipulada: `checksums.txt` viene del mismo sitio que el archivo. La firma de las releases (cosign o minisign) aún está pendiente. Con `--from-dir`, las sumas están junto al archivo, así que la comprobación no añade más confianza que la del propio directorio.
 :::
 
 ## Homebrew y AUR

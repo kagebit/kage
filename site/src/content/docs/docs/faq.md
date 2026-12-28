@@ -19,7 +19,7 @@ Nothing. The code is licensed under Apache-2.0. The names "Kage" and "kagebit" a
 
 ### Can I download it?
 
-Not yet: there is no public release. Today you build it from source (Go 1.27.5 or newer). See [Install](/docs/install/).
+Yes: the archives for Linux and macOS are on the [front page](/#download). The source code is not public yet. See [Install](/docs/install/).
 
 ### Which platforms does it run on?
 

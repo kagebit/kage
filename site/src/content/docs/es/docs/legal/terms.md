@@ -1,6 +1,6 @@
 ---
 title: Términos y licencia
-description: Un resumen claro de la licencia Apache-2.0 que cubre el código de kage y de los riesgos de usarlo; borrador pendiente de revisión.
+description: Un resumen claro de la licencia Apache-2.0 que cubre el código de kage y de los riesgos de usarlo.
 ---
 
 El código de kage tiene licencia **Apache License, Version 2.0**. Esta página es un resumen en lenguaje llano; el texto completo es el archivo `LICENSE` que se distribuye con kage, y es la única versión con validez. El archivo `NOTICE` también se distribuye con él.

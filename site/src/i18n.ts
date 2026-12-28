@@ -97,7 +97,7 @@ const en = {
   install: {
     h2: 'Download',
     none: 'This build has no files to download.',
-    preview: 'Preview build {version}, not a tagged release yet.',
+    preview: 'Version {version}.',
     tested: 'tested',
     untested: 'compiled, untested',
     stepsH: 'Install from the terminal',
@@ -131,7 +131,7 @@ const en = {
   footer: {
     license: 'Code under the Apache-2.0 licence.',
     tm: 'The names “Kage” and “kagebit” and the mascot are not covered by the code licence.',
-    status: 'Preview. The source code is not public yet.',
+    status: 'The source code is not public yet.',
   },
 };
 
@@ -224,7 +224,7 @@ const es: Shape = {
   install: {
     h2: 'Descargar',
     none: 'Esta compilación no trae archivos para descargar.',
-    preview: 'Vista previa {version}, todavía no es una versión etiquetada.',
+    preview: 'Versión {version}.',
     tested: 'probada',
     untested: 'compilada, sin probar',
     stepsH: 'Instalar desde la terminal',
@@ -258,7 +258,7 @@ const es: Shape = {
   footer: {
     license: 'Código bajo licencia Apache-2.0.',
     tm: 'Los nombres «Kage» y «kagebit» y la mascota no quedan cubiertos por la licencia del código.',
-    status: 'Vista previa. El código aún no es público.',
+    status: 'El código aún no es público.',
   },
 };
 

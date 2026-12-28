@@ -19,7 +19,7 @@ Nada. El código tiene licencia Apache-2.0. Los nombres «Kage» y «kagebit» y
 
 ### ¿Puedo descargarlo?
 
-Todavía no: no hay ninguna versión publicada. Hoy se compila desde el código fuente (Go 1.27.5 o posterior). Mira [Instalación](/es/docs/install/).
+Sí: los archivos para Linux y macOS están en la [portada](/es/#download). El código fuente aún no es público. Mira [Instalación](/es/docs/install/).
 
 ### ¿En qué plataformas funciona?
 
@@ -103,7 +103,7 @@ Es como llega hasta ti: creas tu propio bot y Kage envía avisos con botones. Ka
 
 ### ¿Puedo usarlo en producción con confianza?
 
-Trátalo como una herramienta temprana. Aún no hay versión publicada, solo está probado linux/amd64 y **Cerrar puerta** se ha probado en una máquina virtual desechable con `iptables-nft` (mediante una herramienta de pruebas, no desde el botón de Telegram), no en producción. Contrasta sus resultados con `docker ps` en tu instalación.
+Trátalo como una herramienta temprana. Es una versión 0.x: solo está probado linux/amd64 y **Cerrar puerta** se ha probado en una máquina virtual desechable con `iptables-nft` (mediante una herramienta de pruebas, no desde el botón de Telegram), no en producción. Contrasta sus resultados con `docker ps` en tu instalación.
 
 ### ¿Puedo fiarme de `kagectl exposure`?
 

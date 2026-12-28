@@ -7,6 +7,11 @@ description: "Historial de versiones de kage, desde CHANGELOG.md."
 El historial se mantiene en inglés en `CHANGELOG.md`; esta página lo reproduce tal cual.
 
 ## [Unreleased]
+
+## [0.6.0] - 2026-12-28
+
+- `kagectl mcp`: a read-only scan tool for AI agents.
+- The web page offers the downloads, a live compose checker and `setup.md` for agents.
 ### Added
 - `kagectl mcp`: a Model Context Protocol server over stdio with one read-only tool, `scan`, which returns the
   same JSON report as `kagectl scan --json` (running containers, or compose files). It changes nothing.

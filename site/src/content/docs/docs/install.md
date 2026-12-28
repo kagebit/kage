@@ -3,9 +3,16 @@ title: Install
 description: Build kagectl from source or install a local build with the install script; platforms and checksum limits.
 ---
 
-:::note
-No release is published yet, so there is no download. Two ways work today: build from source, or build a local snapshot and install it with the script.
-:::
+## Download
+
+The Linux and macOS archives are on the [front page](/#download), with their `checksums.txt`. The installer there downloads and checks the one for your machine:
+
+```bash
+curl -fsSLO https://kagebit-kage.pages.dev/install.sh
+sh install.sh
+```
+
+The source code is not public yet: the next two sections are for those who have access to it.
 
 ## Build from source
 
@@ -36,7 +43,7 @@ sudo sh scripts/install.sh --system --from-dir dist  # system: /usr/local/bin/ka
 | `--system` (needs root) | `/usr/local/bin/kagectl`, owned by root, mode 0755 | You want the [guard](/docs/guard/). `sudo kagectl guard on` refuses a binary that root does not own. |
 | `--from-dir DIR` | (combines with either) | Install from a local snapshot build. |
 
-Without `--from-dir` the script downloads from a URL that is a placeholder until a public release exists, and it refuses to run with it. If `~/.local/bin` is not in your `PATH`, the script tells you to add it.
+Without `--from-dir`, the `install.sh` published on the site downloads from the site; the one in the repository holds a placeholder URL and refuses to run with it. If `~/.local/bin` is not in your `PATH`, the script tells you to add it.
 
 ## SHA-256 check and its limit
 

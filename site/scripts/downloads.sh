@@ -1,6 +1,6 @@
 #!/bin/sh
-# Fills the download page: kagectl for the four platforms (a preview built from this checkout, not a
-# tagged release), an install.sh that points at this site, and setup.md for AI agents.
+# Fills the download page: kagectl for the four platforms (a release when HEAD is tagged, a snapshot
+# otherwise), an install.sh that points at this site, and setup.md for AI agents.
 # Everything it writes is git-ignored. Run by `npm run build`; SITE_URL is the public address.
 set -eu
 cd "$(dirname "$0")/.."
@@ -13,7 +13,8 @@ if ! command -v goreleaser >/dev/null; then
   echo "downloads: goreleaser not found, the page will offer no files" >&2
   exit 0
 fi
-(cd .. && goreleaser release --snapshot --clean >/dev/null 2>&1) || { echo "downloads: goreleaser failed" >&2; exit 1; }
+if git describe --exact-match --tags >/dev/null 2>&1; then mode=--skip=publish,announce; else mode=--snapshot; fi
+(cd .. && goreleaser release $mode --clean >/dev/null 2>&1) || { echo "downloads: goreleaser failed" >&2; exit 1; }
 mkdir -p public/download
 cp ../dist/kagectl_*.tar.gz ../dist/checksums.txt public/download/
 
@@ -29,7 +30,7 @@ cat > public/setup.md <<EOF
 
 Kage finds Docker ports that are reachable although your firewall seems to block them.
 Tested on Linux amd64. macOS and arm64 builds are compiled but untested.
-This is a preview build ($version), not a tagged release.
+Current version: $version.
 
 Rules for an agent: show the user what you are about to run, and do not change any
 compose file, firewall rule or container unless the user asks for it.
