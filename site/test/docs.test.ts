@@ -5,16 +5,19 @@ import { policy } from '../scripts/docs-csp.mjs';
 
 const here = (p: string) => new URL(`../${p}`, import.meta.url).pathname;
 
+// The one address the site publishes: a project alias, never a personal mailbox.
+const ALIAS = 'kagebit.factoid863@aleeas.com';
+
 describe('security.txt (RFC 9116)', () => {
   const txt = readFileSync(here('public/.well-known/security.txt'), 'utf8');
   it('has a https Contact and an Expires less than a year ahead', () => {
-    expect(txt).toMatch(/^Contact: https:\/\/github\.com\/kagebit\/kage\/security\/advisories\/new$/m);
+    expect(txt).toMatch(/^Contact: mailto:kagebit\.factoid863@aleeas\.com$/m);
     const expires = new Date(/^Expires: (.+)$/m.exec(txt)![1]!);
     const days = (expires.getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(30); // renew before it gets close
     expect(days).toBeLessThan(366);
   });
-  it('carries no email address', () => expect(txt).not.toMatch(/@|mailto:/));
+  it('carries no email address but the public alias', () => expect(txt.replace(`mailto:${ALIAS}`, '')).not.toMatch(/@|mailto:/));
 });
 
 describe('docs CSP', () => {
@@ -36,6 +39,6 @@ describe('docs content', () => {
   it('has the same pages in English and Spanish', () => expect(es).toEqual(en));
   it.each([...en.map((f) => path.join(root, 'docs', f)), ...es.map((f) => path.join(root, 'es', 'docs', f))])(
     '%s has no personal data or local paths',
-    (f) => expect(readFileSync(f, 'utf8')).not.toMatch(/\/home\/[a-z]|C:\\Users|~\/kagebit|@[a-z0-9-]+\.(com|me|es|net|org)\b/i),
+    (f) => expect(readFileSync(f, 'utf8').replaceAll(ALIAS, '')).not.toMatch(/\/home\/[a-z]|C:\\Users|~\/kagebit|@[a-z0-9-]+\.(com|me|es|net|org)\b/i),
   );
 });

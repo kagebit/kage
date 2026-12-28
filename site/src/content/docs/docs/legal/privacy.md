@@ -3,7 +3,7 @@ title: Privacy
 description: What kagectl and this documentation site do with data, in plain facts.
 ---
 
-**Controller & privacy contact:** kagebit · `privacy@kagebit.qzz.io` (for security vulnerabilities, use [GitHub Security Advisories](https://github.com/kagebit/kage/security/advisories/new)).
+**Controller & privacy contact:** kagebit · `kagebit.factoid863@aleeas.com` (also for security reports).
 
 ## kagectl
 

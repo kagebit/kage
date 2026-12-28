@@ -83,7 +83,7 @@ test('the sun/moon toggle switches and remembers the theme', async ({ page }) =>
 test('security.txt is served', async ({ request }) => {
   const res = await request.get('/.well-known/security.txt');
   expect(res.ok()).toBe(true);
-  expect(await res.text()).toContain('Contact: https://github.com/kagebit/kage/security/advisories/new');
+  expect(await res.text()).toContain('Contact: mailto:kagebit.factoid863@aleeas.com');
 });
 
 for (const path of ['/docs/legal/privacy/', '/es/docs/legal/privacy/']) {

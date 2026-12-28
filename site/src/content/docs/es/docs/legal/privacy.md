@@ -3,7 +3,7 @@ title: Privacidad
 description: Qué hacen kagectl y esta web de documentación con los datos, en hechos.
 ---
 
-**Responsable y contacto de privacidad:** kagebit · `privacy@kagebit.qzz.io` (para avisos de seguridad, usa [GitHub Security Advisories](https://github.com/kagebit/kage/security/advisories/new)).
+**Responsable y contacto de privacidad:** kagebit · `kagebit.factoid863@aleeas.com` (también para avisos de seguridad).
 
 ## kagectl
 
