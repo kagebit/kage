@@ -186,7 +186,7 @@ func VerifyCompose(svc *model.Service, readFile func(string) ([]byte, error)) {
 		}
 		for _, run := range svc.Ports {
 			for _, p := range def.Ports {
-				if p.HostPort == run.HostPort && p.ContainerPort == run.ContainerPort {
+				if p.ContainerPort == run.ContainerPort && (p.HostPort == run.HostPort || p.FromVariable) {
 					return
 				}
 			}

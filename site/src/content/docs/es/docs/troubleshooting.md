@@ -74,5 +74,5 @@ Aquí solo hay problemas que aparecen en el código, los tests o los documentos 
 
 ## Un puerto definido con una variable sale «ilegible»
 
-- **Causa:** `"${PORT}:80"` se muestra como ilegible, no se evalúa: kagectl no expande variables ni lee `.env`.
+- **Causa:** la dirección o el puerto del contenedor es una variable, como en `"${BIND}:5432:5432"`, y kagectl nunca lee `.env`. Una variable que solo fija el puerto del host, como en `"${DB_PORT}:5432"`, se juzga como un puerto abierto.
 - **Arreglo:** escribe el puerto literalmente para que se compruebe.

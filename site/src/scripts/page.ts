@@ -98,7 +98,7 @@ if (root) {
       s.ports.map((p, i) => {
         const key = `${s.name}|${i}|${p.containerPort}`;
         const lit = p.exposure !== 'loopback';
-        const own = report.findings.filter((f) => f.autofix === 'bind_loopback' && f.service === s.name && f.port?.range?.[0] === p.range?.[0]);
+        const own = report.findings.filter((f) => f.autofix === 'bind_loopback' && f.service === s.name && p.range !== undefined && f.port?.range?.[0] === p.range[0]);
         fixes.set(key, own);
         let door = doors.get(key);
         if (!door) {
@@ -158,7 +158,7 @@ if (root) {
           })
         : [el('li', 'clean', t.clean!)]),
     );
-    fixBtn.hidden = !report.findings.some((f) => f.autofix === 'bind_loopback');
+    fixBtn.hidden = !report.findings.some((f) => f.autofix === 'bind_loopback' && f.port?.range);
     undoBtn.hidden = !history.length;
   };
 

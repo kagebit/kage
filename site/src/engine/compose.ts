@@ -1,7 +1,6 @@
 // Copied from compose-city/src/lib: kagectl's scan and fix, in the browser.
 // TypeScript port of kage's compose parser (../kage/internal/scan/compose.go). Same inputs, same
-// results: test/parity.test.ts holds it to the kagectl binary. It never interpolates variables, never
-// reads .env, and never keeps the value of an environment variable.
+// results. It never reads .env, judges a variable only by what the file says, and never keeps the value of an environment variable.
 import { parseAllDocuments, isMap, isScalar, isSeq, type Document } from 'yaml';
 import { classify } from './ip';
 import { switchValues } from './rules';
@@ -14,6 +13,9 @@ const MAX_PORTS_PER_FILE = 4096;
 const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 const PLAIN_REF = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
 const BRACED_REF = /^\$\{[A-Za-z_][A-Za-z0-9_]*(:?[-+?])?(.*)\}$/s;
+
+/** A variable that can only stand for a number: no default, a numeric default, or an error message. */
+const NUMBER_REF = /\$(?:\{[A-Za-z_][A-Za-z0-9_]*(?::?-([0-9]+)|:?\?[^}]*)?\}|[A-Za-z_][A-Za-z0-9_]*)/g;
 
 export interface ParseResult {
   services: Service[];
@@ -144,6 +146,31 @@ function buildPorts(ip: string, host: string, container: string, proto: string):
 }
 
 function parseShortPort(s: string): Port[] {
+  return buildPorts(...splitShortPort(s));
+}
+
+/**
+ * An entry whose variables only decide port numbers: Docker opens a port with no address to every
+ * interface whatever the number is. null means the address or the container port is unknown.
+ */
+function variablePorts(v: unknown): Port[] | null {
+  const mark = (s: string) => s.replace(NUMBER_REF, 'var$1'); // "${X:-8080}" becomes "var8080"
+  try {
+    let parts: [string, string, string, string];
+    if (typeof v === 'string') parts = splitShortPort(mark(v));
+    else if (isObj(v)) parts = [str(v.host_ip), mark(str(v.published)), mark(str(v.target)), str(v.protocol) || 'tcp'];
+    else return null;
+    let [ip, host, container, proto] = parts;
+    if (!host.startsWith('var') && !container.startsWith('var')) return null;
+    host = host.replace(/^var/, '');
+    container = container.replace(/^var/, '');
+    return buildPorts(ip, host, container, proto);
+  } catch {
+    return null;
+  }
+}
+
+function splitShortPort(s: string): [string, string, string, string] {
   const slash = s.indexOf('/');
   let spec = slash < 0 ? s : s.slice(0, slash);
   const proto = slash < 0 ? 'tcp' : s.slice(slash + 1);
@@ -155,9 +182,9 @@ function parseShortPort(s: string): Port[] {
     spec = spec.slice(end + 2);
   }
   const parts = spec.split(':');
-  if (parts.length === 1) return buildPorts(ip, '', parts[0], proto);
-  if (parts.length === 2) return buildPorts(ip, parts[0], parts[1], proto);
-  if (parts.length === 3 && ip === '') return buildPorts(parts[0], parts[1], parts[2], proto);
+  if (parts.length === 1) return [ip, '', parts[0], proto];
+  if (parts.length === 2) return [ip, parts[0], parts[1], proto];
+  if (parts.length === 3 && ip === '') return [parts[0], parts[1], parts[2], proto];
   throw new Error(`port "${s}": too many parts`);
 }
 
@@ -246,18 +273,22 @@ export function parseCompose(text: string): ParseResult {
     const nameRanges = ranges.get(name) ?? [];
     for (const [i, entry] of entries.entries()) {
       let parsed: Port[];
+      let assumed = false;
       try {
         parsed = parsePort(entry);
       } catch (e) {
         const printed = typeof entry === 'string' ? entry : JSON.stringify(entry);
-        if (printed.includes('$')) {
-          svc.unparsed.push(printed); // set by a variable kage does not expand: reported, not guessed
+        if (!printed.includes('$')) return { services: [], error: `service ${name}: ${(e as Error).message}` };
+        const read = variablePorts(entry);
+        if (!read) {
+          svc.unparsed.push(printed); // who can reach it depends on the variable: reported, not guessed
           continue;
         }
-        return { services: [], error: `service ${name}: ${(e as Error).message}` };
+        parsed = read;
+        assumed = true; // no source range: the fix leaves it for a person
       }
       const range = nameRanges[i];
-      if ((typeof entry === 'string' || typeof entry === 'number') && range) for (const p of parsed) Object.assign(p, { raw: String(entry), range });
+      if (!assumed && (typeof entry === 'string' || typeof entry === 'number') && range) for (const p of parsed) Object.assign(p, { raw: String(entry), range });
       svc.ports.push(...parsed);
       totalPorts += parsed.length;
       if (totalPorts > MAX_PORTS_PER_FILE) return { services: [], error: `more than ${MAX_PORTS_PER_FILE} published ports` };

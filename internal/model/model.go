@@ -25,6 +25,7 @@ type Port struct {
 	ContainerPort uint16   `json:"container_port"`
 	Proto         string   `json:"proto"`
 	Exposure      Exposure `json:"exposure"`
+	FromVariable  bool     `json:"-"` // read through a variable: HostPort is its default, or 0
 }
 
 type Mount struct {

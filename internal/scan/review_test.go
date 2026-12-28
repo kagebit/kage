@@ -44,10 +44,10 @@ func TestNonStringEnvValuesCountAsValues(t *testing.T) {
 
 func TestPortsWithVariablesDoNotAbortTheScan(t *testing.T) {
 	svc := parseOne(t, "    image: x:1\n    ports:\n      - \"${HTTP_PORT:-8080}:80\"\n      - \"${BIND_IP:-127.0.0.1}:5432:5432\"\n      - \"3306:3306\"\n")
-	if len(svc.Ports) != 1 || svc.Ports[0].HostPort != 3306 {
+	if len(svc.Ports) != 2 || svc.Ports[0].HostPort != 8080 || svc.Ports[1].HostPort != 3306 {
 		t.Fatalf("the readable port must still be parsed: %+v", svc.Ports)
 	}
-	if len(svc.Unparsed) != 2 || !strings.Contains(svc.Unparsed[0], "HTTP_PORT") {
+	if len(svc.Unparsed) != 1 || !strings.Contains(svc.Unparsed[0], "BIND_IP") {
 		t.Fatalf("unreadable ports must be kept for the report: %+v", svc.Unparsed)
 	}
 }

@@ -10,7 +10,7 @@
 
 > Kage / `kagectl` no tiene relación con tamnd/kage, una herramienta para clonar sitios web.
 
-**Estado: v0.6.0.** Se descarga de [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev/es/), que también tiene la documentación (EN/ES). Solo linux/amd64 está probado. `kagectl exposure` está probado con mocks, no en vivo.
+**Estado: v0.6.1.** Se descarga de [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev/es/), que también tiene la documentación (EN/ES). Solo linux/amd64 está probado. `kagectl exposure` está probado con mocks, no en vivo.
 
 <p align="center">
   <a href="docs/media/demo-es.mp4"><img src="docs/media/demo-es.webp" alt="Vídeo: kagectl analiza un compose, le pone una F por cuatro puertas abiertas, y kagectl fix ata los puertos a 127.0.0.1 hasta cerrarlas todas"></a>
@@ -245,7 +245,7 @@ Solo `internal/dockerx` habla con Docker, solo `internal/notify/telegram` habla 
 - **Los tests automáticos del guardián usan un Docker y un Telegram simulados.** El 2026-11-19 se hizo además una prueba manual con un bot real y Docker real (v0.2): emparejado, avisos, Apagar, Es intencionado, botones reenviados y caducados, registro de acciones. Cerrar puerta y Arreglar de raíz no tienen una prueba registrada desde un chat real de Telegram. Pasos: [`docs/manual-test-telegram.md`](docs/manual-test-telegram.md).
 - Solo linux/amd64 está probada. El backend nftables de Docker no está verificado. El escaneo en vivo tiene tests de integración contra un demonio Docker real en linux/amd64; compara sus resultados con `docker ps` en tu propia instalación.
 - `kagectl exposure`: solo IPv4, probado solo con mocks (pulse no está desplegado), sin endpoint por defecto.
-- Un puerto fijado con una variable (`"${PORT}:80"`) se muestra como ilegible, no se evalúa: kage no expande variables ni lee `.env`.
+- Un puerto fijado con una variable (`"${DB_PORT}:5432"`) cuenta como abierto salvo que el archivo indique una dirección de loopback. kage nunca lee `.env`, así que da por hecho que la variable contiene un número de puerto. Si la variable es la dirección o el puerto del contenedor, la entrada se muestra como ilegible.
 - Una entrada de la lista de permitidos cubre un servicio de un compose. Los contenedores lanzados con `docker run` no se pueden permitir.
 - Un puerto atado a una dirección concreta (no `0.0.0.0`) no lo señalan R1 ni R4.
 

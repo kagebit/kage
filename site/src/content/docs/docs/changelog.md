@@ -6,6 +6,15 @@ description: "Release history of kage, from CHANGELOG.md."
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-28
+
+### Fixed
+- A port whose host number comes from a variable (`"${DB_PORT}:5432"`, `"${WEB_PORT:-8080}:80"`) now counts
+  in the findings and the grade. It was only listed as unreadable, so an open database could go unnoticed. It
+  stays unreadable when the address or the container port is the variable. `kagectl fix` does not rewrite it.
+- The same in the compose checker on the web page.
+- The README in the release archives described an older version.
+
 ## [0.6.0] - 2026-12-28
 
 - `kagectl mcp`: a read-only scan tool for AI agents.

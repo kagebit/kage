@@ -30,7 +30,7 @@ On top of that it can:
 
 ## Status
 
-**v0.6.0.** Download the release archives from this site ([Install](/docs/install/)). `kagectl exposure` is tested with mocks, not live. Only linux/amd64 is tested. The firewall action "Close door" was tested on a disposable VM, not on a production machine.
+**v0.6.1.** Download the release archives from this site ([Install](/docs/install/)). `kagectl exposure` is tested with mocks, not live. Only linux/amd64 is tested. The firewall action "Close door" was tested on a disposable VM, not on a production machine.
 
 ## Next steps
 

@@ -74,5 +74,5 @@ Only problems that appear in the repository's code, tests or docs are listed her
 
 ## A port set by a variable is "unreadable"
 
-- **Cause:** `"${PORT}:80"` is shown as unreadable, not evaluated: kagectl does not expand variables or read `.env`.
+- **Cause:** the address or the container port is a variable, as in `"${BIND}:5432:5432"`, and kagectl never reads `.env`. A variable that only sets the host port, as in `"${DB_PORT}:5432"`, is judged as an open port.
 - **Fix:** write the port literally to have it checked.

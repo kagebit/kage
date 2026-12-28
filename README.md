@@ -10,7 +10,7 @@
 
 > Kage / `kagectl` is not related to tamnd/kage, a tool to clone websites.
 
-**Status: v0.6.0.** Download it from [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev), which also has the documentation (EN/ES). Only linux/amd64 is tested. `kagectl exposure` is tested with mocks, not live.
+**Status: v0.6.1.** Download it from [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev), which also has the documentation (EN/ES). Only linux/amd64 is tested. `kagectl exposure` is tested with mocks, not live.
 
 <p align="center">
   <a href="docs/media/demo-en.mp4"><img src="docs/media/demo-en.webp" alt="Video: kagectl scans a compose file, gives it an F for four open doors, and kagectl fix binds the ports to 127.0.0.1 until every door is closed"></a>
@@ -245,7 +245,7 @@ Only `internal/dockerx` talks to Docker, only `internal/notify/telegram` talks t
 - **The guard's automatic tests use a simulated Docker and a simulated Telegram.** A manual test with a real bot and real Docker was run on 2026-11-19 (v0.2): pairing, alerts, Stop, It's intended, forwarded and expired buttons, the action log. Close door and Fix at the root have no recorded test from a real Telegram chat. Steps: [`docs/manual-test-telegram.md`](docs/manual-test-telegram.md).
 - Only linux/amd64 is tested. Docker's nftables backend is not verified. The live scan has integration tests against a real Docker daemon on linux/amd64; compare its results with `docker ps` on your own setup.
 - `kagectl exposure`: IPv4 only, tested with mocks only (pulse is not deployed), no default endpoint.
-- A port set by a variable (`"${PORT}:80"`) is shown as unreadable, not evaluated: kage does not expand variables or read `.env`.
+- A port set by a variable (`"${DB_PORT}:5432"`) counts as open unless the file gives a loopback address. kage never reads `.env`, so it assumes the variable holds a port number. If the address or the container port is a variable, the entry is shown as unreadable.
 - An allowlist entry covers one service of one compose file. Containers started with `docker run` cannot be allowlisted.
 - A port bound to one specific address (not `0.0.0.0`) is not reported by R1 or R4.
 

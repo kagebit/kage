@@ -146,7 +146,7 @@ func openPorts(d deps, path string) (map[string][]uint16, error) {
 	}
 	ports := map[string][]uint16{}
 	for _, f := range report.Findings {
-		if (f.RuleID == "R1" || f.RuleID == "R4") && !f.Allowed && f.Port != nil && f.Port.Exposure == model.ExposureAll && f.Port.HostPort != 0 {
+		if (f.RuleID == "R1" || f.RuleID == "R4") && !f.Allowed && f.Port != nil && f.Port.Exposure == model.ExposureAll && (f.Port.HostPort != 0 || f.Port.FromVariable) {
 			ports[f.Service] = append(ports[f.Service], f.Port.HostPort)
 		}
 	}

@@ -29,6 +29,9 @@ var (
 	envKeyRE    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
 	plainRefRE  = regexp.MustCompile(`^\$[A-Za-z_][A-Za-z0-9_]*$`)
 	bracedRefRE = regexp.MustCompile(`^\$\{[A-Za-z_][A-Za-z0-9_]*(:?[-+?])?(.*)\}$`)
+	// numberRefRE matches a variable that can only be standing for a number: no default, a
+	// numeric default, or an error message.
+	numberRefRE = regexp.MustCompile(`\$(?:\{[A-Za-z_][A-Za-z0-9_]*(?::?-([0-9]+)|:?\?[^}]*)?\}|[A-Za-z_][A-Za-z0-9_]*)`)
 )
 
 // isReference reports whether a value only points at a variable. ${VAR:-secret}
@@ -50,7 +53,7 @@ func isTrue(v any) bool {
 }
 
 // ParseCompose reads the subset of a compose file the rules need.
-// It does not interpolate variables and never reads .env files.
+// It never reads .env files or the environment, so a variable is judged only by what the file says.
 func ParseCompose(path string, data []byte) ([]model.Service, error) {
 	if len(data) > MaxComposeBytes {
 		return nil, fmt.Errorf("%s: larger than %d bytes", path, MaxComposeBytes)
@@ -102,12 +105,14 @@ func ParseCompose(path string, data []byte) ([]model.Service, error) {
 		for _, p := range ports {
 			parsed, err := ParsePort(p)
 			if err != nil {
-				if strings.Contains(fmt.Sprint(p), "$") {
-					// Set by a variable kage does not expand: report it instead of guessing.
+				if !strings.Contains(fmt.Sprint(p), "$") {
+					return nil, fmt.Errorf("%s: service %s: %w", path, name, err)
+				}
+				if parsed = variablePorts(p); parsed == nil {
+					// Who can reach it depends on the variable: report it instead of guessing.
 					svc.Unparsed = append(svc.Unparsed, fmt.Sprint(p))
 					continue
 				}
-				return nil, fmt.Errorf("%s: service %s: %w", path, name, err)
 			}
 			svc.Ports = append(svc.Ports, parsed...)
 			if totalPorts += len(parsed); totalPorts > maxPortsPerFile {
@@ -246,28 +251,69 @@ func ParsePort(v any) ([]model.Port, error) {
 }
 
 func parseShortPort(s string) ([]model.Port, error) {
+	ip, host, container, proto, err := splitShortPort(s)
+	if err != nil {
+		return nil, err
+	}
+	return buildPorts(ip, host, container, proto)
+}
+
+// variablePorts reads an entry whose variables only decide port numbers: Docker opens a
+// port with no address to every interface whatever the number is. nil means the address
+// or the container port is unknown.
+func variablePorts(v any) []model.Port {
+	// "${X}" becomes "var" and "${X:-8080}" becomes "var8080".
+	mark := func(s string) string { return numberRefRE.ReplaceAllString(s, "var$1") }
+	var ip, host, container, proto string
+	switch p := v.(type) {
+	case string:
+		var err error
+		if ip, host, container, proto, err = splitShortPort(mark(p)); err != nil {
+			return nil
+		}
+	case map[string]any:
+		ip, host, container, proto = str(p["host_ip"]), mark(str(p["published"])), mark(str(p["target"])), str(p["protocol"])
+		if proto == "" {
+			proto = "tcp"
+		}
+	}
+	host, hostVar := strings.CutPrefix(host, "var")
+	container, containerVar := strings.CutPrefix(container, "var")
+	if !hostVar && !containerVar {
+		return nil
+	}
+	ports, err := buildPorts(ip, host, container, proto)
+	if err != nil {
+		return nil
+	}
+	for i := range ports {
+		ports[i].FromVariable = true
+	}
+	return ports
+}
+
+func splitShortPort(s string) (ip, host, container, proto string, err error) {
 	spec, proto, hasProto := strings.Cut(s, "/")
 	if !hasProto {
 		proto = "tcp"
 	}
-	ip := ""
 	if strings.HasPrefix(spec, "[") { // [::1]:80:80
 		end := strings.Index(spec, "]")
 		if end < 0 || !strings.HasPrefix(spec[end+1:], ":") {
-			return nil, fmt.Errorf("port %q: bad IPv6 address", s)
+			return "", "", "", "", fmt.Errorf("port %q: bad IPv6 address", s)
 		}
 		ip, spec = spec[1:end], spec[end+2:]
 	}
 	parts := strings.Split(spec, ":")
 	switch {
 	case len(parts) == 1:
-		return buildPorts(ip, "", parts[0], proto)
+		return ip, "", parts[0], proto, nil
 	case len(parts) == 2:
-		return buildPorts(ip, parts[0], parts[1], proto)
+		return ip, parts[0], parts[1], proto, nil
 	case len(parts) == 3 && ip == "":
-		return buildPorts(parts[0], parts[1], parts[2], proto)
+		return parts[0], parts[1], parts[2], proto, nil
 	}
-	return nil, fmt.Errorf("port %q: too many parts", s)
+	return "", "", "", "", fmt.Errorf("port %q: too many parts", s)
 }
 
 func parseRange(s string) (first, last int, err error) {
