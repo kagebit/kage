@@ -12,7 +12,7 @@ curl -fsSLO https://kagebit-kage.pages.dev/install.sh
 sh install.sh
 ```
 
-The source code is not public yet: the next two sections are for those who have access to it.
+The source code is on [GitHub](https://github.com/kagebit/kage); the next two sections build from it.
 
 ## Build from source
 

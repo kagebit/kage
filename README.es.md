@@ -10,7 +10,7 @@
 
 > Kage / `kagectl` no tiene relación con tamnd/kage, una herramienta para clonar sitios web.
 
-**Estado: v0.5.0, sin release pública.** `main` va por delante de esa etiqueta. La documentación (EN/ES) está en `site/`, aún sin desplegar. Aún no hay archivos de release; compila desde el código. `kagectl exposure` está probado con mocks, no en vivo.
+**Estado: v0.6.0.** Se descarga de [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev/es/), que también tiene la documentación (EN/ES). Solo linux/amd64 está probado. `kagectl exposure` está probado con mocks, no en vivo.
 
 <p align="center">
   <a href="docs/media/demo-es.mp4"><img src="docs/media/demo-es.webp" alt="Vídeo: kagectl analiza un compose, le pone una F por cuatro puertas abiertas, y kagectl fix ata los puertos a 127.0.0.1 hasta cerrarlas todas"></a>
@@ -31,7 +31,11 @@ Docker publica los puertos en su propia cadena del firewall, antes que las regla
 El motivo: Docker publica un puerto con una regla DNAT en `PREROUTING`. Después el paquete pasa por la cadena `FORWARD`, no por `INPUT`, y Docker añade ahí sus propias reglas de aceptación. Tus reglas de `INPUT`, y las de UFW, nunca lo ven. Las reglas que deben aplicarse a puertos publicados van en la cadena `DOCKER-USER`. Fuente: <https://docs.docker.com/engine/network/packet-filtering-firewalls/>.
 
 ## Instalación
-Aún no hay versión publicada, así que no hay descarga. Hoy valen dos vías.
+```
+curl -fsSLO https://kagebit-kage.pages.dev/install.sh
+sh install.sh
+```
+Lee el script antes de ejecutarlo. También puedes compilarlo tú.
 
 **Compilar desde el código** (Go 1.27.5 o superior):
 ```
@@ -48,9 +52,9 @@ sudo sh scripts/install.sh --system --from-dir dist  # sistema: /usr/local/bin/k
 - **Solo escanear:** modo usuario, el de por defecto.
 - **Usar el guardián:** `--system`. `sudo kagectl guard on` rechaza un binario que no sea de root, y `/usr/local/bin/kagectl` lo es.
 
-Sin `--from-dir` el script descarga de una URL que es un PLACEHOLDER hasta que exista una versión pública, y se niega a usarla.
+Sin `--from-dir`, la copia del script que sirve la web descarga de la web; la de este repositorio lleva una URL marcador y se niega a usarla.
 
-**Límite de SHA-256.** El script comprueba el archivo contra `checksums.txt`. Eso solo detecta una descarga corrupta, no una versión manipulada, porque `checksums.txt` viene del mismo sitio que el archivo. La firma de las versiones (cosign o minisign) está pendiente y irá antes de publicar.
+**Límite de SHA-256.** El script comprueba el archivo contra `checksums.txt`. Eso solo detecta una descarga corrupta, no una versión manipulada, porque `checksums.txt` viene del mismo sitio que el archivo. La firma de las versiones (cosign o minisign) sigue pendiente.
 
 **Plataformas.** Solo linux/amd64 está probada. linux/arm64, darwin/amd64 y darwin/arm64 compilan, sin probar.
 

@@ -65,7 +65,7 @@ Out of scope: an attacker who is already root or in the `docker` group, a compro
 
 ## Reporting a vulnerability
 
-Use GitHub private vulnerability reporting on the kage repository. It becomes available when the repository is public; until then, write to `kagebit.factoid863@aleeas.com`.
+Write to `kagebit.factoid863@aleeas.com`. Please do not open a public issue for a vulnerability.
 
 What matters most:
 

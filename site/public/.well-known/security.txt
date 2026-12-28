@@ -1,4 +1,4 @@
-# kage: report vulnerabilities privately through GitHub (no email address).
+# kage: report vulnerabilities privately by email.
 Contact: mailto:kagebit.factoid863@aleeas.com
 Expires: 2027-05-21T00:00:00.000Z
 Preferred-Languages: en, es

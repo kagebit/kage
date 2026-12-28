@@ -1,12 +1,8 @@
 # Security
 
 ## Reporting a vulnerability
-Use GitHub's private vulnerability reporting on this repository: **Security → Report a vulnerability**
-(`https://github.com/kagebit/kage/security/advisories/new`). Please don't open a public issue. There is no
-security email address. The same contact is in `/.well-known/security.txt` on the docs site.
-
-GitHub offers private reporting on public repositories; while this repository is still private, the form is not
-available to outside reporters.
+Write to `kagebit.factoid863@aleeas.com`. Please don't open a public issue for a vulnerability. The same contact is in
+`/.well-known/security.txt` on the docs site.
 
 ## What matters most
 

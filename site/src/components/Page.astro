@@ -4,7 +4,7 @@ import Kage from './Kage.astro';
 import Logo from './Logo.astro';
 import Copy from './Copy.astro';
 import RepoPath from './RepoPath.astro';
-import { ui, fill, type Lang, DOCKER_DOCS } from '../i18n';
+import { ui, fill, type Lang, DOCKER_DOCS, REPO } from '../i18n';
 import { loadRules } from '../lib/rules';
 // The scanner's own rule file, read at build time.
 import rulesRaw from '../../../rules/rules.yaml?raw';
@@ -233,7 +233,7 @@ const tabs = ['check', 'download', 'agents', 'how', 'telegram', 'mobile'] as con
     </section>
   </main>
 
-  <footer class="legal"><Logo kind="wordmark" label="kagebit" /><p>{t.footer.license} <span>{t.footer.tm} {t.footer.status}</span></p></footer>
+  <footer class="legal"><Logo kind="wordmark" label="kagebit" /><p>{t.footer.license} <span>{t.footer.tm} <a href={REPO}>{t.footer.status}</a></span></p></footer>
 </div>
 
 <script>

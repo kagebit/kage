@@ -19,7 +19,7 @@ Nada. El código tiene licencia Apache-2.0. Los nombres «Kage» y «kagebit» y
 
 ### ¿Puedo descargarlo?
 
-Sí: los archivos para Linux y macOS están en la [portada](/es/#download). El código fuente aún no es público. Mira [Instalación](/es/docs/install/).
+Sí: los archivos para Linux y macOS están en la [portada](/es/#download). El código fuente está en [GitHub](https://github.com/kagebit/kage). Mira [Instalación](/es/docs/install/).
 
 ### ¿En qué plataformas funciona?
 

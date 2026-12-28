@@ -3,8 +3,8 @@
 export type Lang = 'en' | 'es';
 
 // Placeholders must not look real: until these exist, the page shows plain text instead of links.
-// TODO(kagebit): set to true when github.com/kagebit/kage is public (DECISIONS.md: no remote yet).
-export const REPO_PUBLIC = false;
+// The repository is public.
+export const REPO_PUBLIC = true;
 export const REPO = 'https://github.com/kagebit/kage';
 // TODO(kagebit): set to Compose City's URL once decided; null hides every link to it.
 export const COMPOSE_CITY: string | null = null;
@@ -131,7 +131,7 @@ const en = {
   footer: {
     license: 'Code under the Apache-2.0 licence.',
     tm: 'The names “Kage” and “kagebit” and the mascot are not covered by the code licence.',
-    status: 'The source code is not public yet.',
+    status: 'Source code on GitHub.',
   },
 };
 
@@ -258,7 +258,7 @@ const es: Shape = {
   footer: {
     license: 'Código bajo licencia Apache-2.0.',
     tm: 'Los nombres «Kage» y «kagebit» y la mascota no quedan cubiertos por la licencia del código.',
-    status: 'El código aún no es público.',
+    status: 'Código fuente en GitHub.',
   },
 };
 

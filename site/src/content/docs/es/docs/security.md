@@ -65,7 +65,7 @@ Fuera de alcance: un atacante que ya es root o ya está en el grupo `docker`, un
 
 ## Avisar de una vulnerabilidad
 
-Usa el aviso privado de vulnerabilidades de GitHub (private vulnerability reporting) en el repositorio de kage. Estará disponible cuando el repositorio sea público; hasta entonces, escribe a `kagebit.factoid863@aleeas.com`.
+Escribe a `kagebit.factoid863@aleeas.com`. No abras una incidencia pública para una vulnerabilidad.
 
 Lo que más importa:
 

@@ -10,7 +10,7 @@
 
 > Kage / `kagectl` is not related to tamnd/kage, a tool to clone websites.
 
-**Status: v0.5.0, no public release.** `main` is ahead of that tag. Documentation (EN/ES) lives in `site/` and is not deployed yet. No release archives exist yet; build from source. `kagectl exposure` is tested with mocks, not live.
+**Status: v0.6.0.** Download it from [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev), which also has the documentation (EN/ES). Only linux/amd64 is tested. `kagectl exposure` is tested with mocks, not live.
 
 <p align="center">
   <a href="docs/media/demo-en.mp4"><img src="docs/media/demo-en.webp" alt="Video: kagectl scans a compose file, gives it an F for four open doors, and kagectl fix binds the ports to 127.0.0.1 until every door is closed"></a>
@@ -31,7 +31,11 @@ Docker publishes ports in its own firewall chain, ahead of the rules UFW manages
 Why: Docker publishes a port with a DNAT rule in `PREROUTING`. After that the packet goes through the `FORWARD` chain, not `INPUT`, and Docker adds its own accept rules there. Your `INPUT` rules, and UFW's, never see it. Rules that must apply to published ports go in the `DOCKER-USER` chain. Source: <https://docs.docker.com/engine/network/packet-filtering-firewalls/>.
 
 ## Install
-No release is published yet, so there is no download. Two ways work today.
+```
+curl -fsSLO https://kagebit-kage.pages.dev/install.sh
+sh install.sh
+```
+Read the script before you run it. You can also build it yourself.
 
 **Build from source** (Go 1.27.5 or newer):
 ```
@@ -48,9 +52,9 @@ sudo sh scripts/install.sh --system --from-dir dist  # system: /usr/local/bin/ka
 - **Only scanning:** user mode, the default.
 - **Using the guardian:** `--system`. `sudo kagectl guard on` refuses a binary that is not owned by root, and `/usr/local/bin/kagectl` is.
 
-Without `--from-dir` the script downloads from a URL that is a PLACEHOLDER until a public release exists, and it refuses to run with it.
+Without `--from-dir`, the copy of the script served by the site downloads from the site; the one in this repository holds a placeholder URL and refuses to run with it.
 
-**SHA-256 limit.** The script checks the archive against `checksums.txt`. That only catches a corrupted download, not a tampered release, because `checksums.txt` comes from the same place as the archive. Release signing (cosign or minisign) is pending and comes before publishing.
+**SHA-256 limit.** The script checks the archive against `checksums.txt`. That only catches a corrupted download, not a tampered release, because `checksums.txt` comes from the same place as the archive. Release signing (cosign or minisign) is still pending.
 
 **Platforms.** linux/amd64 is the only one tested. linux/arm64, darwin/amd64 and darwin/arm64 are compiled, untested.
 
