@@ -103,7 +103,7 @@ It is how it reaches you: you create your own bot, and Kage sends alerts with bu
 
 ### Can I rely on it in production?
 
-Treat it as an early tool. There is no public release yet, only linux/amd64 is tested, and **Close door** has been tried on a disposable VM with `iptables-nft` (through a test tool rather than the Telegram button), not on a production machine. Check its results against `docker ps` on your own setup.
+Treat it as an early tool. It is a 0.x version: only linux/amd64 is tested, and **Close door** has been tried on a disposable VM with `iptables-nft` (through a test tool rather than the Telegram button), not on a production machine. Check its results against `docker ps` on your own setup.
 
 ### Can I trust `kagectl exposure`?
 

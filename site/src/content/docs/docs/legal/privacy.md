@@ -41,11 +41,11 @@ Your bot token is stored locally, and the Telegram API carries it in the request
 ## This documentation website
 
 - It is a static site. It has **no analytics**, no tracking and **no cookies**.
-- The only thing it stores in your browser is your theme choice, in `localStorage` under the key `starlight-theme`. See [Cookies and storage](/docs/legal/cookies/).
+- It stores only two things in your browser: your theme choice (`localStorage`, key `starlight-theme`) and the state of the side menu (`sessionStorage`, key `sl-sidebar-state`). See [Cookies and storage](/docs/legal/cookies/).
 - The language is in the URL (`/docs/...` for English, `/es/docs/...` for Spanish); it is not stored.
 - Search runs locally in your browser (Pagefind), from an index served by the same site.
 - **Hosting (Cloudflare Pages):** this static site is hosted on **Cloudflare Pages** (Cloudflare, Inc.). Cloudflare processes standard connection metadata (IP address, requested path, user agent and TLS metadata) to route requests, mitigate DDoS/automated scraping and apply edge security headers under Cloudflare's own privacy policy. The site runs a small Cloudflare Pages Function that refuses known AI crawlers and scraping scripts without storing any personal log.
 
 ## Scope
 
-This page covers kagectl and this documentation site. The related projects Compose City and pulse, as services, will have their own policies; only the call from kagectl to pulse is described here.
+This page covers kagectl and this documentation site. Compose City and pulse have their own policies; only the call from kagectl to pulse is described here.

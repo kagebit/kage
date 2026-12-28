@@ -41,11 +41,11 @@ El token de tu bot se guarda en local, y la API de Telegram lo lleva en la direc
 ## Esta web de documentación
 
 - Es un sitio estático. **No tiene analítica**, ni seguimiento, ni **cookies**.
-- Lo único que guarda en tu navegador es la elección de tema, en `localStorage` con la clave `starlight-theme`. Mira [Cookies y almacenamiento](/es/docs/legal/cookies/).
+- Solo guarda dos cosas en tu navegador: la elección de tema (`localStorage`, clave `starlight-theme`) y el estado del menú lateral (`sessionStorage`, clave `sl-sidebar-state`). Mira [Cookies y almacenamiento](/es/docs/legal/cookies/).
 - El idioma va en la URL (`/docs/...` para inglés, `/es/docs/...` para español); no se guarda.
 - La búsqueda se ejecuta en local en tu navegador (Pagefind), con un índice servido por el mismo sitio.
 - **Alojamiento (Cloudflare Pages):** esta web estática se aloja en **Cloudflare Pages** (Cloudflare, Inc.). Cloudflare trata metadatos técnicos habituales de conexión (dirección IP, ruta pedida, agente de usuario y datos TLS) para servir las páginas, mitigar ataques DDoS/rastreadores y aplicar cabeceras de seguridad según su propia política de privacidad. Además, una Cloudflare Pages Function rechaza rastreadores de IA conocidos y scripts de copiado sin guardar registros personales.
 
 ## Alcance
 
-Esta página cubre kagectl y esta web de documentación. Los proyectos relacionados Compose City y pulse, como servicios, tendrán sus propias políticas; aquí solo se describe la llamada de kagectl a pulse.
+Esta página cubre kagectl y esta web de documentación. Compose City y pulse tienen sus propias políticas; aquí solo se describe la llamada de kagectl a pulse.

@@ -23,7 +23,7 @@ The built site serves these fonts, under **OFL-1.1**: Hanken Grotesk and JetBrai
 ## Where to find everything
 
 - `THIRD_PARTY_NOTICES.md`: the full table with exact versions.
-- `licenses/go/` and `licenses/npm/`: the license text of each package.
+- `licenses/go/` (inside the download): the license text of each Go module. The texts for the site's packages are linked below.
 - `LICENSE` and `NOTICE`: the license of kage itself. See [Terms and license](/docs/legal/terms/).
 
 <!-- licence-texts -->

@@ -15,7 +15,7 @@ El código de kage tiene licencia **Apache License, Version 2.0**. Esta página 
 
 ## Úsalo bajo tu responsabilidad
 
-kage es software joven: la v0.5.0 está etiquetada en local y sin publicar, y solo linux/amd64 está probado. En concreto:
+kage es software joven: es una versión 0.x y solo linux/amd64 está probado. En concreto:
 
 - **Cerrar puerta** cambia las reglas de tu firewall (añade reglas a `DOCKER-USER`). Se ha probado en una VM desechable, no en una máquina de producción, y IPv6 no se cambia.
 - **Arreglar** edita tu compose. kagectl guarda una copia junto a él y `kagectl undo` la restaura, pero eres tú quien debe revisar el diff y recrear los contenedores.

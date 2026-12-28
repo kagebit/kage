@@ -15,7 +15,7 @@ The code of kage is licensed under the **Apache License, Version 2.0**. This pag
 
 ## Use at your own risk
 
-kage is early software: v0.5.0 is tagged locally and not published, and only linux/amd64 is tested. In particular:
+kage is early software: it is a 0.x version, and only linux/amd64 is tested. In particular:
 
 - **Close door** changes your firewall rules (adds rules to `DOCKER-USER`). It has been tested on a disposable VM, not on a production machine, and IPv6 is not changed.
 - **Fix** edits your compose file. kagectl keeps a backup next to it and `kagectl undo` restores it, but you remain responsible for reviewing the diff and recreating containers.

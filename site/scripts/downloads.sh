@@ -1,6 +1,6 @@
 #!/bin/sh
-# Fills the download page: kagectl for the four platforms (a release when HEAD is tagged, a snapshot
-# otherwise), an install.sh that points at this site, and setup.md for AI agents.
+# Fills the download page: kagectl for the four platforms (the last tagged release, or a snapshot
+# when there is no tag), an install.sh that points at this site, and setup.md for AI agents.
 # Everything it writes is git-ignored. Run by `npm run build`; SITE_URL is the public address.
 set -eu
 cd "$(dirname "$0")/.."
@@ -13,10 +13,19 @@ if ! command -v goreleaser >/dev/null; then
   echo "downloads: goreleaser not found, the page will offer no files" >&2
   exit 0
 fi
-if git describe --exact-match --tags >/dev/null 2>&1; then mode=--skip=publish,announce; else mode=--snapshot; fi
-(cd .. && goreleaser release $mode --clean >/dev/null 2>&1) || { echo "downloads: goreleaser failed" >&2; exit 1; }
+# The downloads are always the last tagged release, also when later commits only touch the site.
+repo=$(cd .. && pwd)
+if tag=$(git describe --tags --abbrev=0 2>/dev/null); then
+  src=$(mktemp -d)
+  trap 'git -C "$repo" worktree remove --force "$src" >/dev/null 2>&1' EXIT
+  git worktree add -q --detach "$src" "$tag"
+  mode=--skip=publish,announce
+else
+  src=$repo mode=--snapshot
+fi
+(cd "$src" && goreleaser release $mode --clean >/dev/null 2>&1) || { echo "downloads: goreleaser failed" >&2; exit 1; }
 mkdir -p public/download
-cp ../dist/kagectl_*.tar.gz ../dist/checksums.txt public/download/
+cp "$src"/dist/kagectl_*.tar.gz "$src"/dist/checksums.txt public/download/
 
 version=$(sed -n 's/.*  kagectl_\(.*\)_linux_amd64\.tar\.gz$/\1/p' public/download/checksums.txt)
 [ -n "$version" ] || { echo "downloads: no linux/amd64 archive" >&2; exit 1; }

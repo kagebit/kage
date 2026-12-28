@@ -30,7 +30,7 @@ Además puede:
 
 ## Estado
 
-**v0.5.0, etiquetada en local, sin publicar.** Todavía no hay archivos de release: se compila desde el código ([Instalación](/es/docs/install/)). `kagectl exposure` está probado con mocks, no en vivo. Solo linux/amd64 está probado. La acción «Cerrar puerta» del firewall se probó en una VM desechable, no en una máquina de producción.
+**v0.6.0.** Los archivos de la versión se descargan de esta web ([Instalación](/es/docs/install/)). `kagectl exposure` está probado con mocks, no en vivo. Solo linux/amd64 está probado. La acción «Cerrar puerta» del firewall se probó en una VM desechable, no en una máquina de producción.
 
 ## Siguientes pasos
 

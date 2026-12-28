@@ -23,7 +23,7 @@ El sitio compilado sirve estas tipografías, con licencia **OFL-1.1**: Hanken Gr
 ## Dónde encontrarlo todo
 
 - `THIRD_PARTY_NOTICES.md`: la tabla completa con las versiones exactas.
-- `licenses/go/` y `licenses/npm/`: el texto de licencia de cada paquete.
+- `licenses/go/` (dentro de la descarga): el texto de licencia de cada módulo de Go. Los de los paquetes de la web están enlazados abajo.
 - `LICENSE` y `NOTICE`: la licencia del propio kage. Mira [Términos y licencia](/es/docs/legal/terms/).
 
 <!-- licence-texts -->
