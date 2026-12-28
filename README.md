@@ -58,7 +58,7 @@ Without `--from-dir`, the copy of the script served by the site downloads from t
 
 **Platforms.** linux/amd64 is the only one tested. linux/arm64, darwin/amd64 and darwin/arm64 are compiled, untested.
 
-**Packages.** A Homebrew formula (`packaging/homebrew/kagectl.rb`) and an AUR PKGBUILD (`packaging/aur/PKGBUILD`) are prepared with PLACEHOLDER URLs and hashes. Nothing is published.
+**Packages.** The AUR package `kagectl-bin` (`packaging/aur/`) is ready for 0.6.1 and builds, but it is not published yet. The Homebrew formula (`packaging/homebrew/kagectl.rb`) still has PLACEHOLDER URLs and hashes.
 
 Upgrading from 0.4.0 or earlier: the command was renamed from `kage` to `kagectl` in 0.4.1. See the [changelog](CHANGELOG.md).
 

@@ -1,21 +1,24 @@
-# AUR package (kagectl-bin), written by hand and NOT published.
-# Every URL and sha256sum below is a PLACEHOLDER until a real release exists: take them
-# from that release's checksums.txt. aarch64 is compiled but untested.
+# Maintainer: kagebit <kagebit.factoid863@aleeas.com>
+# aarch64 is compiled but untested. The hashes come from the release's checksums.txt.
 pkgname=kagectl-bin
-pkgver=PLACEHOLDER
+pkgver=0.6.1
 pkgrel=1
-pkgdesc="Finds the Docker ports your firewall thinks it is blocking"
+pkgdesc="Finds Docker ports that are reachable although your firewall seems to block them"
 arch=('x86_64' 'aarch64')
-url="https://PLACEHOLDER.invalid/kage"
+url="https://github.com/kagebit/kage"
 license=('Apache-2.0')
+optdepends=('docker: check running containers'
+            'iptables: close ports with the guard')
 provides=('kagectl')
 conflicts=('kagectl')
-source_x86_64=("https://PLACEHOLDER.invalid/kage/releases/download/v${pkgver}/kagectl_${pkgver}_linux_amd64.tar.gz")
-source_aarch64=("https://PLACEHOLDER.invalid/kage/releases/download/v${pkgver}/kagectl_${pkgver}_linux_arm64.tar.gz")
-sha256sums_x86_64=('PLACEHOLDER')
-sha256sums_aarch64=('PLACEHOLDER')
+source_x86_64=("${url}/releases/download/v${pkgver}/kagectl_${pkgver}_linux_amd64.tar.gz")
+source_aarch64=("${url}/releases/download/v${pkgver}/kagectl_${pkgver}_linux_arm64.tar.gz")
+sha256sums_x86_64=('9a0427103cf1f97a9e24c101174ca388382b03a34594da1b959ddc64f0651ffe')
+sha256sums_aarch64=('3e20cad5b29e81fed2bc570a9e1b7a23db37e2fe6cf8dd4f44f95d017c1aeb52')
 
 package() {
   install -Dm0755 kagectl "${pkgdir}/usr/bin/kagectl"
-  install -Dm0644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm0644 -t "${pkgdir}/usr/share/licenses/${pkgname}" LICENSE NOTICE THIRD_PARTY_NOTICES.md
+  cp -r licenses "${pkgdir}/usr/share/licenses/${pkgname}/"
+  install -Dm0644 -t "${pkgdir}/usr/share/doc/${pkgname}" README.md README.es.md
 }

@@ -55,7 +55,7 @@ Esa comprobación solo detecta una descarga corrupta, no una release manipulada:
 
 ## Homebrew y AUR
 
-Próximamente. En el repositorio hay una fórmula de Homebrew (`packaging/homebrew/kagectl.rb`) y un PKGBUILD de AUR (`packaging/aur/PKGBUILD`) preparados con URLs y hashes de marcador. No hay nada publicado.
+Próximamente. El paquete de AUR `kagectl-bin` está preparado en `packaging/aur/` para la 0.6.1; la fórmula de Homebrew sigue con URLs y hashes de marcador. No hay nada publicado.
 
 ## Plataformas
 

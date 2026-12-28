@@ -58,7 +58,7 @@ Sin `--from-dir`, la copia del script que sirve la web descarga de la web; la de
 
 **Plataformas.** Solo linux/amd64 está probada. linux/arm64, darwin/amd64 y darwin/arm64 compilan, sin probar.
 
-**Paquetes.** Hay una fórmula de Homebrew (`packaging/homebrew/kagectl.rb`) y un PKGBUILD de AUR (`packaging/aur/PKGBUILD`) preparados con URLs y hashes PLACEHOLDER. No se ha publicado nada.
+**Paquetes.** El paquete de AUR `kagectl-bin` (`packaging/aur/`) está preparado para la 0.6.1 y construye, pero aún no está publicado. La fórmula de Homebrew (`packaging/homebrew/kagectl.rb`) sigue con URLs y hashes PLACEHOLDER.
 
 Si vienes de 0.4.0 o anterior: el comando pasó de `kage` a `kagectl` en 0.4.1. Mira el [changelog](CHANGELOG.md).
 

@@ -55,7 +55,7 @@ That check only catches a corrupted download, not a tampered release: `checksums
 
 ## Homebrew and AUR
 
-Coming soon. A Homebrew formula (`packaging/homebrew/kagectl.rb`) and an AUR PKGBUILD (`packaging/aur/PKGBUILD`) are prepared in the repository with placeholder URLs and hashes. Nothing is published.
+Coming soon. The AUR package `kagectl-bin` is ready in `packaging/aur/` for 0.6.1; the Homebrew formula still has placeholder URLs and hashes. Nothing is published.
 
 ## Platforms
 
