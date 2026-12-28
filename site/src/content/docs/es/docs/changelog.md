@@ -8,6 +8,8 @@ El historial se mantiene en inglés en `CHANGELOG.md`; esta página lo reproduce
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-28
+
 ### Changed
 - Grade: medium and low findings now cost points once per rule, not once per service, so a homelab with
   many containers no longer drops to 0 on hygiene alone. Critical and high still count in every service.

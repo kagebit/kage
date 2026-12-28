@@ -10,7 +10,7 @@
 
 > Kage / `kagectl` no tiene relación con tamnd/kage, una herramienta para clonar sitios web.
 
-**Estado: v0.6.1.** Se descarga de [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev/es/), que también tiene la documentación (EN/ES). Solo linux/amd64 está probado. `kagectl exposure` está probado con mocks, no en vivo.
+**Estado: v0.6.2.** Se descarga de [kagebit-kage.pages.dev](https://kagebit-kage.pages.dev/es/), que también tiene la documentación (EN/ES). Solo linux/amd64 está probado. `kagectl exposure` está probado con mocks, no en vivo.
 
 <p align="center">
   <a href="docs/media/demo-es.mp4"><img src="docs/media/demo-es.webp" alt="Vídeo: kagectl analiza un compose, le pone una F por cuatro puertas abiertas, y kagectl fix ata los puertos a 127.0.0.1 hasta cerrarlas todas"></a>
@@ -58,7 +58,7 @@ Sin `--from-dir`, la copia del script que sirve la web descarga de la web; la de
 
 **Plataformas.** Solo linux/amd64 está probada. linux/arm64, darwin/amd64 y darwin/arm64 compilan, sin probar.
 
-**Paquetes.** El paquete de AUR `kagectl-bin` (`packaging/aur/`) está preparado para la 0.6.1 y construye, pero aún no está publicado. La fórmula de Homebrew (`packaging/homebrew/kagectl.rb`) sigue con URLs y hashes PLACEHOLDER.
+**Paquetes.** El paquete de AUR `kagectl-bin` (`packaging/aur/`) está preparado para la 0.6.2 y construye, pero aún no está publicado. La fórmula de Homebrew (`packaging/homebrew/kagectl.rb`) sigue con URLs y hashes PLACEHOLDER.
 
 Si vienes de 0.4.0 o anterior: el comando pasó de `kage` a `kagectl` en 0.4.1. Mira el [changelog](CHANGELOG.md).
 
