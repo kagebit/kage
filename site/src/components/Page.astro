@@ -73,29 +73,31 @@ const tabs = ['check', 'download', 'agents', 'how', 'telegram', 'mobile'] as con
 
   <main id="main">
     <section class="panel check" id="check" tabindex="0" aria-labelledby="check-h" data-t={JSON.stringify(t.check)} data-lang={lang}>
-      <div class="check-head">
-        <h1 id="check-h">{t.check.h1}</h1>
-        <p class="lede">{t.check.lede}</p>
+      <div class="file">
+        <label for="compose">compose.yml</label>
+        <textarea id="compose" spellcheck="false" autocomplete="off" autocapitalize="off">{example}</textarea>
+        <p class="note">{t.check.private}</p>
       </div>
-      <div class="bench">
-        <div class="file">
-          <label for="compose">compose.yml</label>
-          <textarea id="compose" spellcheck="false" autocomplete="off" autocapitalize="off">{example}</textarea>
-          <p class="note">{t.check.private}</p>
-        </div>
-        <div class="result">
-          <noscript><p>{t.check.noscript}</p></noscript>
-          <div class="verdict">
-            <Kage id="kc" class="check-kage" label={t.check.kage} />
-            <p class="grade" aria-live="polite"><b data-grade></b> <span data-score></span></p>
+      <div class="scene result">
+        <noscript><p>{t.check.noscript}</p></noscript>
+        <i class="moon" aria-hidden="true"></i>
+        <div class="check-head">
+          <div>
+            <h1 id="check-h">{t.check.h1}</h1>
+            <p class="lede">{t.check.lede}</p>
           </div>
+          <p class="grade" data-stamp aria-live="polite"><b data-grade></b> <span data-score></span></p>
+        </div>
+        <div class="house">
+          <svg class="roof" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C34 36 62 24 84 6H316C338 24 366 36 400 40Z" /></svg>
           <div class="doors" data-doors role="group" aria-label={t.check.doors}></div>
-          <div class="actions">
-            <button type="button" class="act" data-fix hidden>{t.check.fix}</button>
-            <button type="button" class="act ghost" data-undo hidden>{t.check.undo}</button>
-          </div>
-          <ol class="findings" data-findings></ol>
+          <div class="floor"><div class="runner" data-runner><Kage id="kc" class="check-kage" label={t.check.kage} /></div></div>
         </div>
+        <div class="actions">
+          <button type="button" class="act" data-fix hidden>{t.check.fix}</button>
+          <button type="button" class="act ghost" data-undo hidden>{t.check.undo}</button>
+        </div>
+        <ol class="findings" data-findings tabindex="0" aria-labelledby="check-h"></ol>
       </div>
     </section>
 

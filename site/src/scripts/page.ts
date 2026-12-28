@@ -65,29 +65,86 @@ if (root) {
     render();
   };
 
+  // The one animated moment: Kage dashes to a door and it slides shut. Doors keep their element between
+  // renders, so CSS can move their two leaves.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const box = $('[data-doors]');
+  const runner = $('[data-runner]');
+  const stamp = $('[data-stamp]');
+  const doors = new Map<string, HTMLButtonElement>();
+  const fixes = new Map<string, Finding[]>();
+  const dash = (door: HTMLElement) => {
+    const puff = el('i', 'puff', '');
+    puff.style.translate = runner.style.translate || '0px';
+    puff.addEventListener('animationend', () => puff.remove());
+    runner.before(puff);
+    runner.style.translate = `${door.offsetLeft + (door.offsetWidth - runner.offsetWidth) / 2}px`;
+  };
+
   const render = () => {
     const report = scan(area.value);
     const open = report.findings.filter((f) => !f.allowed);
-    $('[data-grade]').textContent = report.error ? '?' : report.grade;
+    const grade = report.error ? '?' : report.grade;
+    const changed = $('[data-grade]').textContent !== grade;
+    $('[data-grade]').textContent = grade;
+    stamp.dataset.g = grade;
     $('[data-score]').textContent = report.error ? t.broken! : t.score!.replace('{n}', String(report.score));
     const worst = open.some((f) => f.severity === 'critical') ? 'alert' : open.some((f) => f.severity === 'high') ? 'warn' : report.error || open.length ? 'neutral' : 'safe';
     $<SVGElement>('.check-kage').dataset.mood = worst;
 
-    // One door per published port: lit while it answers on every interface.
-    $('[data-doors]').replaceChildren(
-      ...report.services.flatMap((s) =>
-        s.ports.map((p) => {
-          const lit = p.exposure !== 'loopback';
-          const own = report.findings.filter((f) => f.autofix === 'bind_loopback' && f.service === s.name && f.port?.range?.[0] === p.range?.[0]);
-          const door = el('button', lit ? 'door lit' : 'door', '') as HTMLButtonElement;
+    // One door per published port: its leaves stand open, light inside, while it answers on every interface.
+    let moves = 0;
+    const list = report.services.flatMap((s) =>
+      s.ports.map((p, i) => {
+        const key = `${s.name}|${i}|${p.containerPort}`;
+        const lit = p.exposure !== 'loopback';
+        const own = report.findings.filter((f) => f.autofix === 'bind_loopback' && f.service === s.name && f.port?.range?.[0] === p.range?.[0]);
+        fixes.set(key, own);
+        let door = doors.get(key);
+        if (!door) {
+          door = el('button', 'door', '') as HTMLButtonElement;
           door.type = 'button';
-          door.disabled = !(lit && own.length);
-          door.append(el('b', '', `:${p.hostPort || p.containerPort}`), el('span', '', s.name), el('span', '', lit ? t.open! : t.closed!));
-          door.addEventListener('click', () => apply(own));
-          return door;
-        }),
-      ),
+          const plate = el('span', 'plate', '');
+          plate.append(el('b', '', ''), el('span', '', ''));
+          const frame = el('span', 'frame', '');
+          frame.setAttribute('aria-hidden', 'true');
+          frame.append(el('i', 'inside', ''), el('i', 'leaf l', ''), el('i', 'leaf r', ''));
+          door.append(plate, frame, el('span', 'state', ''));
+          door.addEventListener('click', () => apply(fixes.get(key) ?? []));
+          doors.set(key, door);
+        }
+        door.disabled = !(lit && own.length);
+        door.querySelector('.plate b')!.textContent = `:${p.hostPort || p.containerPort}`;
+        door.querySelector('.plate span')!.textContent = s.name;
+        return { key, door, lit };
+      }),
     );
+    for (const [key, door] of doors) if (!list.some((d) => d.key === key)) doors.delete(key), door.remove();
+    if (list.some((d, i) => box.children[i] !== d.door)) box.replaceChildren(...list.map((d) => d.door));
+    for (const { door, lit } of list) {
+      if (door.dataset.lit === String(lit)) continue;
+      const known = door.dataset.lit !== undefined;
+      door.dataset.lit = String(lit);
+      // the word changes with the leaves, not before them
+      const paint = () => {
+        const open = door.dataset.lit === 'true';
+        door.classList.toggle('lit', open);
+        door.querySelector('.state')!.textContent = open ? t.open! : t.closed!;
+      };
+      if (calm) paint();
+      else if (known && !lit) {
+        const at = moves++ * 340;
+        setTimeout(() => dash(door), at);
+        setTimeout(paint, at + 260);
+      } else setTimeout(paint, 120 + moves++ * 140);
+    }
+    // the grade lands like a seal once the doors are done
+    if (changed && !calm) {
+      stamp.animate(
+        [{ opacity: 0, scale: '2.2', rotate: '-18deg' }, { opacity: 1, scale: '1', rotate: '-5deg' }],
+        { duration: 420, delay: moves * 200, easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)', fill: 'backwards' },
+      );
+    }
 
     $('[data-findings]').replaceChildren(
       ...(open.length || report.error
