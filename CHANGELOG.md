@@ -3,6 +3,9 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- `kagectl mcp`: a Model Context Protocol server over stdio with one read-only tool, `scan`, which returns the
+  same JSON report as `kagectl scan --json` (running containers, or compose files). It changes nothing.
 
 ## [0.5.0] - 2026-11-21
 **`kagectl exposure` is tested with mocks, not tested live:** pulse is not deployed, so it has only run

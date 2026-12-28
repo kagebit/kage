@@ -84,6 +84,14 @@ Show the actions taken from Telegram
 kagectl log [flags]
 ```
 
+## `kagectl mcp`
+
+Serve a read-only scan tool to AI agents (MCP over stdio)
+
+```
+kagectl mcp [flags]
+```
+
 ## `kagectl pair`
 
 Connect kage to a notification channel

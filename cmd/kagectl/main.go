@@ -195,42 +195,11 @@ func newRoot(d deps) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			set, err := rules.Default()
+			report, set, cfg, err := d.report(cmd.Context(), files, lang)
 			if err != nil {
 				return err
 			}
-			cfg, err := config.Load(config.Path(d.getenv))
-			if err != nil {
-				return fmt.Errorf("config: %w", err)
-			}
-			host, _ := os.Hostname()
-			s := scan.Scanner{Rules: set, ReadFile: d.readFile, Now: time.Now, Host: host, Allow: cfg.Allow}
 			opts := ui.Options{JSON: asJSON, NoColor: noColor, Lang: lang(cfg)}
-
-			if len(files) > 0 {
-				report, err := s.Files(files...)
-				if err != nil {
-					return err
-				}
-				return verdict(ui.Render(d.out, report, set, opts), report, minRank)
-			}
-
-			docker, closeDocker, err := d.docker()
-			if err == nil {
-				defer closeDocker()
-				s.Docker = docker
-				s.Firewall = d.firewall(docker)
-			}
-			report, liveErr := s.Live(cmd.Context())
-			if errors.Is(liveErr, scan.ErrNoDocker) {
-				if opts.Lang == "es" {
-					return errors.New("no llego a Docker. Para revisar un compose sin Docker: kagectl scan --file docker-compose.yml")
-				}
-				return errors.New("cannot reach Docker. To check a compose file without it: kagectl scan --file docker-compose.yml")
-			}
-			if liveErr != nil {
-				return liveErr
-			}
 			return verdict(ui.Render(d.out, report, set, opts), report, minRank)
 		},
 	}
@@ -314,8 +283,43 @@ func newRoot(d deps) *cobra.Command {
 	addGuardCommands(root, d, lang)
 	addFixCommands(root, d, lang)
 	addExposureCommand(root, d, lang)
+	addMCPCommand(root, d)
 	markUsageErrors(root)
 	return root
+}
+
+// report runs one scan, of the compose files or else of the running containers. `scan`
+// and the MCP tool share it; hint is the language of the "no Docker" message.
+func (d deps) report(ctx context.Context, files []string, hint func(config.Config) string) (model.Report, *rules.Set, config.Config, error) {
+	var none model.Report
+	set, err := rules.Default()
+	if err != nil {
+		return none, nil, config.Config{}, err
+	}
+	cfg, err := config.Load(config.Path(d.getenv))
+	if err != nil {
+		return none, nil, cfg, fmt.Errorf("config: %w", err)
+	}
+	host, _ := os.Hostname()
+	s := scan.Scanner{Rules: set, ReadFile: d.readFile, Now: time.Now, Host: host, Allow: cfg.Allow}
+	if len(files) > 0 {
+		report, err := s.Files(files...)
+		return report, set, cfg, err
+	}
+	docker, closeDocker, err := d.docker()
+	if err == nil {
+		defer closeDocker()
+		s.Docker = docker
+		s.Firewall = d.firewall(docker)
+	}
+	report, liveErr := s.Live(ctx)
+	if errors.Is(liveErr, scan.ErrNoDocker) {
+		if hint(cfg) == "es" {
+			return none, set, cfg, errors.New("no llego a Docker. Para revisar un compose sin Docker: kagectl scan --file docker-compose.yml")
+		}
+		return none, set, cfg, errors.New("cannot reach Docker. To check a compose file without it: kagectl scan --file docker-compose.yml")
+	}
+	return report, set, cfg, liveErr
 }
 
 // firewall reads the host firewall; the Docker client, when it can, says which backend
